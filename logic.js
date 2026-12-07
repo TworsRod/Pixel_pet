@@ -29,10 +29,14 @@
   }
 
   // Progression: XP equals coins earned by caring (spending never lowers it). Each new level gives one free lucky roll ticket.
-  const LVL = xp => 1 + Math.floor(Math.sqrt((xp || 0) / 40));
+  const PER = 600; // flat: every level needs the same XP, forever
+  const LVL = xp => 1 + Math.floor((xp || 0) / PER);
+  const TITLES = ['Newcomer', 'Cosy Pal', 'Snack Keeper', 'Nap Guardian', 'Garden Friend', 'Room Maker', 'Star Collector', 'Moon Gazer', 'Happy Helper', 'Best Buddy', 'Dream Weaver', 'Legend of the Burrow'];
+  const ROMAN = ['', ' II', ' III', ' IV', ' V', ' VI', ' VII', ' VIII', ' IX', ' X'];
+  const title = n => TITLES[(n - 1) % TITLES.length] + (k => k < ROMAN.length ? ROMAN[k] : ' ' + (k + 1))(Math.floor((n - 1) / TITLES.length));
   function grant(s, c) {
     const xp = (s.xp || 0) + c, a = LVL(s.xp), b = LVL(xp), n = { coins: (s.coins || 0) + c, xp };
-    if (b > a) { n.tickets = (s.tickets || 0) + (b - a); n.levelUp = b; }
+    if (b > a) { let t = b - a; for (let l = a + 1; l <= b; l++) if (l % 5 === 0) t++; n.tickets = (s.tickets || 0) + t; n.levelUp = b; }
     return n;
   }
   // Coins, daily quests and streaks (Finch-style, no punishment: a missed day just restarts the count at 1).
@@ -106,18 +110,18 @@
     return { s: Object.assign({}, s, { moods }, first ? grant(s, 3) : {}), ok: true, first };
   }
   // Rarity comes from price. Higher tiers need a higher level to BUY, but a lucky roll can hand you any tier.
-  const TIER = price => price >= 45 ? 'epic' : price >= 30 ? 'rare' : 'common', TIERLV = { common: 1, rare: 2, epic: 4 }, ROLL = 20;
+  const TIER = price => price >= 60 ? 'mythic' : price >= 45 ? 'epic' : price >= 30 ? 'rare' : 'common', TIERLV = { common: 1, rare: 2, epic: 4, mythic: 6 }, ROLL = 20;
   // pool: [{ key, tier }] of items the player does not own yet. A roll never gives a duplicate; an empty pool pays back coins.
   function roll(s, rnd, pool) {
     const t = (s.tickets || 0) > 0;
     if (!t && (s.coins || 0) < ROLL) return { s, ok: false, msg: 'Need ' + (ROLL - (s.coins || 0)) + ' more coins' };
     const n = Object.assign({}, s); if (t) n.tickets--; else n.coins -= ROLL;
-    const r = rnd(), want = (n.pity || 0) >= 9 || r < .06 ? 'epic' : r < .3 ? 'rare' : 'common';
-    const order = ['epic', 'rare', 'common'], from = order.indexOf(want);
+    const r = rnd(), want = r < .015 ? 'mythic' : (n.pity || 0) >= 9 || r < .07 ? 'epic' : r < .3 ? 'rare' : 'common';
+    const order = ['mythic', 'epic', 'rare', 'common'], from = order.indexOf(want);
     const tier = order.slice(from).concat(order.slice(0, from).reverse()).find(x => pool.some(p => p.tier === x));
     if (!tier) { n.coins += 15; return { s: n, ok: true, dust: true }; }
     const list = pool.filter(p => p.tier === tier), pick = list[Math.floor(rnd() * list.length)];
-    n.owned = (n.owned || []).concat(pick.key); n.pity = tier === 'epic' ? 0 : (n.pity || 0) + 1;
+    n.owned = (n.owned || []).concat(pick.key); n.pity = tier === 'epic' || tier === 'mythic' ? 0 : (n.pity || 0) + 1;
     return { s: n, ok: true, key: pick.key, tier };
   }
   // Which friend drops by today: the same pick all day, a different one tomorrow.
@@ -132,6 +136,6 @@
   const NEED = { hunger: 'is hungry', fun: 'is bored', energy: 'is sleepy', clean: 'is a bit grubby' };
   const status = s => { if (s.asleep) return s.name + ' is asleep'; const k = Object.keys(NEED).reduce((a, b) => s[a] <= s[b] ? a : b); return s[k] < 40 ? s.name + ' ' + NEED[k] : s.name + ' is happy'; };
 
-  const api = { LVL, TIER, TIERLV, ROLL, roll, MOODS, openBox, checkin, visitor, note, FOCUS, focusStart, focusDone, gameDone, ADV, go, collect, earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
+  const api = { PER, title, LVL, TIER, TIERLV, ROLL, roll, MOODS, openBox, checkin, visitor, note, FOCUS, focusStart, focusDone, gameDone, ADV, go, collect, earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
   if (typeof module !== 'undefined') module.exports = api; else root.Pet = api;
 })(this);

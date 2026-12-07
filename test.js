@@ -61,13 +61,15 @@ console.log('wardrobe ok');
 { // levels and rolls
   const A = require('./logic.js'), n = Date.now();
   let s = A.fresh('corgi', '#8a63e8', 'T', n); s.coins = 100;
-  const c = A.openBox(Object.assign({}, s, { xp: 39 }), n, () => 0.99, []); if (c.s.xp < 40 || c.s.tickets !== 1 || c.s.levelUp !== 2) throw new Error('level up');
+  const c = A.openBox(Object.assign({}, s, { xp: 599 }), n, () => 0.99, []); if (c.s.xp < 600 || c.s.tickets !== 1 || c.s.levelUp !== 2) throw new Error('level up');
   const pool = [{ key: 'a', tier: 'common' }, { key: 'b', tier: 'epic' }];
   const r = A.roll(s, () => 0, pool); if (r.tier !== 'epic' || r.key !== 'b' || r.s.coins !== 80 || r.s.owned[0] !== 'b' || r.s.pity !== 0) throw new Error('roll epic');
   const r2 = A.roll(r.s, () => 0, [{ key: 'a', tier: 'common' }]); if (r2.tier !== 'common' || r2.key !== 'a') throw new Error('fallback tier');
   const r3 = A.roll(Object.assign({}, s, { tickets: 1 }), () => .5, []); if (!r3.dust || r3.s.tickets !== 0 || r3.s.coins !== 115) throw new Error('dust');
   if (A.roll(Object.assign({}, s, { coins: 5 }), () => 0, pool).ok) throw new Error('broke');
   if (A.roll(Object.assign({}, s, { pity: 9 }), () => .9, pool).tier !== 'epic') throw new Error('pity');
-  if (A.TIER(25) !== 'common' || A.TIER(35) !== 'rare' || A.TIER(60) !== 'epic') throw new Error('tier');
+  if (A.TIER(25) !== 'common' || A.TIER(35) !== 'rare' || A.TIER(60) !== 'mythic' || A.TIER(50) !== 'epic') throw new Error('tier');
   console.log('progression ok');
 }
+{ const A = require('./logic.js'); if (A.LVL(599) !== 1 || A.LVL(600) !== 2 || A.LVL(6000) !== 11) throw new Error('flat levels'); if (A.title(1) !== 'Newcomer' || A.title(13) !== 'Newcomer II') throw new Error('titles');
+  const s = A.openBox({ xp: 2390, coins: 0, owned: [], tickets: 0 }, Date.now(), () => 0.99, []); if (s.s.levelUp !== 5 || s.s.tickets !== 2) throw new Error('milestone ticket ' + s.s.tickets); console.log('flat ok'); }
