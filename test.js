@@ -12,6 +12,18 @@ assert.strictEqual(P.decay(r.s, t0 + 10 * H).asleep, false, 'wakes when rested')
 assert.strictEqual(P.stage(Object.assign({}, s, { hatchedAt: t0 }), t0 + 3 * 864e5), 'child');
 assert.strictEqual(P.mood(Object.assign({}, s, { clean: 12 })), 'sad');
 assert.strictEqual(P.gift(s, 'wave', t0).fun, 90); assert.strictEqual(P.gift(s, 'snack', t0).hunger, 100);
+// Coins, quests, streak, shop
+const D = 864e5, n0 = new Date(2026, 5, 10, 12).getTime();
+let e = P.earn(s, 'feed', n0); assert.strictEqual(e.gain, 2 + 1 + 10, 'first action: base + streak + quest'); assert.strictEqual(e.s.streak.n, 1);
+e = P.earn(e.s, 'feed', n0 + 1000); assert.strictEqual(e.gain, 2, 'same quest twice earns only the base');
+e = P.earn(e.s, 'play', n0 + 2000); e = P.earn(e.s, 'wash', n0 + 3000); assert.strictEqual(e.gain, 2 + 10 + 15, 'all three quests bonus');
+e = P.earn(e.s, 'feed', n0 + D); assert.strictEqual(e.s.streak.n, 2, 'next day extends streak'); assert.strictEqual(e.gain, 2 + 2 + 10);
+e = P.earn(e.s, 'feed', n0 + 5 * D); assert.strictEqual(e.s.streak.n, 1, 'missed days restart, no penalty');
+assert.ok(e.s.coins > 0);
+let b = P.buy(Object.assign({}, s, { coins: 10 }), 'wear.hat.party', 30); assert.ok(!b.ok); assert.strictEqual(b.msg, 'Need 20 more coins');
+b = P.buy(Object.assign({}, s, { coins: 50 }), 'wear.hat.party', 30); assert.ok(b.ok); assert.strictEqual(b.s.coins, 20); assert.deepStrictEqual(b.s.owned, ['wear.hat.party']);
+assert.strictEqual(P.buy(b.s, 'wear.hat.party', 30).s.coins, 20, 'owning twice is free');
+assert.ok(P.act(s, 'feed', t0 + 5 * H).ok && !P.act(Object.assign({}, s, { hunger: 100 }), 'feed', t0).ok);
 console.log('all good');
 // Wardrobe and room (sprites.js)
 const S = require('./sprites.js');

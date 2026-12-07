@@ -20,13 +20,28 @@ function pose(p) {
   const now = Date.now(), s = Pet.decay(p, now), m = Pet.mood(s);
   const g = Pet.stage(s, now), l = look(s, g); return { s, m, svg: sprite(s.species, s.color, m, l.k, s.wear, l.form), room: roomView(s, m, g) };
 }
+const PRICE = { hat: 30, neck: 20, face: 25, back: 50, wall: 15, floor: 15, deco: 20, rug: 20, left: 25, right: 25 }, PRICE_ID = { crown: 60, tophat: 40, shades: 35 };
+const keyOf = (g, k, id) => g + '.' + k + '.' + id;
+const priceOf = (g, k, id) => !id || id === 'none' || (g === 'room' && Sprites.DEF[k] === id) ? 0 : PRICE_ID[id] || PRICE[k];
+const isOwned = (g, k, id) => priceOf(g, k, id) === 0 || (st.owned || []).indexOf(keyOf(g, k, id)) >= 0;
+// Old saves: everything already worn counts as owned, and a one-time starter purse lets you try the shop.
+function migrate() {
+  if (!st || st.coins !== undefined) return;
+  st.coins = 30; st.owned = [];
+  ['wear', 'room'].forEach(g => Object.keys(st[g] || {}).forEach(k => { if (!isOwned(g, k, st[g][k])) st.owned.push(keyOf(g, k, st[g][k])); }));
+  save();
+}
+migrate();
+const pub = () => { const o = Object.assign({}, st); ['coins', 'owned', 'streak', 'quests'].forEach(k => delete o[k]); return o; };
+const QL = { feed: 'Feed', play: 'Play', wash: 'Wash' };
+const questBar = () => { const q = st.quests && st.quests.day === Pet.dayKey(Date.now()) ? st.quests.done : {}; return `<p class="coins"><b>${st.coins || 0}</b> coins${st.streak && st.streak.n > 1 ? ' · ' + st.streak.n + ' day streak' : ''}</p><p class="quests">Today: ${Pet.QUESTS.map(k => `<span class="${q[k] ? 'done' : ''}">${q[k] ? '✓ ' : ''}${QL[k]}</span>`).join(' ')}</p>`; };
 const WARD = [['Hat', 'wear', 'hat'], ['Neck', 'wear', 'neck'], ['Glasses', 'wear', 'face'], ['Cape', 'wear', 'back'], ['Wall', 'room', 'wall'], ['Floor', 'room', 'floor'], ['Window or picture', 'room', 'deco'], ['Rug', 'room', 'rug'], ['Left', 'room', 'left'], ['Right', 'room', 'right']];
 const optName = (g, k, id) => g === 'wear' ? Sprites.ITEMS[k][id].name : ({ wall: id, floor: id, deco: Sprites.ROOM.wall, rug: Sprites.ROOM.rug, left: Sprites.ROOM.floor, right: Sprites.ROOM.floor }[k][id] || {}).name || id;
 function wardrobeView() {
   const m = Pet.mood(st), sg = Pet.stage(st, Date.now());
-  return `<h1>Wardrobe</h1><div class="lcd room"><div class="pet ${m}">${roomView(st, m, sg)}</div></div><p class="say">Everything is free for now. Coins come later.</p>` + (Sprites.forms(look(st, sg).sp) ? `<h2 class="grp">Look when grown up</h2><div class="chips">${[['0', 'Grown-up'], ['1', 'Stay a baby']].map(([v, l]) => `<button class="chip${(st.keepBaby ? '1' : '0') === v ? ' sel' : ''}" data-keep="${v}">${l}</button>`).join('')}</div>` : '') + WARD.map(([label, g, k]) => {
+  return `<h1>Wardrobe</h1><div class="lcd room"><div class="pet ${m}">${roomView(st, m, sg)}</div></div><p class="say">${msg || 'Earn coins by caring for your pet, then spend them here.'}</p>${questBar()}` + (Sprites.forms(look(st, sg).sp) ? `<h2 class="grp">Look when grown up</h2><div class="chips">${[['0', 'Grown-up'], ['1', 'Stay a baby']].map(([v, l]) => `<button class="chip${(st.keepBaby ? '1' : '0') === v ? ' sel' : ''}" data-keep="${v}">${l}</button>`).join('')}</div>` : '') + WARD.map(([label, g, k]) => {
     const ids = g === 'wear' ? Object.keys(Sprites.ITEMS[k]) : Object.keys(Sprites.RK[k]), cur = (st[g] || {})[k] || (g === 'room' ? Sprites.DEF[k] : ''), none = g === 'wear' ? '' : (k === 'wall' || k === 'floor' ? null : 'none');
-    return `<h2 class="grp">${label}</h2><div class="chips">${(none === null ? ids : [none, ...ids]).map(id => `<button class="chip${cur === id ? ' sel' : ''}" data-set="${g}.${k}.${id}">${id && id !== 'none' ? optName(g, k, id) : 'None'}</button>`).join('')}</div>`;
+    return `<h2 class="grp">${label}</h2><div class="chips">${(none === null ? ids : [none, ...ids]).map(id => `<button class="chip${cur === id ? ' sel' : ''}${isOwned(g, k, id) ? '' : ' lock'}" data-set="${g}.${k}.${id}">${id && id !== 'none' ? optName(g, k, id) : 'None'}${isOwned(g, k, id) ? '' : ' · ' + priceOf(g, k, id)}</button>`).join('')}</div>`;
   }).join('');
 }
 function pushBox() {
@@ -46,7 +61,7 @@ function friendsView() {
 async function sync() {
   if (!Net.joined() || !st || !st.hatchedAt || busy) return; busy = true;
   try {
-    const j = await Net.sync(st);
+    const j = await Net.sync(pub());
     friends = j.friends.map(f => ({ id: String(f.id), nick: String(f.nick), pet: clean(f.pet) })).filter(f => f.pet.hatchedAt);
     j.gifts.forEach(g => { st = Pet.gift(st, g.kind, Date.now()); msg = esc(g.from) + (g.kind === 'wave' ? ' waved at you' : ' left you a snack'); });
     net = ''; save(); Push.resume(Net.id());
@@ -72,7 +87,7 @@ function view0() {
   const m = Pet.mood(st), sg = Pet.stage(st, now);
   return `<div class="top"><h1>${esc(st.name)}</h1><span>${nm(st.species)} · ${sg}</span></div>
   <div class="lcd room"><div class="pet ${m}">${roomView(st, m, sg)}${m === 'sleep' ? '<b class="z">z z</b>' : ''}</div></div>
-  <p class="say" aria-live="polite">${msg || esc(Pet.status(st))}</p><div class="bars">${bars(st)}</div>
+  <p class="say" aria-live="polite">${msg || esc(Pet.status(st))}</p>${questBar()}<div class="bars">${bars(st)}</div>
   <div class="btns">${[['feed', 'Feed', '#ffd23f'], ['play', 'Play', '#4db6ff'], ['wash', 'Wash', '#9be8c5'], ['sleep', st.asleep ? 'Wake' : 'Sleep', '#c4a8ff']].map(([a, l, c]) => `<button data-a="${a}" style="background:${c}">${l}</button>`).join('')}</div>
   <button class="link" data-a="reset">${confirmReset ? 'Tap again to start over' : 'Start over'}</button>`;
 }
@@ -83,7 +98,7 @@ $.addEventListener('click', e => {
   const d = b.dataset; msg = '';
   if (d.tab) { tab = d.tab; visit = null; draw(); if (tab === 'friends') sync(); return; }
   if (d.keep !== undefined) { st.keepBaby = d.keep === '1'; save(); queueSync(); draw(); return; }
-  if (d.set) { const [g, k, id] = d.set.split('.'); st[g] = Object.assign({}, st[g]); if (id) st[g][k] = id; else delete st[g][k]; st[g] = g === 'wear' ? Sprites.cleanWear(st[g]) : Sprites.cleanRoom(st[g]); save(); queueSync(); draw(); return; }
+  if (d.set) { const [g, k, id] = d.set.split('.'); if (!isOwned(g, k, id)) { const r = Pet.buy(st, keyOf(g, k, id), priceOf(g, k, id)); st = r.s; msg = r.msg; if (!r.ok) { draw(); return; } } st[g] = Object.assign({}, st[g]); if (id) st[g][k] = id; else delete st[g][k]; st[g] = g === 'wear' ? Sprites.cleanWear(st[g]) : Sprites.cleanRoom(st[g]); save(); queueSync(); draw(); return; }
   if (d.visit) { visit = d.visit; draw(); return; }
   if (d.a === 'push') { Push.enable(Net.id()).then(draw, draw); return; }
   if (d.a === 'back') { visit = null; draw(); return; }
@@ -91,10 +106,10 @@ $.addEventListener('click', e => {
   if (d.a === 'wave' || d.a === 'snack') { Net.gift(visit, d.a).then(() => { msg = d.a === 'wave' ? 'Waved!' : 'Snack sent!'; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
   if (d.sp) { draft.species = d.sp; draft.name = (document.getElementById('nm') || {}).value; draw(); return; }
   if (d.col) { draft.color = d.col; draft.name = (document.getElementById('nm') || {}).value; draw(); return; }
-  if (d.a === 'start') { st = Pet.fresh(draft.species, draft.color, (document.getElementById('nm').value.trim() || 'Mochi').slice(0, 12), Date.now()); }
+  if (d.a === 'start') { st = Pet.fresh(draft.species, draft.color, (document.getElementById('nm').value.trim() || 'Mochi').slice(0, 12), Date.now()); migrate(); }
   else if (d.a === 'tap') { if (++taps >= 5) { st.hatchedAt = Date.now(); st.t = Date.now(); taps = 0; msg = 'It hatched!'; } }
   else if (d.a === 'reset') { if (!confirmReset) { confirmReset = true; draw(); return; } st = null; draft = { species: 'corgi', color: COLORS[0] }; try { localStorage.removeItem(KEY); } catch (e) {} confirmReset = false; draw(); return; }
-  else { const r = Pet.act(st, d.a, Date.now()); st = r.s; msg = r.msg; }
+  else { const r = Pet.act(st, d.a, Date.now()); st = r.s; msg = r.msg; if (r.ok) { const e = Pet.earn(st, d.a, Date.now()); st = e.s; msg += ' +' + e.gain + ' coins'; } }
   confirmReset = false; if (st) { save(); queueSync(); } draw();
 });
 setInterval(() => { if (st && st.hatchedAt && !document.hidden) { msg = ''; if (!document.activeElement || document.activeElement.tagName !== 'INPUT') { draw(); save(); } } }, 30000);

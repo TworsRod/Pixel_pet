@@ -2,10 +2,11 @@
 
 This is the one guide for everything you need to do yourself. It gets updated with every stage, so check the "Last updated" line.
 
-**Last updated:** Stage 2 (friends), 16 breeds, wardrobe and rooms, hand-drawn dogs, cats and birds, plus push notifications (waiting on your OneSignal set-up)
+**Last updated:** Stage 5 first slice (coins, daily quests, streak, shop), plus Stage 2 (friends), 16 breeds, wardrobe and rooms, hand-drawn dogs, cats and birds, plus push notifications (waiting on your OneSignal set-up)
 
 ## What's new
 
+- **Coins, daily quests, streak and shop (new):** looking after your pet earns coins (+2 per action, a bonus for the first action each day that grows with your streak, +10 for each daily quest and +15 for finishing all three: feed, play, wash). Missing a day just restarts the streak quietly, no penalty. You start with 30 coins, anything you were already wearing counts as owned, and the rest of the Wardrobe items now cost 15 to 60 coins (tap a dashed item to buy it). Coins and purchases stay on your phone and are not shared with friends. Nothing for you to do: reload the app once. No script change.
 - **Push notifications (built, needs your set-up):** friends get a nudge when their pet is hungry, dirty, bored or sleepy, and when someone waves or sends a snack. Quiet hours are 10 pm to 8 am (script time zone), and a pet nudge comes at most once per 8 hours. OneSignal only knows each phone's push address and the random player ID, never names or pets. Follow "Stage 3" below. Until you do, the app looks the same.
 - **Dogs and cats, and only dogs, cats and birds (new):** four dogs (corgi, husky, golden retriever, dalmatian), four cats (tabby, black, Siamese, grey) and the eight birds, all hand-drawn with a baby (Mochi) and adult (Chubby) form and the "Stay a baby" switch in the Wardrobe tab. Reptiles and small pets are gone. A pet you hatched as one of those turns into a corgi and keeps its stats and name. Nothing for you to do: reload the app once.
 - **Hand-drawn birds, baby and adult (new):** eight birds redrawn pixel by pixel: budgie, blue budgie, lovebird, canary, sun conure, cockatiel, duckling and owl. Every bird hatches as a round baby (Mochi) and grows into the adult (Chubby) at the teen stage. In the Wardrobe tab, "Look when grown up" lets you keep the baby look for good. Hats, scarves and glasses fit both forms. Nothing for you to do, no script change. Non-bird breeds are unchanged for now.

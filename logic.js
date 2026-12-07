@@ -16,15 +16,36 @@
     const s = decay(s0, now);
     if (s.asleep && a !== 'sleep') return { s, msg: 'Shh, sleeping' };
     switch (a) {
-      case 'feed': if (s.hunger >= 95) return { s, msg: 'Not hungry' }; s.hunger = clamp(s.hunger + 30); s.clean = clamp(s.clean - 3); return { s, msg: 'Yum!' };
-      case 'play': if (s.energy < 20) return { s, msg: 'Too tired to play' }; s.fun = clamp(s.fun + 25); s.energy = clamp(s.energy - 8); s.hunger = clamp(s.hunger - 5); return { s, msg: 'Wheee!' };
-      case 'wash': s.clean = clamp(s.clean + 40); return { s, msg: 'Squeaky clean' };
+      case 'feed': if (s.hunger >= 95) return { s, msg: 'Not hungry' }; s.hunger = clamp(s.hunger + 30); s.clean = clamp(s.clean - 3); return { s, ok: true, msg: 'Yum!' };
+      case 'play': if (s.energy < 20) return { s, msg: 'Too tired to play' }; s.fun = clamp(s.fun + 25); s.energy = clamp(s.energy - 8); s.hunger = clamp(s.hunger - 5); return { s, ok: true, msg: 'Wheee!' };
+      case 'wash': s.clean = clamp(s.clean + 40); return { s, ok: true, msg: 'Squeaky clean' };
       case 'sleep':
         if (s.asleep) { s.asleep = false; return { s, msg: 'Good morning' }; }
         if (s.energy >= 95) return { s, msg: 'Not sleepy' };
-        s.asleep = true; return { s, msg: 'Lights off. Zzz' };
+        s.asleep = true; return { s, ok: true, msg: 'Lights off. Zzz' };
     }
     return { s, msg: '' };
+  }
+
+  // Coins, daily quests and streaks (Finch-style, no punishment: a missed day just restarts the count at 1).
+  const QUESTS = ['feed', 'play', 'wash'];
+  const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+  function earn(s, a, now) {
+    const d = dayKey(now), y = new Date(now); y.setDate(y.getDate() - 1);
+    const n = Object.assign({}, s), st = Object.assign({ n: 0, day: '' }, n.streak); let gain = 2;
+    if (st.day !== d) { st.n = st.day === dayKey(y) ? st.n + 1 : 1; st.day = d; gain += Math.min(st.n, 7); }
+    n.streak = st;
+    n.quests = n.quests && n.quests.day === d ? { day: d, done: Object.assign({}, n.quests.done) } : { day: d, done: {} };
+    if (QUESTS.indexOf(a) >= 0 && !n.quests.done[a]) { n.quests.done[a] = 1; gain += 10; if (QUESTS.every(q => n.quests.done[q])) gain += 15; }
+    n.coins = (n.coins || 0) + gain;
+    return { s: n, gain };
+  }
+  // Buying: key looks like "wear.hat.party". Returns { s, msg, ok }.
+  function buy(s, key, price) {
+    const owned = s.owned || [];
+    if (owned.indexOf(key) >= 0) return { s, ok: true, msg: '' };
+    if ((s.coins || 0) < price) return { s, ok: false, msg: 'Need ' + (price - (s.coins || 0)) + ' more coins' };
+    return { s: Object.assign({}, s, { coins: s.coins - price, owned: owned.concat(key) }), ok: true, msg: 'Bought!' };
   }
 
   // A friend's wave or snack, applied when we next sync.
@@ -35,6 +56,6 @@
   const NEED = { hunger: 'is hungry', fun: 'is bored', energy: 'is sleepy', clean: 'is a bit grubby' };
   const status = s => { if (s.asleep) return s.name + ' is asleep'; const k = Object.keys(NEED).reduce((a, b) => s[a] <= s[b] ? a : b); return s[k] < 40 ? s.name + ' ' + NEED[k] : s.name + ' is happy'; };
 
-  const api = { gift, decay, act, stage, mood, status, fresh };
+  const api = { earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
   if (typeof module !== 'undefined') module.exports = api; else root.Pet = api;
 })(this);

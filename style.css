@@ -38,3 +38,5 @@ main{padding-bottom:88px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chip{background:var(--card);border:3px solid var(--ink);border-radius:10px;padding:6px 10px;min-height:44px;font-size:14px;font-weight:600}.chip.sel{background:#ffd23f}
 .tabs button{font-size:15px}
 @media(prefers-reduced-motion:no-preference){.pet.happy .pb,.pet.sad .pb{animation:bob2 1.2s steps(2) infinite}@keyframes bob2{50%{transform:translateY(-.8px)}}.lcd.room .pet.happy svg,.lcd.room .pet.sad svg{animation:none}}
+
+.coins{margin:8px 0 0;text-align:center}.quests{margin:2px 0 8px;text-align:center;font-size:14px}.quests span{display:inline-block;padding:2px 8px;border:2px solid var(--ink);border-radius:8px;margin:0 2px;background:var(--card)}.quests .done{background:#9be8c5}.chip.lock{opacity:.75;border-style:dashed}
