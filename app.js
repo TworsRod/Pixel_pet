@@ -6,23 +6,25 @@ const KEY = 'pixelpet.v1', $ = document.getElementById('app');
 let st = null, draft = { species: 'corgi', color: COLORS[0] }, msg = '', taps = 0, confirmReset = false, tab = 'pet', visit = null, friends = [], net = '', busy = false, timer = 0;
 try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
-const sprite = (sp, col, mood, size, wear) => Sprites.render(LEGACY[sp] || sp, mood, size, wear);
-const roomView = (p, mood, size) => Sprites.scene(p.room, Sprites.inner(LEGACY[p.species] || p.species, mood, size, p.wear));
+const sprite = (sp, col, mood, size, wear, form) => Sprites.render(LEGACY[sp] || sp, mood, size, wear, form);
+// Birds start as a round baby (Mochi) and grow into the adult (Chubby) unless keepBaby is on.
+const look = (p, stage) => { const sp = LEGACY[p.species] || p.species, form = Sprites.forms(sp) ? (p.keepBaby || stage === 'baby' || stage === 'child' ? 'baby' : 'adult') : undefined; return { sp, form, k: form === 'baby' && (stage === 'teen' || stage === 'adult') ? 1 : SCALE[stage] || 1 }; };
+const roomView = (p, mood, stage) => { const l = look(p, stage); return Sprites.scene(p.room, Sprites.inner(l.sp, mood, l.k, p.wear, l.form)); };
 const egg = c => `<svg viewBox="0 0 120 140" shape-rendering="crispEdges" role="img" aria-label="Egg"><path d="M60 6C28 6 10 56 10 90c0 30 22 46 50 46s50-16 50-46C110 56 92 6 60 6Z" fill="#fff" stroke="#10302a" stroke-width="5"/><g fill="${c}"><rect x="34" y="52" width="14" height="14"/><rect x="70" y="40" width="14" height="14"/><rect x="58" y="86" width="14" height="14"/><rect x="30" y="100" width="10" height="10"/><rect x="84" y="92" width="10" height="10"/></g></svg>`;
 
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 // Friends' pets come from other people's phones, so never trust their fields.
-const clean = p => ({ species: Sprites.has(p.species) ? p.species : (LEGACY[p.species] || 'corgi'), color: /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : COLORS[0], name: String(p.name || '?').slice(0, 12), hatchedAt: +p.hatchedAt || 0, t: +p.t || Date.now(), hunger: +p.hunger || 10, fun: +p.fun || 10, energy: +p.energy || 10, clean: +p.clean || 10, asleep: !!p.asleep, wear: Sprites.cleanWear(p.wear), room: Sprites.cleanRoom(p.room) });
+const clean = p => ({ species: Sprites.has(p.species) ? p.species : (LEGACY[p.species] || 'corgi'), color: /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : COLORS[0], name: String(p.name || '?').slice(0, 12), hatchedAt: +p.hatchedAt || 0, t: +p.t || Date.now(), hunger: +p.hunger || 10, fun: +p.fun || 10, energy: +p.energy || 10, clean: +p.clean || 10, asleep: !!p.asleep, keepBaby: !!p.keepBaby, wear: Sprites.cleanWear(p.wear), room: Sprites.cleanRoom(p.room) });
 const tabs = () => `<nav class="tabs">${[['pet', 'My pet'], ['wardrobe', 'Wardrobe'], ['friends', 'Friends']].map(([k, l]) => `<button data-tab="${k}"${tab === k ? ' class="on"' : ''}>${l}</button>`).join('')}</nav>`;
 function pose(p) {
   const now = Date.now(), s = Pet.decay(p, now), m = Pet.mood(s);
-  const k = SCALE[Pet.stage(s, now)] || 1; return { s, m, svg: sprite(s.species, s.color, m, k, s.wear), room: roomView(s, m, k) };
+  const g = Pet.stage(s, now), l = look(s, g); return { s, m, svg: sprite(s.species, s.color, m, l.k, s.wear, l.form), room: roomView(s, m, g) };
 }
 const WARD = [['Hat', 'wear', 'hat'], ['Neck', 'wear', 'neck'], ['Glasses', 'wear', 'face'], ['Cape', 'wear', 'back'], ['Wall', 'room', 'wall'], ['Floor', 'room', 'floor'], ['Window or picture', 'room', 'deco'], ['Rug', 'room', 'rug'], ['Left', 'room', 'left'], ['Right', 'room', 'right']];
 const optName = (g, k, id) => g === 'wear' ? Sprites.ITEMS[k][id].name : ({ wall: id, floor: id, deco: Sprites.ROOM.wall, rug: Sprites.ROOM.rug, left: Sprites.ROOM.floor, right: Sprites.ROOM.floor }[k][id] || {}).name || id;
 function wardrobeView() {
   const m = Pet.mood(st), sg = Pet.stage(st, Date.now());
-  return `<h1>Wardrobe</h1><div class="lcd room"><div class="pet ${m}">${roomView(st, m, SCALE[sg])}</div></div><p class="say">Everything is free for now. Coins come later.</p>` + WARD.map(([label, g, k]) => {
+  return `<h1>Wardrobe</h1><div class="lcd room"><div class="pet ${m}">${roomView(st, m, sg)}</div></div><p class="say">Everything is free for now. Coins come later.</p>` + (Sprites.forms(look(st, sg).sp) ? `<h2 class="grp">Look when grown up</h2><div class="chips">${[['0', 'Grown-up'], ['1', 'Stay a baby']].map(([v, l]) => `<button class="chip${(st.keepBaby ? '1' : '0') === v ? ' sel' : ''}" data-keep="${v}">${l}</button>`).join('')}</div>` : '') + WARD.map(([label, g, k]) => {
     const ids = g === 'wear' ? Object.keys(Sprites.ITEMS[k]) : Object.keys(Sprites.RK[k]), cur = (st[g] || {})[k] || (g === 'room' ? Sprites.DEF[k] : ''), none = g === 'wear' ? '' : (k === 'wall' || k === 'floor' ? null : 'none');
     return `<h2 class="grp">${label}</h2><div class="chips">${(none === null ? ids : [none, ...ids]).map(id => `<button class="chip${cur === id ? ' sel' : ''}" data-set="${g}.${k}.${id}">${id && id !== 'none' ? optName(g, k, id) : 'None'}</button>`).join('')}</div>`;
   }).join('');
@@ -64,7 +66,7 @@ function view0() {
   if (tab === 'wardrobe') return wardrobeView();
   const m = Pet.mood(st), sg = Pet.stage(st, now);
   return `<div class="top"><h1>${esc(st.name)}</h1><span>${nm(st.species)} · ${sg}</span></div>
-  <div class="lcd room"><div class="pet ${m}">${roomView(st, m, SCALE[sg])}${m === 'sleep' ? '<b class="z">z z</b>' : ''}</div></div>
+  <div class="lcd room"><div class="pet ${m}">${roomView(st, m, sg)}${m === 'sleep' ? '<b class="z">z z</b>' : ''}</div></div>
   <p class="say" aria-live="polite">${msg || esc(Pet.status(st))}</p><div class="bars">${bars(st)}</div>
   <div class="btns">${[['feed', 'Feed', '#ffd23f'], ['play', 'Play', '#4db6ff'], ['wash', 'Wash', '#9be8c5'], ['sleep', st.asleep ? 'Wake' : 'Sleep', '#c4a8ff']].map(([a, l, c]) => `<button data-a="${a}" style="background:${c}">${l}</button>`).join('')}</div>
   <button class="link" data-a="reset">${confirmReset ? 'Tap again to start over' : 'Start over'}</button>`;
@@ -72,9 +74,10 @@ function view0() {
 function draw() { $.innerHTML = view(); }
 $.addEventListener('input', e => { if (e.target.id === 'nm') draft.name = e.target.value; });
 $.addEventListener('click', e => {
-  const b = e.target.closest('[data-a],[data-sp],[data-col],[data-tab],[data-visit],[data-set]'); if (!b) return;
+  const b = e.target.closest('[data-a],[data-sp],[data-col],[data-tab],[data-visit],[data-set],[data-keep]'); if (!b) return;
   const d = b.dataset; msg = '';
   if (d.tab) { tab = d.tab; visit = null; draw(); if (tab === 'friends') sync(); return; }
+  if (d.keep !== undefined) { st.keepBaby = d.keep === '1'; save(); queueSync(); draw(); return; }
   if (d.set) { const [g, k, id] = d.set.split('.'); st[g] = Object.assign({}, st[g]); if (id) st[g][k] = id; else delete st[g][k]; st[g] = g === 'wear' ? Sprites.cleanWear(st[g]) : Sprites.cleanRoom(st[g]); save(); queueSync(); draw(); return; }
   if (d.visit) { visit = d.visit; draw(); return; }
   if (d.a === 'back') { visit = null; draw(); return; }

@@ -2,10 +2,11 @@
 
 This is the one guide for everything you need to do yourself. It gets updated with every stage, so check the "Last updated" line.
 
-**Last updated:** Stage 2 (friends), 16 breeds, plus wardrobe and rooms
+**Last updated:** Stage 2 (friends), 16 breeds, wardrobe and rooms, plus new hand-drawn birds
 
 ## What's new
 
+- **Hand-drawn birds, baby and adult (new):** eight birds redrawn pixel by pixel: budgie, blue budgie, lovebird, canary, sun conure, cockatiel, duckling and owl. Every bird hatches as a round baby (Mochi) and grows into the adult (Chubby) at the teen stage. In the Wardrobe tab, "Look when grown up" lets you keep the baby look for good. Hats, scarves and glasses fit both forms. Nothing for you to do, no script change. Non-bird breeds are unchanged for now.
 - **Wardrobe and rooms (new):** your pet now lives in a room, and there's a Wardrobe tab. Pick hats (party, beanie, crown, top hat), neck items (red or blue scarf, bow tie), glasses (round, sunglasses) and a cape, then redecorate: wall colour, floor, a window, picture or bunting, a rug, and two floor spots (plant, lamp, pet bed, cactus). Friends see your outfit and room when they visit. Everything is free for now; coins and a shop come later. Nothing for you to do: close and reopen the app (or reload once if it looks stale). No script change, so no redeploy.
 - **16 breeds with proper pixel art:** Dogs (corgi, husky, dalmatian), cats (tabby, Siamese, black), birds (budgie, cockatiel, owl, duckling), reptiles (leopard gecko, turtle, bearded dragon) and small pets (hamster, rabbit, fox). Each has its own markings and shading, and they blink, nap and get teary. Nothing for you to do: close and reopen the app. Pets you already hatched switch to the closest breed (dog to corgi, cat to tabby, bird to budgie, reptile to gecko, mammal to hamster), keeping their stats. The colour picker is gone because each breed has its own colours.
 

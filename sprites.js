@@ -43,24 +43,24 @@
   add('blackcat', 'Black cat', 'Cats', { m: '#3c3c52', l: '#55556f', d: '#2a2a3c', a: '#ff9fb0', n: '#ff7a90' }, [[9, 11, 3, 3], [20, 11, 3, 3]],
     catOps('m', 'm', 'a', []), { eyeCol: '#ffd23f', ol: '#14141f' });
 
-  // ---- Birds
-  add('budgie', 'Budgie', 'Birds', { m: '#58c95f', g: '#8ee27a', w: '#3fa84a', y: '#ffe75a', d: '#2a2a33', b: '#3c7be0', v: '#9a6cf0', a: '#ffb02e' }, [[9, 10, 2, 3], [21, 10, 2, 3]], [
-    ['p', [14, 27, 18, 27, 18, 31, 14, 31], 'b', 'o'], ['e', 16, 22, 8, 7, 'm', 'o'], ['e', 16, 24, 5, 5, 'g'], ['e', 7, 22, 3, 6, 'w', 'o'], ['e', 25, 22, 3, 6, 'w', 'o'],
-    ...stripes('d', [[5, 19, 4, 1], [5, 22, 4, 1], [23, 19, 4, 1], [23, 22, 4, 1]]), ['r', 12, 28, 3, 2, 'a'], ['r', 18, 28, 3, 2, 'a'],
-    ['e', 16, 12, 9, 8, 'y', 'o'], ['x', [[11, 6], [13, 5], [15, 4], [17, 4], [19, 5], [21, 6], [12, 8], [14, 7], [18, 7], [20, 8]], 'd'],
-    ['e', 8, 16, 1.6, 1.4, 'v'], ['e', 24, 16, 1.6, 1.4, 'v'], ['x', [[12, 19], [16, 20], [20, 19]], 'd'], ['r', 14, 13, 4, 2, 'b'], ['p', [14, 15, 18, 15, 16, 18], 'a', 'o']], { cheeks: [] });
-  add('cockatiel', 'Cockatiel', 'Birds', { m: '#a7aeb9', n2: '#8a919c', w: '#ffffff', y: '#ffe05a', a: '#ff8a3d', d: '#6b7280' }, [[11, 11, 2, 3], [19, 11, 2, 3]], [
-    ['p', [13, 27, 19, 27, 18, 31, 14, 31], 'd', 'o'], ['e', 16, 22, 8, 7, 'm', 'o'], ['e', 7, 22, 3, 6, 'n2', 'o'], ['e', 25, 22, 3, 6, 'n2', 'o'],
-    ['r', 5, 19, 2, 4, 'w'], ['r', 25, 19, 2, 4, 'w'], ['r', 12, 28, 3, 2, 'a'], ['r', 18, 28, 3, 2, 'a'],
-    ['p', [12, 8, 9, 1, 15, 6], 'y', 'o'], ['p', [14, 7, 14, 0, 18, 6], 'y', 'o'], ['p', [17, 7, 21, 2, 21, 8], 'y', 'o'],
-    ['e', 16, 12, 9, 8, 'm', 'o'], ['e', 16, 13, 7, 6, 'y'], ['e', 10, 16, 2.5, 2.5, 'a'], ['e', 22, 16, 2.5, 2.5, 'a'], ['p', [14, 14, 18, 14, 16, 18], 'd', 'o']], { cheeks: [] });
-  add('owl', 'Owl', 'Birds', { m: '#9a6b45', l: '#f2dcb8', d: '#6b4529', a: '#ffb02e' }, [[10, 10, 3, 4], [19, 10, 3, 4]], [
-    ['e', 16, 19, 12, 11, 'm', 'o'], ['e', 16, 23, 7, 7, 'l'], ['x', [[13, 21], [14, 22], [15, 21], [17, 21], [18, 22], [19, 21], [13, 25], [14, 26], [15, 25], [17, 25], [18, 26], [19, 25]], 'd'],
-    ['p', [7, 9, 6, 0, 13, 5], 'd', 'o'], ['p', [25, 9, 26, 0, 19, 5], 'd', 'o'], ['e', 5, 21, 3, 7, 'd', 'o'], ['e', 27, 21, 3, 7, 'd', 'o'],
-    ['e', 11, 12, 6, 6, 'l', 'o'], ['e', 21, 12, 6, 6, 'l', 'o'], ['p', [15, 14, 17, 14, 16, 18], 'a', 'o'], ['r', 11, 29, 3, 2, 'a'], ['r', 18, 29, 3, 2, 'a']], { cheeks: [], head: [0, 16, 14, 10, 8] });
-  add('duckling', 'Duckling', 'Birds', { m: '#ffe45e', l: '#fff5b0', d: '#e6b800', a: '#ff9a2e' }, [[10, 10, 2, 3], [20, 10, 2, 3]], [
-    ['p', [24, 22, 30, 15, 29, 25], 'm', 'o'], ['e', 16, 24, 10, 7, 'm', 'o'], ['e', 10, 25, 4.5, 3, 'd', 'o'], ['e', 11, 31, 3, 1.2, 'a'], ['e', 21, 31, 3, 1.2, 'a'],
-    ['p', [14, 5, 16, 0, 19, 5], 'm', 'o'], ['e', 16, 12, 9, 8, 'm', 'o'], ['e', 16, 17, 5, 2.4, 'a', 'o']]);
+  // ---- Birds: hand-placed pixels (birdpx.js). Baby = Mochi, adult = Chubby.
+  const BPX = typeof module !== 'undefined' ? require('./birdpx.js') : root.BirdPX;
+  BPX.birds.forEach(b => { B[b.id] = { id: b.id, name: b.name, group: 'Birds', pal: { m: b.pal.y }, px: b }; });
+  const pxv = {};
+  function pxView(b, form) {
+    form = b.px[form] ? form : 'adult'; const key = b.id + ':' + form; if (pxv[key]) return pxv[key];
+    const rows = b.px[form], pal = b.px.pal, H = rows.length, gy = N - H, g = Array.from({ length: N }, () => Array(N).fill(null)), eyeCells = [];
+    rows.forEach((r, y) => [...r].forEach((c, x) => {
+      if (c === '.') return;
+      if (c === 'e' || c === 'W') eyeCells.push([x + 4, y + gy]);
+      g[y + gy][x + 4] = pal[c === 'e' || c === 'W' ? (b.px.eyeBg || 'y') : c];
+    }));
+    const box = cs => { const xs = cs.map(c => c[0]), ys = cs.map(c => c[1]), x0 = Math.min(...xs), y0 = Math.min(...ys); return [x0, y0, Math.max(...xs) - x0 + 1, Math.max(...ys) - y0 + 1]; };
+    const eyes = [box(eyeCells.filter(c => c[0] < 16)), box(eyeCells.filter(c => c[0] >= 16))];
+    const hasR = c => r => r.some(ch => ch === c), top = rows.findIndex(r => /[^.]/.test(r)), body = rows.findIndex(r => /[gG]/.test(r)),
+      hw = Math.max(...rows.slice(top, top + 12).map(r => r.replace(/\./g, '').length));
+    return (pxv[key] = { id: key, name: b.name, pal, g, eyes, eyeCol: pal.e, cheeks: [], _a: { hat: [16, gy + top + 2.5, hw * .75], neck: [16, gy + body - .5, hw * .85] } });
+  }
 
   // ---- Reptiles
   add('gecko', 'Leopard gecko', 'Reptiles', { m: '#f2d27a', l: '#fff1c0', d: '#5a4631', a: '#ff9fb0', n: '#7a5a3a' }, [[8, 6, 3, 3], [21, 6, 3, 3]], [
@@ -187,9 +187,9 @@
   }
 
   // mood: happy | sad | sleep.  size: 0..1 (growth stage).  wear: { hat, neck, face, back } item ids.
-  function inner(id, mood, size, wear) {
-    const b = B[id] || B.corgi, ol = b.ol || mix(b.pal.m, '#000000', .62), k = size || 1; wear = wear || {}; let eyes = '', tear = false;
-    const body = paint(grid(b.id), ol, 1);
+  function inner(id, mood, size, wear, form) {
+    const b0 = B[id] || B.corgi, b = b0.px ? pxView(b0, form) : b0, ol = b0.px ? null : b.ol || mix(b.pal.m, '#000000', .62), k = size || 1; wear = wear || {}; let eyes = '', tear = false;
+    const body = paint(b0.px ? b.g : grid(b.id), ol, 1);
     (b.cheeks || []).forEach(([x, y]) => { eyes += `<rect x="${x + 1}" y="${y + 1}" width="2" height="1" fill="#ff9fb5" fill-opacity=".85"/>`; });
     let blink = '';
     b.eyes.forEach(([x, y, w, h]) => {
@@ -201,8 +201,8 @@
     const L = s => itemLayer(b, s, wear[s]);
     return `<g transform="translate(${17 - 17 * k} ${34 - 34 * k}) scale(${k})">${L('back')}${body}${eyes}<g class="eyes">${blink}</g>${L('neck')}${L('face')}${L('hat')}</g>`;
   }
-  function render(id, mood, size, wear) {
-    return `<svg viewBox="0 0 34 34" shape-rendering="crispEdges" role="img" aria-label="${(B[id] || B.corgi).name}">${inner(id, mood, size, wear)}</svg>`;
+  function render(id, mood, size, wear, form) {
+    return `<svg viewBox="0 0 34 34" shape-rendering="crispEdges" role="img" aria-label="${(B[id] || B.corgi).name}">${inner(id, mood, size, wear, form)}</svg>`;
   }
 
   // ---- Room. 48x44 grid: wall above y=30, floor below. Slots: wall, rug, left, right (floor furniture). The pet stands in the middle.
@@ -248,6 +248,6 @@
   const cleanWear = w => WEAR.reduce((o, s) => ((w && ITEMS[s][w[s]]) && (o[s] = w[s]), o), {});
   const cleanRoom = r => Object.keys(RK).reduce((o, k) => ((r && (RK[k][r[k]] || (r[k] === 'none' && k !== 'wall' && k !== 'floor'))) && (o[k] = r[k]), o), {});
   const DEF = { wall: 'cream', floor: 'wood', deco: 'window', rug: 'round', left: 'plant', right: 'lamp' };
-  const api = { DEF, cleanWear, cleanRoom, RK, WEAR, render, inner, scene, ITEMS, ROOM, WALLS, FLOORS, wardrobe, roomWardrobe, ids: Object.keys(B), name: id => (B[id] || B.corgi).name, has: id => !!B[id], main: id => (B[id] || B.corgi).pal.m, groups: () => Object.keys(B).reduce((o, id) => ((o[B[id].group] = o[B[id].group] || []).push(id), o), {}), LEGACY: { dog: 'corgi', cat: 'tabby', bird: 'budgie', reptile: 'gecko', mammal: 'hamster' } };
+  const api = { forms: id => !!(B[id] && B[id].px), DEF, cleanWear, cleanRoom, RK, WEAR, render, inner, scene, ITEMS, ROOM, WALLS, FLOORS, wardrobe, roomWardrobe, ids: Object.keys(B), name: id => (B[id] || B.corgi).name, has: id => !!B[id], main: id => (B[id] || B.corgi).pal.m, groups: () => Object.keys(B).reduce((o, id) => ((o[B[id].group] = o[B[id].group] || []).push(id), o), {}), LEGACY: { dog: 'corgi', cat: 'tabby', bird: 'budgie', reptile: 'gecko', mammal: 'hamster' } };
   if (typeof module !== 'undefined') module.exports = api; else root.Sprites = api;
 })(this);
