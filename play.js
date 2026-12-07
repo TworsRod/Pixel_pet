@@ -23,14 +23,17 @@ const gameView = () => {
   return `<p class="say">${game.score} move${game.score === 1 ? "" : "s"}. Find the matching pairs.</p><div class="pop mem">${game.cards.map((c, i) => { const up = game.open.indexOf(i) >= 0 || game.done.indexOf(i) >= 0; return `<button class="cell${up ? ' on' : ''}" data-mc="${i}" aria-label="${up ? c : 'Card'}">${up ? ic(c) : ''}</button>`; }).join('')}</div>`;
 };
 const playView = () => {
-  const m = Pet.mood(st), left = st.focus ? Math.max(0, Math.ceil((st.focus.end - Date.now()) / 60000)) : 0;
-  let h = `<h1>Play</h1><p class="say" aria-live="polite">${msg || 'Games and focus time earn coins.'}</p>${questBar()}<h2 class="grp">Focus time</h2>`;
-  h += st.focus ? `<p class="say">Focusing: ${left} min to go. Put the phone down, ${esc(st.name)} will wait.</p><button class="link" data-a="fstop">Stop (no penalty)</button>`
-    : `<div class="chips">${Pet.FOCUS.map(k => `<button class="chip" data-focus="${k}">${k} min · ${k} coins</button>`).join('')}</div>`;
-  h += `<h2 class="grp">${game ? GNAME[game.kind] : 'Mini-games'}</h2>` + (game ? gameView() : `<div class="chips">${Object.keys(GNAME).map(k => `<button class="chip" data-g="${k}">${GNAME[k]} · ${gameLeft(k)} paid left</button>`).join('')}</div>`);
-  h += `<h2 class="grp">Settings</h2><div class="chips"><button class="chip${prefs.sound ? ' sel' : ''}" data-pref="sound">Sound ${prefs.sound ? 'on' : 'off'}</button><button class="chip${prefs.big ? ' sel' : ''}" data-pref="big">${prefs.big ? 'Bigger text on' : 'Bigger text off'}</button><button class="chip${prefs.calm ? ' sel' : ''}" data-pref="calm">${prefs.calm ? 'Calm motion on' : 'Calm motion off'}</button>${[['', 'No ambience'], ['rain', 'Rain'], ['fire', 'Fireside'], ['night', 'Night crickets']].map(([k, l]) => `<button class="chip${prefs.amb === k ? ' sel' : ''}" data-amb="${k}">${l}</button>`).join('')}</div>`;
+  const left = st.focus ? Math.max(0, Math.ceil((st.focus.end - Date.now()) / 60000)) : 0;
+  let h = `<h1>Play</h1>${questBar()}${seg('p', [['games', 'Games'], ['book', 'Book'], ['set', 'Settings']])}<p class="say bub" aria-live="polite">${msg || (ui.p === 'games' ? 'Games and focus time earn coins.' : ui.p === 'book' ? 'Everything you have collected so far.' : 'Make it comfortable.')}</p>`;
+  if (ui.p === 'games') {
+    h += `<h2 class="grp">Focus time</h2>` + (st.focus ? `<div class="panel" style="margin:0 3px;padding:10px 12px"><b>${left} min to go</b><br><small>Put the phone down, ${esc(st.name)} will wait.</small></div><button class="link" data-a="fstop">Stop (no penalty)</button>` : `<div class="chips">${Pet.FOCUS.map(k => `<button class="chip" data-focus="${k}">${k} min · ${k} coins</button>`).join('')}</div>`);
+    h += `<h2 class="grp">${game ? GNAME[game.kind] : 'Mini-games'}</h2>` + (game ? gameView() : `<div class="rows">${Object.keys(GNAME).map(k => `<button class="rw" data-g="${k}">${ic(GIC[k])}<span><b>${GNAME[k]}</b><small>${gameLeft(k)} paid ${gameLeft(k) === 1 ? 'play' : 'plays'} left today</small></span><span class="go">&gt;</span></button>`).join('')}</div>`);
+    return h + trickBox();
+  }
+  if (ui.p === 'book') return h + stickerBox() + museumBox() + lettersList() + journalBox() + moodBox();
+  h += `<h2 class="grp">Comfort</h2><div class="chips"><button class="chip${prefs.sound ? ' sel' : ''}" data-pref="sound">Sound ${prefs.sound ? 'on' : 'off'}</button><button class="chip${prefs.big ? ' sel' : ''}" data-pref="big">Bigger text ${prefs.big ? 'on' : 'off'}</button><button class="chip${prefs.calm ? ' sel' : ''}" data-pref="calm">Calm motion ${prefs.calm ? 'on' : 'off'}</button></div><h2 class="grp">Ambience</h2><div class="chips">${[['', 'None'], ['rain', 'Rain'], ['fire', 'Fireside'], ['night', 'Crickets']].map(([k, l]) => `<button class="chip${prefs.amb === k ? ' sel' : ''}" data-amb="${k}">${l}</button>`).join('')}</div>`;
   h += `<h2 class="grp">Help</h2><div class="chips"><button class="chip" data-tour="replay">How to play</button></div>`;
-  h += museumBox() + lettersList() + journalBox() + moodBox() + stickerBox();
-  return h + `<h2 class="grp">Hardcore mode</h2><div class="chips"><button class="chip${st.hardcore ? ' sel' : ''}" data-hc="${st.hardcore ? 0 : 1}">${st.hardcore ? 'On, tap to turn off' : 'Off, tap to turn on'}</button></div><p class="say">Stats can fall all the way to 0 instead of stopping at 10. ${esc(st.name)} still never dies.</p>`;
+  return h + `<h2 class="grp">Hardcore mode</h2><div class="chips"><button class="chip${st.hardcore ? ' sel' : ''}" data-hc="${st.hardcore ? 0 : 1}">${st.hardcore ? 'On, tap to turn off' : 'Off, tap to turn on'}</button></div><p class="say" style="text-align:left">Stats can fall all the way to 0 instead of stopping at 10. ${esc(st.name)} still never dies.</p>`;
 };
+const GIC = { pop: 'play', catch: 'feed', memory: 'star', fish: 'minnow' };
 // Seasonal items only appear in the shop in their window (month, day to month, day); once owned they stay.

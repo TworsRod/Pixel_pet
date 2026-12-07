@@ -1,6 +1,6 @@
 function bars(s) {
   return [['Hunger', 'hunger'], ['Fun', 'fun'], ['Energy', 'energy'], ['Clean', 'clean']].map(([l, k]) =>
-    `<div class="row"><span>${l}</span><div class="trk ${k}" role="img" aria-label="${l} ${Math.round(s[k])} out of 100"><i style="width:${Math.round(s[k])}%"></i></div></div>`).join('');
+    `<div class="row"><span>${l}</span><div class="trk ${k}${s[k] < 25 ? ' low' : ''}" role="img" aria-label="${l} ${Math.round(s[k])} out of 100"><i style="width:${Math.round(s[k])}%"></i></div></div>`).join('');
 }
 function view() { const v = view0(); return st && st.hatchedAt ? v + tabs() : v; }
 function view0() {
@@ -23,12 +23,12 @@ function view0() {
   if (tab === 'play') return playView();
   if (tab === 'wardrobe') return wardrobeView();
   const m = Pet.mood(st), sg = Pet.stage(st, now);
-  return `<div class="top"><h1>${esc(st.name)}</h1><span>${nm(st.species)} · ${sg}${look(st, sg).fm ? ' · ' + Pet.FORMS[look(st, sg).fm].toLowerCase() : ''} · ${Pet.quirkOf(st)}</span></div>
+  return `<div class="top"><h1>${esc(st.name)}</h1><span>${nm(st.species)} · ${sg}${look(st, sg).fm ? ' · ' + Pet.FORMS[look(st, sg).fm].toLowerCase() : ''} · ${Pet.quirkOf(st)}</span></div>${questBar()}
   <div class="lcd room"><div class="pet ${m}${showT ? ' t-' + showT : ''}">${roomView(st, m, sg, true)}${m === 'sleep' ? '<b class="z">z z</b>' : ''}</div></div>${placeBox()}
-  <p class="say" aria-live="polite">${msg || esc(Pet.status(st))}</p>
+  <p class="say bub" aria-live="polite">${msg || esc(Pet.status(st))}</p>
   <div class="btns">${[['feed', 'Feed'], ['play', 'Play'], ['wash', 'Wash'], ['sleep', st.asleep ? 'Wake' : 'Sleep']].map(([a, l]) => `<button data-a="${a}"${Pet.why(st, a) || st.asleep && a !== 'sleep' ? ' class="off"' : ''}>${ic(a)}<span>${l}</span></button>`).join('')}</div>
-  ${questBar()}<div class="bars">${bars(st)}</div>${advBox()}${storyBox()}${trickBox()}
-  ${dailyBox()}${qaBox()}${bdayBox()}${letterBox()}${eventBox()}${cardBox()}${a2hsBox()}
+  <div class="bars">${bars(st)}</div>${friendStrip()}
+  ${dailyBox()}${bdayBox()}${letterBox()}${a2hsBox()}
   <button class="link" data-snap="1">Save a photo of the room</button>
   <button class="link" data-a="reset">${confirmReset ? 'Tap again to start over' : 'Start over'}</button>`;
 }
@@ -38,8 +38,9 @@ $.addEventListener('change', e => { const g = e.target.dataset && e.target.datas
   save(); queueSync(); draw(); });
 $.addEventListener('input', e => { if (e.target.id === 'nm') draft.name = e.target.value; });
 $.addEventListener('click', e => {
-  const b = e.target.closest('[data-a],[data-sp],[data-col],[data-tab],[data-visit],[data-set],[data-keep],[data-adv],[data-buddy],[data-focus],[data-hit],[data-hc],[data-pref],[data-note],[data-amb],[data-g],[data-ct],[data-mc],[data-deal],[data-box],[data-mood],[data-snap],[data-roll],[data-giftitem],[data-seed],[data-plot],[data-ing],[data-story],[data-choose],[data-prac],[data-show],[data-watch],[data-qa],[data-fish],[data-place],[data-pc],[data-acc],[data-dec],[data-tour]'); if (!b) return;
+  const b = e.target.closest('[data-a],[data-sp],[data-col],[data-tab],[data-visit],[data-set],[data-keep],[data-adv],[data-buddy],[data-focus],[data-hit],[data-hc],[data-pref],[data-note],[data-amb],[data-g],[data-ct],[data-mc],[data-deal],[data-box],[data-mood],[data-snap],[data-roll],[data-giftitem],[data-notesend],[data-seg],[data-seed],[data-plot],[data-ing],[data-story],[data-choose],[data-prac],[data-show],[data-watch],[data-qa],[data-fish],[data-place],[data-pc],[data-acc],[data-dec],[data-tour]'); if (!b) return;
   const d = b.dataset; msg = ''; if (prefs.amb && !Sfx.ambOn()) Sfx.amb(prefs.amb);
+  if (d.seg) { const [g, v] = d.seg.split(':'); ui[g] = v; draw(); return; }
   if (d.tour) { tour.click(d.tour); return; }
   if (lifeClick(d) || worldClick(d)) return;
   if (d.tab) { tab = d.tab; visit = null; draw(); if (tab === 'friends') sync(); return; }
@@ -48,6 +49,7 @@ $.addEventListener('click', e => {
   if (d.snap) { snapshot(); return; }
   if (d.box) { const r = Pet.openBox(st, Date.now(), Math.random, shopPool()); if (r.ok) { st = r.s; Sfx.play('fanfare'); msg = 'Gift box: +' + r.gain + ' coins' + (r.item ? ' and a new ' + optName(...r.item.split('.')).toLowerCase() + '!' : ''); jot('Opened the gift box' + (r.item ? ' and found a ' + optName(...r.item.split('.')).toLowerCase() : '')); save(); } draw(); return; }
   if (d.mood) { const r = Pet.checkin(st, d.mood, Date.now()); if (r.ok) { st = r.s; moodMsg = MOODMSG[d.mood]; Sfx.play('ok'); if (r.first) msg = '+3 coins'; save(); } draw(); return; }
+  if (d.notesend) { const i = +(document.getElementById('note') || {}).value || 0; Net.gift(visit, 'note:' + i).then(() => { msg = 'Postcard sent: ' + NOTES[i]; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
   if (d.note !== undefined) { const i = +d.note; Net.gift(visit, 'note:' + i).then(() => { msg = 'Postcard sent: ' + NOTES[i]; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
   if (d.a === 'playdate') { const f = friends.find(x => x.id === visit), day = Pet.dayKey(Date.now()); if (!f) return; const ids = st.play && st.play.day === day ? st.play.ids : []; if (ids.indexOf(f.id) >= 0) return; Net.gift(visit, 'play').then(() => { st.play = { day, ids: ids.concat(f.id) }; st = Object.assign({}, st, Pet.grantCoins(st, 5)); jot('Played with ' + f.nick + '\'s pet'); msg = 'You had a lovely playdate! +5 coins'; Sfx.play('fanfare'); save(); draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
   if (d.a === 'evclaim') { const r = Pet.claimEvent(st, Date.now()); if (r.ok) { st = r.s; const [g, k, id] = r.key.split('.'); msg = r.had ? 'You already had it, +20 coins instead' : 'Event prize: ' + optName(g, k, id) + '!'; jot('Finished the ' + Pet.eventNow(Date.now())[0] + ' event'); Sfx.play('fanfare'); save(); } draw(); return; }

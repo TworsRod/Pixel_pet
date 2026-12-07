@@ -9,10 +9,11 @@ function rollWild() {
 const vis = () => st.vis && st.vis.day === Pet.dayKey(Date.now()) && st.vis.id ? `<p class="say">${esc(Micro.vname(st.vis.id))} is visiting today.</p>` : '';
 
 // Monthly event: 20 care actions this month, then claim a free item.
-const eventBox = () => {
-  const now = Date.now(), e = Pet.eventNow(now), cur = st.ev && st.ev.m === Pet.monthKey(now) ? st.ev : { n: 0 }, key = e[1], [g, k, id] = key.split('.');
-  const body = cur.done ? '<p class="say">Done for this month. A new event starts next month.</p>' : cur.n >= Pet.EVGOAL ? `<button class="big small" data-a="evclaim">Claim: ${esc(optName(g, k, id))}</button>` : `<div class="xp ev" role="img" aria-label="${cur.n} of ${Pet.EVGOAL}"><i style="width:${Math.round(cur.n / Pet.EVGOAL * 100)}%"></i></div><p class="say">${cur.n} of ${Pet.EVGOAL} care actions. Prize: ${esc(optName(g, k, id))}</p>`;
-  return `<div class="daily"><h2 class="grp">This month: ${esc(e[0])}</h2>${body}</div>`;
+const eventRow = () => {
+  const now = Date.now(), e = Pet.eventNow(now), cur = st.ev && st.ev.m === Pet.monthKey(now) ? st.ev : { n: 0 }, [g, k, id] = e[1].split('.');
+  if (cur.done) return '';
+  if (cur.n >= Pet.EVGOAL) return row('hat', 'Event done: ' + esc(e[0]), 'Claim your ' + esc(optName(g, k, id)), 'data-a="evclaim"', 1);
+  return `<div class="rw">${ic('home')}<span><b>${esc(e[0])}</b><small>Prize: ${esc(optName(g, k, id))} · ${cur.n} of ${Pet.EVGOAL} care actions</small><div class="xp" role="img" aria-label="${cur.n} of ${Pet.EVGOAL}"><i style="width:${Math.round(cur.n / Pet.EVGOAL * 100)}%"></i></div></span><span></span></div>`;
 };
 
 // Sticker book: every collectible and milestone, no timers.
@@ -35,11 +36,11 @@ const dayAgo = n => Pet.dayKey(Date.now() - n * 864e5);
 const moodBox = () => `<h2 class="grp">Your last two weeks</h2><div class="mstrip" role="img" aria-label="Mood check-ins, oldest first">${Array.from({ length: 14 }, (_, i) => { const m = (st.moods || {})[dayAgo(13 - i)]; return `<i style="background:${MCOL[m] || '#f0e4d4'}" title="${m || 'no check-in'}"></i>`; }).join('')}</div><p class="say">Green is a good day, yellow okay, red rough. Empty means no check-in, which is fine.</p><button class="link" data-a="recap">Save my week as a picture</button>`;
 function recap() {
   const c = document.createElement('canvas'); c.width = 800; c.height = 520; const x = c.getContext('2d'), lv = Pet.LVL(st.xp), sk = stickers();
-  x.fillStyle = '#fff4e6'; x.fillRect(0, 0, 800, 520); x.fillStyle = '#ffd9b8'; x.fillRect(0, 0, 800, 12);
-  x.fillStyle = '#4a3a30'; x.font = '600 48px Fredoka, sans-serif'; x.fillText(st.name + '\'s week', 48, 90);
-  x.font = '600 28px Nunito, sans-serif'; x.fillStyle = '#7a6455'; x.fillText('Level ' + lv + ' · ' + Pet.title(lv), 48, 140);
-  x.fillStyle = '#4a3a30'; [['Best streak', (st.best || 0) + ' days'], ['Micropets', (st.micro || []).length + ' of ' + Micro.ids.length], ['Stickers', sk.filter(y => y[2]).length + ' of ' + sk.length], ['Coins', String(st.coins || 0)]].forEach(([a, b], i) => { x.font = '600 26px Nunito, sans-serif'; x.fillStyle = '#7a6455'; x.fillText(a, 48, 220 + i * 56); x.fillStyle = '#4a3a30'; x.font = '600 34px Fredoka, sans-serif'; x.fillText(b, 300, 222 + i * 56); });
-  x.font = '600 26px Nunito, sans-serif'; x.fillStyle = '#7a6455'; x.fillText('Mood this week', 48, 470);
+  x.fillStyle = '#35466b'; x.fillRect(0, 0, 800, 520); x.fillStyle = '#f0b02e'; x.fillRect(0, 0, 800, 12);
+  x.fillStyle = '#f7efd6'; x.font = '400 56px JerseyHead, monospace'; x.fillText(st.name + '\'s week', 48, 90);
+  x.font = '400 32px Jersey, monospace'; x.fillStyle = '#c9c2dc'; x.fillText('Level ' + lv + ' · ' + Pet.title(lv), 48, 140);
+  x.fillStyle = '#f7efd6'; [['Best streak', (st.best || 0) + ' days'], ['Micropets', (st.micro || []).length + ' of ' + Micro.ids.length], ['Stickers', sk.filter(y => y[2]).length + ' of ' + sk.length], ['Coins', String(st.coins || 0)]].forEach(([a, b], i) => { x.font = '400 30px Jersey, monospace'; x.fillStyle = '#c9c2dc'; x.fillText(a, 48, 220 + i * 56); x.fillStyle = '#f7efd6'; x.font = '400 40px JerseyHead, monospace'; x.fillText(b, 300, 222 + i * 56); });
+  x.font = '400 30px Jersey, monospace'; x.fillStyle = '#c9c2dc'; x.fillText('Mood this week', 48, 470);
   for (let i = 0; i < 7; i++) { x.fillStyle = MCOL[(st.moods || {})[dayAgo(6 - i)]] || '#f0e4d4'; x.fillRect(300 + i * 60, 440, 48, 48); }
   c.toBlob(b => { const f = new File([b], 'my-pixel-week.png', { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).catch(() => {}); else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'my-pixel-week.png'; a.click(); } });
 }
@@ -48,6 +49,6 @@ function recap() {
 const NOTES = ['Thinking of you', 'Good luck, you can do it', 'Proud of you', 'Hope today is a kind one', 'Time for a snack break', 'Sending a cosy evening'];
 const friendExtras = f => {
   const today = st.play && st.play.day === Pet.dayKey(Date.now()) ? st.play.ids : [], around = Date.now() - f.pet.t < 12 * 36e5;
-  return `<h2 class="grp">Send a postcard</h2><div class="chips">${NOTES.map((n, i) => `<button class="chip" data-note="${i}">${esc(n)}</button>`).join('')}</div>`
-    + (today.indexOf(f.id) >= 0 ? `<p class="say">You played with ${esc(f.nick)}'s pet today.</p>` : around ? `<button class="big small" data-a="playdate">Play together (+5 coins)</button>` : `<p class="say">${esc(f.nick)}'s pet has not been around lately, try later for a playdate.</p>`);
+  return `<div class="rows">` + (today.indexOf(f.id) >= 0 ? `<div class="rw">${ic('play')}<span><b>Played today</b><small>Come back tomorrow</small></span><span></span></div>` : around ? `<button class="rw hot" data-a="playdate">${ic('play')}<span><b>Play together</b><small>+5 coins for you</small></span><span class="go">&gt;</span></button>` : `<div class="rw off">${ic('play')}<span><b>Play together</b><small>${esc(f.nick)}'s pet has not been around lately</small></span><span></span></div>`) + `</div>
+  <div class="giftrow" style="margin-top:12px"><select id="note" aria-label="Postcard">${NOTES.map((n, i) => `<option value="${i}">${esc(n)}</option>`).join('')}</select><button class="chip" data-notesend="1">Send postcard</button></div>`;
 };

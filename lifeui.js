@@ -22,7 +22,9 @@ const eff = e => Object.keys(e).map(k => k + ' +' + e[k]).join(', ');
 
 function gardenView() {
   st = Life.init(st); const now = Date.now(), n = Life.plots(Pet.LVL(st.xp)), g = st.garden || [], seeds = Object.keys(st.seeds || {}).filter(k => st.seeds[k] > 0), pan = Object.keys(st.pantry || {}).filter(k => st.pantry[k] > 0);
-  let h = `<h1>Garden</h1><p class="say" aria-live="polite">${msg || 'Plant a seed, come back later, harvest. Nothing ever wilts.'}</p>${questBar()}<h2 class="grp">Seeds</h2>`;
+  let h = `<h1>Explore</h1>${questBar()}${seg('x', [['out', 'Outings'], ['gar', 'Garden']])}`;
+  if (ui.x === 'out') return h + `<p class="say bub" aria-live="polite">${msg || 'Where to today?'}</p>` + advBox() + storyBox() + cardBox();
+  h += `<p class="say bub" aria-live="polite">${msg || 'Plant a seed, come back later, harvest. Nothing ever wilts.'}</p><h2 class="grp">Seeds</h2>`;
   h += seeds.length ? `<div class="chips">${seeds.map(k => ingChip(k, st.seeds[k], `data-seed="${k}"`, selSeed === k)).join('')}</div><p class="say">${selSeed ? 'Now tap an empty plot.' : 'Tap a seed, then an empty plot. Adventures bring more seeds.'}</p>` : '<p class="say">No seeds right now. Adventures bring them home.</p>';
   h += `<div class="plots">${Array.from({ length: n }, (_, i) => { const p = g[i];
     if (!p) return `<button class="plot" data-plot="${i}"><span class="bigic">${ic('sprout')}</span><b>Empty</b><small>plot ${i + 1}</small></button>`;
