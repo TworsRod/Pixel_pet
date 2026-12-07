@@ -1,15 +1,6 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Pixel Pet</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png"><meta name="theme-color" content="#bfeadf"><meta name="apple-mobile-web-app-capable" content="yes">
-<style>
-body{margin:0;min-height:100svh;display:grid;place-items:center;background:#bfeadf;color:#10302a;font:18px/1.5 system-ui,sans-serif;text-align:center;padding:24px}
-img{width:140px;height:140px;image-rendering:pixelated}
-h1{margin:12px 0 4px}
-.sp{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
-.sp span{background:#f4fffa;border:2px solid #10302a;border-radius:8px;padding:6px 12px;font-size:15px}
-</style></head><body><main>
-<img src="icons/icon-192.png" alt="Pixel Pet egg">
-<h1>Pixel Pet</h1>
-<p>Your egg is on its way. Hatching coming soon.</p>
-<div class="sp"><span>Dogs</span><span>Cats</span><span>Birds</span><span>Reptiles</span><span>More mammals</span></div>
-</main><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js')</script></body></html>
+<link rel="stylesheet" href="style.css"></head><body><main id="app"></main>
+<script src="logic.js"></script><script src="app.js"></script>
+<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js')</script></body></html>

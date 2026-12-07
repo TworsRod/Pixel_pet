@@ -1,0 +1,27 @@
+:root{--bg:#bfeadf;--ink:#10302a;--card:#f4fffa;--lcd:#c9d9a3;--lcdink:#2c3a1e}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,-apple-system,sans-serif}
+main{max-width:420px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));min-height:100svh}
+h1{font-size:28px;margin:8px 0 10px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.top span{font-size:14px}
+.lcd{background:var(--lcd);border:5px solid var(--ink);border-radius:18px;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;position:relative}
+.pet,.egg{width:78%;position:relative}.pet svg,.egg svg{display:block;width:100%;height:auto}
+.pet svg rect{shape-rendering:crispEdges}
+.z{position:absolute;right:0;top:0;font-size:22px}
+.say{text-align:center;font-weight:600;min-height:1.4em;margin:12px 0}
+.row{display:grid;grid-template-columns:70px 1fr;gap:10px;align-items:center;margin:6px 0;font-size:15px}
+.pips{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}.pips i{height:14px;background:var(--lcd);border:2px solid var(--lcdink)}.pips i.on{background:var(--lcdink)}
+.btns{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+button{font:inherit;color:var(--ink);cursor:pointer}
+.btns button{min-height:56px;border:3px solid var(--ink);border-radius:12px;font-weight:700}
+.btns button:active,.big:active{transform:translateY(2px)}
+.big{width:100%;min-height:52px;background:#ff6b5e;color:#fff;border:3px solid var(--ink);border-radius:12px;font-weight:700;font-size:18px;margin-top:16px}
+.link{display:block;margin:12px auto 0;background:none;border:0;text-decoration:underline;min-height:44px}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sp{background:var(--card);border:3px solid var(--ink);border-radius:12px;padding:6px 4px;font-size:13px;font-weight:600;min-height:44px}
+.sp.sel{background:#ffd23f}.mini{background:var(--lcd);border-radius:8px;padding:6px;margin-bottom:4px}.mini svg{width:100%;display:block}
+.cols{display:flex;gap:12px;justify-content:center;margin:16px 0}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid var(--ink)}.sw.sel{outline:4px solid var(--ink);outline-offset:2px}
+.nm{display:block;font-weight:600}.nm input{display:block;width:100%;margin-top:4px;font:inherit;padding:12px;border:3px solid var(--ink);border-radius:10px;background:var(--card)}
+button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:4px solid #ff6b5e;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){.pet.happy svg,.pet.sad svg{animation:bob 1.2s steps(2) infinite}@keyframes bob{50%{transform:translateY(-4%)}}.wob{animation:wob .4s steps(4)}@keyframes wob{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}}

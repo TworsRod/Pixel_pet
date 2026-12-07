@@ -1,5 +1,8 @@
-// Minimal service worker: makes the app installable and keeps the shell available offline.
-// shortcut: cache-first on the shell only, switch to versioned caching when real assets arrive.
-const C='pixel-pet-v1',F=['./','index.html','manifest.webmanifest','icons/icon-192.png'];
-addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F))));
-addEventListener('fetch',e=>e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request))));
+// Network first so updates show up straight away, cache as the offline fallback.
+const C = 'pixel-pet-v2';
+addEventListener('install', e => { skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'style.css', 'logic.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png']))); });
+addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x))))));
+addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(C).then(x => x.put(e.request, c)); return r; }).catch(() => caches.match(e.request)));
+});
