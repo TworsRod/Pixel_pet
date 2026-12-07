@@ -43,7 +43,7 @@ $.addEventListener('click', e => {
   if (d.seg) { const [g, v] = d.seg.split(':'); ui[g] = v; draw(); return; }
   if (d.tour) { tour.click(d.tour); return; }
   if (lifeClick(d) || worldClick(d)) return;
-  if (d.tab) { tab = d.tab; visit = null; draw(); if (tab === 'friends') sync(); return; }
+  if (d.tab) { tab = d.tab; visit = null; Sfx.play('tab'); draw(); if (tab === 'friends') sync(); return; }
   if (d.roll) { const r = Pet.roll(st, Math.random, rollPool()); st = r.s; if (!r.ok) { msg = r.msg; Sfx.play('err'); } else if (r.dust) { msg = 'You own everything! +15 coins instead'; Sfx.play('ok'); } else { const n = itemName(r.key); msg = (r.tier === 'epic' ? 'Epic! ' : r.tier === 'rare' ? 'Rare! ' : '') + 'You got a ' + n.toLowerCase(); jot('Lucky roll gave me a ' + n.toLowerCase() + ' (' + r.tier + ')'); Sfx.play(r.tier === 'common' ? 'buy' : 'fanfare'); } save(); draw(); return; }
   if (d.giftitem) { const key = (document.getElementById('gi') || {}).value, [g, k, id] = (key || '').split('.'), p = key ? priceOf(g, k, id) : 0; if (!key) return; if ((st.coins || 0) < p) { msg = 'Need ' + (p - (st.coins || 0)) + ' more coins'; draw(); return; } Net.gift(visit, 'item:' + key).then(() => { st.coins -= p; jot('Gave a ' + itemName(key).toLowerCase() + ' to a friend'); save(); msg = 'Sent a ' + esc(itemName(key).toLowerCase()) + '!'; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
   if (d.snap) { snapshot(); return; }

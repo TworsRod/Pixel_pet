@@ -35,8 +35,28 @@ function friendsView() {
   const now = Date.now(), hugs = friends.filter(needsHug), bdays = friends.filter(x => Life.bday(x.pet, now)), alerts = hugs.map(x => row('heart', esc(x.nick) + ' could use a hug', esc(x.pet.name) + ' is waiting', `data-visit="${esc(x.id)}"`, 1)).concat(bdays.map(x => row('star', esc(x.nick) + '\'s pet has a birthday', 'Send a cake', `data-visit="${esc(x.id)}"`, 1)));
   return `<h1>Friends</h1>${msg ? `<p class="say bub">${msg}</p>` : ''}${alerts.length ? `<div class="rows">${alerts.join('')}</div>` : ''}${inboxBox()}
   <h2 class="grp">Your street${friends.length ? ' · ' + friends.length : ''}</h2>${friends.length ? `<div class="flist">${friends.map(friendRow).join('')}</div>` : '<p class="say">No friends yet. Ask them to hatch a pet and join with the group code.</p>'}
-  ${friends.length ? `<h2 class="grp">Map</h2>${mapView()}` : ''}${qaBox()}<p class="say">${esc(net)}</p>${hugBox()}${pushBox()}${backupBox()}`;
+  ${feedBox()}${friends.length ? `<h2 class="grp">Map</h2>${mapView()}` : ''}${qaBox()}<p class="say">${esc(net)}</p>${hugBox()}${pushBox()}${backupBox()}`;
 }
+const FK = 'pixelpet.feed';
+const feedLoad = () => { try { return JSON.parse(localStorage.getItem(FK)) || { snap: {}, log: [] }; } catch (e) { return { snap: {}, log: [] }; } };
+// Friend activity: compare each friend's pet with what we saw last sync and note level-ups, outings and birthdays. Stays on this phone.
+function feedScan() {
+  const F = feedLoad(), now = Date.now(), add = (t, text) => F.log.unshift({ t, text }), first = !Object.keys(F.snap).length, before = F.log.length;
+  friends.forEach(f => {
+    const p = f.pet, o = F.snap[f.id], cur = { lv: p.lv || 1, trip: !!p.trip, bday: !!Life.bday(p, now) };
+    if (o && !first) {
+      if (cur.lv > o.lv) add(now, `${f.nick}'s ${p.name} reached level ${cur.lv}`);
+      if (cur.trip && !o.trip) add(now, `${p.name} went out exploring`);
+      if (!cur.trip && o.trip) add(now, `${p.name} is back home`);
+      if (cur.bday && !o.bday) add(now, `${p.name} has a birthday today`);
+    }
+    F.snap[f.id] = cur;
+  });
+  F.log = F.log.slice(0, 20);
+  if (F.log.length !== before || (F.log[0] && F.log[0].t === now)) { Sfx.play('ping'); }
+  try { localStorage.setItem(FK, JSON.stringify(F)); } catch (e) {}
+}
+const feedBox = () => { const L = feedLoad().log.slice(0, 6); return L.length ? `<h2 class="grp">Lately</h2><div class="rows">${L.map(e => row('star', esc(e.text), ago(e.t), 'disabled')).join('')}</div>` : ''; };
 const BK = ['coins', 'owned', 'streak', 'quests', 'micro', 'games', 'box', 'xp', 'tickets', 'pity', 'journal', 'visitDay', 'cards', 'monthly', 'album', 'ev', 'best', 'seeds', 'pantry', 'garden', 'recipes', 'museum', 'trick', 'prac', 'story', 'stories', 'letters', 'letterWeek', 'qaPaid', 'bday', 'rooms', 'place', 'esc', 'storyAt', 'advDay'];
 const pickBK = o => Object.fromEntries(BK.filter(k => o && Object.prototype.hasOwnProperty.call(o, k)).map(k => [k, o[k]]));
 let lastProg = '', lastProgAt = 0;
@@ -46,6 +66,7 @@ async function sync() {
   try {
     const pj = JSON.stringify(Object.fromEntries(BK.filter(k => st[k] !== undefined).map(k => [k, st[k]]))), sendP = pj !== lastProg && Date.now() - lastProgAt > 6e5, j = await Net.sync(pub(), sendP ? pj : undefined); if (sendP) { lastProg = pj; lastProgAt = Date.now(); }
     friends = j.friends.map(f => ({ id: String(f.id), nick: String(f.nick), pet: clean(f.pet) })).filter(f => f.pet.hatchedAt);
+    feedScan();
     j.gifts.forEach(g => { if (/^item:/.test(g.kind)) { msg = receiveItem(g.from, g.kind) || msg; return; } if (/^swap(ok)?:/.test(g.kind)) { msg = receiveSwap(g.from, g.kind) || msg; return; } if (/^note:[0-5]$/.test(g.kind)) { const t = NOTES[+g.kind.slice(5)]; jot(g.from + ' sent a postcard: ' + t); msg = esc(g.from) + ' sent you a postcard: ' + esc(t); return; } st = Pet.gift(st, g.kind, Date.now()); msg = esc(g.from) + ({ wave: ' waved at you', snack: ' left you a snack', coins: ' sent you 10 coins', cheer: ' cheered your pet on', hug: ' sent you a hug', play: '\'s pet came over to play', cake: ' sent you a slice of birthday cake' }[g.kind] || ' said hi'); });
     net = ''; save(); Push.resume(Net.id());
   } catch (e) { net = 'Offline for now, will retry'; }

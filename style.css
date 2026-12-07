@@ -117,3 +117,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,[role=button]:focu
 .strip{display:flex;gap:14px;overflow-x:auto;padding:6px 6px 12px}.fs{flex:none;width:84px;background:none;border:0;color:var(--paper);font-size:17px;position:relative;text-align:center}.fs .mini{box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink);padding:6px;margin:3px 3px 8px}.fs .dot{display:inline-block;width:8px;height:8px;margin-right:5px;background:var(--green)}.fs .dot.sad{background:var(--red)}.fs .dot.sleep{background:var(--violet)}.fs .bd{position:absolute;top:0;right:2px}
 .chips.pl{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}.chips.pl .chip{flex:none;padding:4px 10px}
 b,strong{font-weight:400}
+
+.chip.it{display:flex;flex-direction:column;align-items:center;gap:4px;width:calc(33.33% - 7px);padding:6px 4px 8px;font-size:17px;line-height:1}
+.chip.it span{text-align:center}
+.th{display:block;width:52px;height:52px;background:var(--panel2);overflow:hidden}
+.th svg{width:100%;height:100%;display:block}
+.chip.lock .th{opacity:.7}
+@media(prefers-reduced-motion:no-preference){html:not(.calm) .chip.sel{animation:chipin .18s steps(3)}html:not(.calm) .big:active,html:not(.calm) .chip:active{transform:translateY(2px)}}
+@keyframes chipin{from{transform:scale(.92)}to{transform:scale(1)}}
+.rw:disabled .go{display:none}

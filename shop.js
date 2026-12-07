@@ -62,6 +62,13 @@ const questBar = () => { const q = st.quests && st.quests.day === Pet.dayKey(Dat
   return `<div class="hud"><span class="cn">${ic('coin')}${st.coins || 0}</span><div class="lv">Lv ${lv} ${Pet.title(lv)}<div class="xp" role="img" aria-label="Level progress ${pc} percent"><i style="width:${pc}%"></i></div><small>${st.tickets ? st.tickets + ' free roll' + (st.tickets > 1 ? 's' : '') + ' ready' : ''}${n}</small></div><div class="qs" role="img" aria-label="Daily care done: ${Pet.QUESTS.filter(k => q[k]).map(k => QL[k]).join(', ') || 'none yet'}">${Pet.QUESTS.map(k => `<i class="${q[k] ? 'done' : ''}" title="${QL[k]}"></i>`).join('')}</div></div>`; };
 const WARD = [['Hat', 'wear', 'hat'], ['Neck', 'wear', 'neck'], ['Glasses', 'wear', 'face'], ['Cape', 'wear', 'back'], ['Wall', 'room', 'wall'], ['Floor', 'room', 'floor'], ['Window or picture', 'room', 'deco'], ['Rug', 'room', 'rug'], ['Left', 'room', 'left'], ['Right', 'room', 'right']];
 const optName = (g, k, id) => g === 'wear' ? Sprites.ITEMS[k][id].name : ({ wall: id, floor: id, deco: Sprites.ROOM.wall, rug: Sprites.ROOM.rug, left: Sprites.ROOM.floor, right: Sprites.ROOM.floor }[k][id] || {}).name || id;
+const THUMB = {};
+function thumb(g, k, id, sg) {
+  if (!id || id === 'none') return '<i class="th"></i>';
+  const L = look(st, sg), key = [g, k, id, L.sp, L.form].join('|');
+  if (!THUMB[key]) THUMB[key] = g === 'wear' ? Sprites.render(L.sp, 'happy', 1, { [k]: id }, L.form) : Sprites.scene({ [k]: id }, '', null);
+  return `<i class="th ${g}">${THUMB[key]}</i>`;
+}
 function wardrobeView() {
   const m = Pet.mood(st), sg = Pet.stage(st, Date.now()), wear = ui.w === 'wear', extras = ui.w === 'more', G = wear ? 'wear' : 'room', cats = WARD.filter(w => w[1] === G), ck = wear ? 'wc' : 'rc';
   if (!cats.some(c => c[2] === ui[ck])) ui[ck] = cats[0][2];
@@ -71,6 +78,6 @@ function wardrobeView() {
   h += `<div class="chips">${cats.map(c => `<button class="chip${c[2] === k ? ' sel' : ''}" data-seg="${ck}:${c[2]}">${c[0]}</button>`).join('')}</div>`;
   if (wear && Sprites.forms(look(st, sg).sp)) h += `<h2 class="grp">Look when grown up</h2><div class="chips">${[['0', 'Grown-up'], ['1', 'Stay a baby']].map(([v, l]) => `<button class="chip${(st.keepBaby ? '1' : '0') === v ? ' sel' : ''}" data-keep="${v}">${l}</button>`).join('')}</div>`;
   const ids = (g === 'wear' ? Object.keys(Sprites.ITEMS[k]) : Object.keys(Sprites.RK[k])).filter(i => inSeason(i) || isOwned(g, k, i)), cur = g === 'room' ? getRoom()[k] || defOf(k) : (st.wear || {})[k] || '', none = g === 'wear' ? '' : (k === 'wall' || k === 'floor' ? null : 'none');
-  h += `<h2 class="grp">${label}</h2><div class="chips">${(none === null ? ids : [none, ...ids]).map(id => `<button class="chip${cur === id ? ' sel' : ''}${isOwned(g, k, id) ? '' : ' lock'}${id && id !== 'none' && tierOf(g, k, id) !== 'common' ? ' ' + tierOf(g, k, id) : ''}" data-set="${g}.${k}.${id}">${id && id !== 'none' ? optName(g, k, id) : 'None'}${isOwned(g, k, id) ? '' : lvOk(g, k, id) ? ' · ' + priceOf(g, k, id) : ' · Lv ' + Pet.TIERLV[tierOf(g, k, id)]}</button>`).join('')}</div>`;
+  h += `<h2 class="grp">${label}</h2><div class="chips">${(none === null ? ids : [none, ...ids]).map(id => `<button class="chip it${cur === id ? ' sel' : ''}${isOwned(g, k, id) ? '' : ' lock'}${id && id !== 'none' && tierOf(g, k, id) !== 'common' ? ' ' + tierOf(g, k, id) : ''}" data-set="${g}.${k}.${id}">${thumb(g, k, id, sg)}<span>${id && id !== 'none' ? optName(g, k, id) : 'None'}</span>${isOwned(g, k, id) ? '' : lvOk(g, k, id) ? ' · ' + priceOf(g, k, id) : ' · Lv ' + Pet.TIERLV[tierOf(g, k, id)]}</button>`).join('')}</div>`;
   return h + (g === 'room' ? decorBox() : '');
 }
