@@ -1,12 +1,13 @@
 // Run: node apps-script/test.js  (checks the backend rules against an in-memory fake of Google Sheets)
 const fs=require('fs'),crypto=require('crypto'),assert=require('assert');
 const mk=(h)=>{const d=[h.slice()];return{d,getDataRange:()=>({getValues:()=>d.map(r=>r.slice())}),appendRow:r=>d.push(r),getRange:(a,b,c,e)=>typeof a==='string'?{getValue:()=>(d[+a.slice(1)-1]||[])[a[0]==='A'?0:1],setValues:v=>{const [A,B]=a.split(':');d[+A.slice(1)-1]=v[0]}}:({setValues:v=>{v[0].forEach((x,k)=>d[a-1][b-1+k]=x)},setValue:v=>{d[a-1][b-1]=v}})}};
-const sheets={Players:mk(['id','nick','key_hash','joined_at','pet_json','updated_at']),Gifts:mk(['time','from_id','to_id','kind','seen']),Config:mk(['key','value'])};sheets.Config.d[1]=['group_code','ABC234'];
+const sheets={Players:mk(['id','nick','key_hash','joined_at','pet_json','updated_at','last_push']),Gifts:mk(['time','from_id','to_id','kind','seen']),Config:mk(['key','value'])};sheets.Config.d[1]=['group_code','ABC234'];sheets.Config.d[2]=['quiet_start',22];sheets.Config.d[3]=['quiet_end',8];
 global.SpreadsheetApp={getActive:()=>({getSheetByName:n=>sheets[n]})};
 global.Utilities={DigestAlgorithm:{SHA_256:1},computeDigest:(a,s)=>[...crypto.createHash('sha256').update(s).digest()].map(b=>b>127?b-256:b)};
+const sent=[];global.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='ONESIGNAL_APP_ID'?'app':'key'})};global.UrlFetchApp={fetch:(u,o)=>sent.push(JSON.parse(o.payload))};global.Session={getScriptTimeZone:()=>'UTC'};let HOUR=12;global.Utilities.formatDate=()=>String(HOUR);global.Utilities.getUuid=()=>'u';
 global.LockService={getScriptLock:()=>({waitLock(){},releaseLock(){}})};
 global.ContentService={createTextOutput:t=>({t,setMimeType(){return this}}),MimeType:{JSON:1}};
-eval(fs.readFileSync(__dirname+'/Code.gs','utf8')+';global.doPost=doPost');
+eval(fs.readFileSync(__dirname+'/Code.gs','utf8')+';global.doPost=doPost;global.checkPets=checkPets');
 const call=b=>JSON.parse(doPost({postData:{contents:JSON.stringify(b)}}).t);
 assert.ok(call({action:'join',code:'zzz',nick:'A'}).error);
 const a=call({action:'join',code:'abc234',nick:'Ann'}), b=call({action:'join',code:'ABC234',nick:'Bo'});
@@ -18,4 +19,9 @@ assert.ok(call({action:'gift',id:a.id,key:a.key,to:b.id,kind:'wave'}).ok);
 assert.ok(call({action:'gift',id:a.id,key:a.key,to:b.id,kind:'wave'}).error,'rate limit');
 s=call({action:'sync',id:b.id,key:b.key}); assert.deepStrictEqual(s.gifts,[{from:'Ann',kind:'wave'}]);
 assert.strictEqual(call({action:'sync',id:b.id,key:b.key}).gifts.length,0,'gift delivered once');
+assert.strictEqual(sent.length,1,'gift pushes'); assert.deepStrictEqual(sent[0].include_aliases.external_id,[b.id]); assert.ok(sent[0].contents.en.startsWith('Ann waved'));
+// hourly check: hungry pet gets one nudge, then a cool-down, and nothing in quiet hours
+const hungry=Date.now()-10*36e5; call({action:'sync',id:a.id,key:a.key,pet:{name:'Pip',hatchedAt:1,t:hungry,hunger:60,fun:90,clean:90,energy:90}});
+HOUR=23; checkPets(); assert.strictEqual(sent.length,1,'quiet hours');
+HOUR=12; checkPets(); assert.strictEqual(sent.length,2); assert.strictEqual(sent[1].contents.en,'Pip is hungry'); checkPets(); assert.strictEqual(sent.length,2,'cool-down');
 console.log('apps script ok');

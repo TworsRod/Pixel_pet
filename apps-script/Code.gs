@@ -1,6 +1,6 @@
 // Pixel Pet backend. Lives inside the "Pixel Pet data" Google Sheet (Extensions > Apps Script).
 // Run setup() once, then Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
-const TABS = { Players: ['id', 'nick', 'key_hash', 'joined_at', 'pet_json', 'updated_at'], Gifts: ['time', 'from_id', 'to_id', 'kind', 'seen'], Config: ['key', 'value'] };
+const TABS = { Players: ['id', 'nick', 'key_hash', 'joined_at', 'pet_json', 'updated_at', 'last_push'], Gifts: ['time', 'from_id', 'to_id', 'kind', 'seen'], Config: ['key', 'value'] };
 const ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
 const rand = n => Array.from({ length: n }, () => ABC[Math.floor(Math.random() * ABC.length)]).join('');
 const hash = k => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(k)).map(b => (b & 255).toString(16).padStart(2, '0')).join('');
@@ -10,8 +10,41 @@ function setup() {
   Object.keys(TABS).forEach(n => { const sh = ss.getSheetByName(n) || ss.insertSheet(n); sh.getRange(1, 1, 1, TABS[n].length).setValues([TABS[n]]); });
   const cfg = ss.getSheetByName('Config');
   if (!cfg.getRange('B2').getValue()) cfg.getRange('A2:B2').setValues([['group_code', rand(6).toUpperCase()]]);
+  [['quiet_start', 22], ['quiet_end', 8]].forEach(([k, v], n) => { if (!cfg.getRange('A' + (n + 3)).getValue()) cfg.getRange('A' + (n + 3) + ':B' + (n + 3)).setValues([[k, v]]); });
+  if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'checkPets')) ScriptApp.newTrigger('checkPets').timeBased().everyHours(1).create();
   const d = ss.getSheetByName('Sheet1'); if (d && ss.getSheets().length > 1) ss.deleteSheet(d);
   Logger.log('Group code: ' + cfg.getRange('B2').getValue());
+}
+
+// ---- Push notifications (OneSignal). Needs Script properties ONESIGNAL_APP_ID and ONESIGNAL_KEY; without them push is skipped.
+// OneSignal only ever sees the random player id (as its "external id"), never names or pet data beyond the message text.
+function quiet(cfg) {
+  const h = +Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'H'), a = +cfg.getRange('B3').getValue() || 22, b = +cfg.getRange('B4').getValue() || 8;
+  return a > b ? h >= a || h < b : h >= a && h < b;
+}
+function push(ids, body) {
+  const p = PropertiesService.getScriptProperties(), app = p.getProperty('ONESIGNAL_APP_ID'), key = p.getProperty('ONESIGNAL_KEY');
+  if (!app || !key || !ids.length) return false;
+  try {
+    UrlFetchApp.fetch('https://api.onesignal.com/notifications', { method: 'post', contentType: 'application/json', headers: { Authorization: 'Key ' + key }, muteHttpExceptions: true,
+      payload: JSON.stringify({ app_id: app, target_channel: 'push', include_aliases: { external_id: ids }, headings: { en: 'Pixel Pet' }, contents: { en: body }, idempotency_key: Utilities.getUuid() }) });
+    return true;
+  } catch (err) { return false; }
+}
+// Hourly timer: nudge players whose pet needs something. Uses the same slow decay as the app and never pings in quiet hours or more than once per 8 hours.
+function checkPets() {
+  const ss = SpreadsheetApp.getActive(), P = ss.getSheetByName('Players'), rows = P.getDataRange().getValues();
+  if (quiet(ss.getSheetByName('Config'))) return;
+  const now = Date.now();
+  rows.forEach((x, n) => {
+    if (n < 1 || !x[4] || (x[6] && now - new Date(x[6]).getTime() < 8 * 36e5)) return;
+    let p; try { p = JSON.parse(x[4]); } catch (e) { return; }
+    if (!p.hatchedAt) return;
+    const h = Math.max(0, (now - (+p.t || now)) / 36e5), v = k => Math.max(10, (+p[k] || 0) - h * { hunger: 4, fun: 3, clean: 2, energy: p.asleep ? -8 : 2 }[k]);
+    const name = String(p.name || 'Your pet').slice(0, 12);
+    const msg = v('hunger') <= 30 ? name + ' is hungry' : v('clean') <= 25 ? name + ' needs a wash' : v('fun') <= 25 ? name + ' is bored' : !p.asleep && v('energy') <= 20 ? name + ' is sleepy' : '';
+    if (msg && push([x[0]], msg)) P.getRange(n + 1, 7).setValue(new Date());
+  });
 }
 
 function doGet() { return ContentService.createTextOutput('Pixel Pet API is running'); }
@@ -52,6 +85,7 @@ function handle(r) {
     const gv = G.getDataRange().getValues(), hourAgo = Date.now() - 36e5;
     if (gv.some((g, n) => n > 0 && g[1] === r.id && g[2] === r.to && g[3] === r.kind && new Date(g[0]).getTime() > hourAgo)) throw new Error('Already sent one this hour');
     G.appendRow([new Date(), r.id, r.to, r.kind, false]);
+    if (!quiet(ss.getSheetByName('Config'))) push([r.to], rows[i][1] + (r.kind === 'wave' ? ' waved at you' : ' left you a snack'));
     return { ok: true };
   }
   throw new Error('Unknown action');

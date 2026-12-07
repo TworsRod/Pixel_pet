@@ -2,10 +2,11 @@
 
 This is the one guide for everything you need to do yourself. It gets updated with every stage, so check the "Last updated" line.
 
-**Last updated:** Stage 2 (friends), 16 breeds, wardrobe and rooms, plus hand-drawn dogs, cats and birds
+**Last updated:** Stage 2 (friends), 16 breeds, wardrobe and rooms, hand-drawn dogs, cats and birds, plus push notifications (waiting on your OneSignal set-up)
 
 ## What's new
 
+- **Push notifications (built, needs your set-up):** friends get a nudge when their pet is hungry, dirty, bored or sleepy, and when someone waves or sends a snack. Quiet hours are 10 pm to 8 am (script time zone), and a pet nudge comes at most once per 8 hours. OneSignal only knows each phone's push address and the random player ID, never names or pets. Follow "Stage 3" below. Until you do, the app looks the same.
 - **Dogs and cats, and only dogs, cats and birds (new):** four dogs (corgi, husky, golden retriever, dalmatian), four cats (tabby, black, Siamese, grey) and the eight birds, all hand-drawn with a baby (Mochi) and adult (Chubby) form and the "Stay a baby" switch in the Wardrobe tab. Reptiles and small pets are gone. A pet you hatched as one of those turns into a corgi and keeps its stats and name. Nothing for you to do: reload the app once.
 - **Hand-drawn birds, baby and adult (new):** eight birds redrawn pixel by pixel: budgie, blue budgie, lovebird, canary, sun conure, cockatiel, duckling and owl. Every bird hatches as a round baby (Mochi) and grows into the adult (Chubby) at the teen stage. In the Wardrobe tab, "Look when grown up" lets you keep the baby look for good. Hats, scarves and glasses fit both forms. Nothing for you to do, no script change. Non-bird breeds are unchanged for now.
 - **Wardrobe and rooms (new):** your pet now lives in a room, and there's a Wardrobe tab. Pick hats (party, beanie, crown, top hat), neck items (red or blue scarf, bow tie), glasses (round, sunglasses) and a cape, then redecorate: wall colour, floor, a window, picture or bunting, a rug, and two floor spots (plant, lamp, pet bed, cactus). Friends see your outfit and room when they visit. Everything is free for now; coins and a shop come later. Nothing for you to do: close and reopen the app (or reload once if it looks stale). No script change, so no redeploy.
@@ -18,7 +19,7 @@ This is the one guide for everything you need to do yourself. It gets updated wi
 | 0 | Installable hello page | Turn on GitHub Pages | Done |
 | 1 | Pick a pet, hatch it, look after it | Nothing | Done |
 | 2 | Friends: join, visit, wave, send snacks | Set up the Sheet script | Done, waiting on a live test |
-| 3 | Push notifications | Make a OneSignal account (steps will appear here) | Not started |
+| 3 | Push notifications | OneSignal account, script keys, redeploy (steps below) | Built, waiting on your set-up |
 
 ## What's already set up
 
@@ -63,7 +64,29 @@ All friend data is in the Sheet: **Players** (nickname, scrambled key, pet stats
 | Changes to the script have no effect | Deploy a **New version** (see above) |
 | App looks old after an update | Close it fully and reopen. It refreshes itself on the next load |
 | Friends tab says "not switched on" | The web app URL is missing from `config.js` |
+| No Notifications box in the Friends tab | The OneSignal App ID is not in `config.js` yet |
+| Waves arrive but no push | Check both script properties are set, and that you deployed a New version |
 
-## Coming next: Stage 3, push notifications
+## Stage 3: push notifications
 
-Steps will be added here when we start. Expect: a free OneSignal account, a short walkthrough for friends to add the app to their Home Screen (iPhone needs this for alerts), and a timer in the Sheet's script. I'll ask you before any push address is stored.
+### Your set-up (about 15 minutes)
+1. Make a free account at onesignal.com. Create an app, name it Pixel Pet, choose **Web**, then **Custom Code**.
+2. Site name: Pixel Pet. Site URL: `https://tworsrod.github.io` (no trailing path). Turn on "My site is not fully HTTPS" only if it asks and you are testing locally; leave it off.
+3. When it asks for the service worker, choose **Custom Code** and say you'll set the path in code. The file is already in the repo (`push/onesignal/OneSignalSDKWorker.js`), so skip the download.
+4. In the app's **Settings > Keys & IDs** copy the **App ID** and the **REST API Key**.
+5. Send me the **App ID** in the chat. It's safe to share. I put it in `config.js`.
+6. **Never paste the REST API Key into chat or the repo.** Instead, in the Sheet's Apps Script: Project Settings (gear) > Script properties > Add script property. Add `ONESIGNAL_APP_ID` (the App ID) and `ONESIGNAL_KEY` (the REST API Key).
+7. Paste the new `Code.gs` (I attach it), Save, run `setup` once (it adds the hourly timer and quiet hours in the Config tab), allow the new permission to contact other services, then **Deploy > Manage deployments > pencil > New version > Deploy**.
+8. Open the app, Friends tab, tap **Turn on notifications**, allow. Ask a friend to wave at you to test.
+
+### For your friends
+- **Android:** just tap Turn on notifications in the Friends tab.
+- **iPhone (iOS 16.4 or later):** install the app first (Safari > Share > Add to Home Screen), open it from the Home Screen icon, then tap Turn on notifications. Notifications do not work from a normal Safari tab.
+
+### Changing quiet hours
+Sheet > Config tab, cells B3 (start hour) and B4 (end hour), 24-hour clock. Default 22 and 8.
+
+### Good to know
+- OneSignal's free plan is plenty for ~5 friends. The script's timer uses a few minutes of Google's daily trigger allowance.
+- If someone stops getting alerts, check Friends > Notifications says "on", and that the phone allows notifications for the app.
+

@@ -7,7 +7,7 @@
     if (j.error) throw new Error(j.error); return j;
   };
   window.Net = {
-    enabled: () => !!window.PET_API, joined: () => !!c,
+    enabled: () => !!window.PET_API, joined: () => !!c, id: () => c && c.id,
     async join(code, nick) { const j = await call({ action: 'join', code, nick }); c = { id: j.id, key: j.key }; try { localStorage.setItem(K, JSON.stringify(c)); } catch (e) {} },
     sync: pet => call({ action: 'sync', id: c.id, key: c.key, pet }),
     gift: (to, kind) => call({ action: 'gift', id: c.id, key: c.key, to, kind })

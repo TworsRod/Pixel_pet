@@ -29,6 +29,11 @@ function wardrobeView() {
     return `<h2 class="grp">${label}</h2><div class="chips">${(none === null ? ids : [none, ...ids]).map(id => `<button class="chip${cur === id ? ' sel' : ''}" data-set="${g}.${k}.${id}">${id && id !== 'none' ? optName(g, k, id) : 'None'}</button>`).join('')}</div>`;
   }).join('');
 }
+function pushBox() {
+  if (!Push.enabled()) return '';
+  const s = Push.state(), t = { on: 'Notifications are on. You will hear when your pet needs you or a friend waves. Quiet hours are 10 pm to 8 am.', blocked: 'Notifications are blocked. Allow them for this app in your phone settings.', needsinstall: 'On iPhone, first add the app to your Home Screen (Safari > Share > Add to Home Screen), open it from there, then come back here.', unsupported: 'This browser cannot do notifications.', off: 'Get a nudge when your pet is hungry or a friend waves. Quiet hours 10 pm to 8 am.' }[s];
+  return `<h2 class="grp">Notifications</h2><p class="say">${t}</p>${s === 'off' ? '<button class="big" data-a="push">Turn on notifications</button>' : ''}`;
+}
 function friendsView() {
   if (!Net.enabled()) return '<h1>Friends</h1><p class="say">Friends are not switched on yet.</p>';
   if (!Net.joined()) return `<h1>Friends</h1><p>Enter the group code. ${esc(st.name)} will join as "${esc(st.name)}".</p><label class="nm">Group code<input id="gc" maxlength="8" autocapitalize="characters" autocomplete="off"></label><button class="big" data-a="join">Join</button><p class="say">${esc(net)}</p>`;
@@ -36,7 +41,7 @@ function friendsView() {
   if (f) { const { s, m, room } = pose(f.pet);
     return `<div class="top"><h1>${esc(f.nick)}</h1><span>${nm(s.species)}</span></div><div class="lcd room"><div class="pet ${m}">${room}</div></div><p class="say" aria-live="polite">${msg || esc(Pet.status(s))}</p>
     <div class="btns two"><button data-a="wave" style="background:#ff8f7a">Wave</button><button data-a="snack" style="background:#ffd23f">Send snack</button></div><button class="link" data-a="back">Back to friends</button>`; }
-  return `<h1>Friends</h1>${msg ? `<p class="say">${msg}</p>` : ''}<div class="flist">${friends.length ? friends.map(f => { const { s, svg } = pose(f.pet); return `<button class="fr" data-visit="${esc(f.id)}"><div class="mini">${svg}</div><div><b>${esc(f.nick)}</b><br>${esc(Pet.status(s))}</div></button>`; }).join('') : '<p class="say">No friends yet. Ask them to hatch a pet and join with the group code.</p>'}</div><p class="say">${esc(net)}</p>`;
+  return `<h1>Friends</h1>${msg ? `<p class="say">${msg}</p>` : ''}<div class="flist">${friends.length ? friends.map(f => { const { s, svg } = pose(f.pet); return `<button class="fr" data-visit="${esc(f.id)}"><div class="mini">${svg}</div><div><b>${esc(f.nick)}</b><br>${esc(Pet.status(s))}</div></button>`; }).join('') : '<p class="say">No friends yet. Ask them to hatch a pet and join with the group code.</p>'}</div><p class="say">${esc(net)}</p>${pushBox()}`;
 }
 async function sync() {
   if (!Net.joined() || !st || !st.hatchedAt || busy) return; busy = true;
@@ -44,7 +49,7 @@ async function sync() {
     const j = await Net.sync(st);
     friends = j.friends.map(f => ({ id: String(f.id), nick: String(f.nick), pet: clean(f.pet) })).filter(f => f.pet.hatchedAt);
     j.gifts.forEach(g => { st = Pet.gift(st, g.kind, Date.now()); msg = esc(g.from) + (g.kind === 'wave' ? ' waved at you' : ' left you a snack'); });
-    net = ''; save();
+    net = ''; save(); Push.resume(Net.id());
   } catch (e) { net = 'Offline for now, will retry'; }
   busy = false; if (!document.activeElement || document.activeElement.tagName !== 'INPUT') draw();
 }
@@ -80,6 +85,7 @@ $.addEventListener('click', e => {
   if (d.keep !== undefined) { st.keepBaby = d.keep === '1'; save(); queueSync(); draw(); return; }
   if (d.set) { const [g, k, id] = d.set.split('.'); st[g] = Object.assign({}, st[g]); if (id) st[g][k] = id; else delete st[g][k]; st[g] = g === 'wear' ? Sprites.cleanWear(st[g]) : Sprites.cleanRoom(st[g]); save(); queueSync(); draw(); return; }
   if (d.visit) { visit = d.visit; draw(); return; }
+  if (d.a === 'push') { Push.enable(Net.id()).then(draw, draw); return; }
   if (d.a === 'back') { visit = null; draw(); return; }
   if (d.a === 'join') { const code = document.getElementById('gc').value; net = 'Joining...'; draw(); Net.join(code, st.name).then(sync).catch(x => { net = x.message; draw(); document.getElementById('gc').value = code; }); return; }
   if (d.a === 'wave' || d.a === 'snack') { Net.gift(visit, d.a).then(() => { msg = d.a === 'wave' ? 'Waved!' : 'Snack sent!'; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
