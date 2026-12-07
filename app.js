@@ -15,7 +15,7 @@ const egg = c => `<svg viewBox="0 0 120 140" shape-rendering="crispEdges" role="
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 // Friends' pets come from other people's phones, so never trust their fields.
 const clean = p => ({ species: Sprites.has(p.species) ? p.species : (LEGACY[p.species] || 'corgi'), color: /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : COLORS[0], name: String(p.name || '?').slice(0, 12), hatchedAt: +p.hatchedAt || 0, t: +p.t || Date.now(), hunger: +p.hunger || 10, fun: +p.fun || 10, energy: +p.energy || 10, clean: +p.clean || 10, asleep: !!p.asleep, keepBaby: !!p.keepBaby, buddy: Micro.has(p.buddy) ? p.buddy : '', trip: p.trip && Pet.ADV[p.trip.id] ? { id: p.trip.id, end: +p.trip.end || 0 } : undefined, wear: Sprites.cleanWear(p.wear), room: Sprites.cleanRoom(p.room) });
-const tabs = () => `<nav class="tabs">${[['pet', 'My pet'], ['wardrobe', 'Wardrobe'], ['friends', 'Friends']].map(([k, l]) => `<button data-tab="${k}"${tab === k ? ' class="on"' : ''}>${l}</button>`).join('')}</nav>`;
+const tabs = () => `<nav class="tabs">${[['pet', 'My pet'], ['play', 'Play'], ['wardrobe', 'Wardrobe'], ['friends', 'Friends']].map(([k, l]) => `<button data-tab="${k}"${tab === k ? ' class="on"' : ''}>${l}</button>`).join('')}</nav>`;
 function pose(p) {
   const now = Date.now(), s = Pet.decay(p, now), m = Pet.mood(s);
   const g = Pet.stage(s, now), l = look(s, g); return { s, m, svg: sprite(s.species, s.color, m, l.k, s.wear, l.form), room: roomView(s, m, g) };
@@ -32,7 +32,23 @@ function migrate() {
   save();
 }
 migrate();
-const pub = () => { const o = Object.assign({}, st); ['coins', 'owned', 'streak', 'quests', 'micro'].forEach(k => delete o[k]); return o; };
+const pub = () => { const o = Object.assign({}, st); ['coins', 'owned', 'streak', 'quests', 'micro', 'focus', 'games'].forEach(k => delete o[k]); return o; };
+let game = null, gtick = 0;
+const gameLeft = () => st.games && st.games.day === Pet.dayKey(Date.now()) ? 3 - st.games.n : 3;
+function endGame() {
+  clearInterval(gtick); const r = Pet.gameDone(st, game.score, Date.now()); st = r.s;
+  msg = 'Popped ' + game.score + '. ' + (r.gain ? '+' + r.gain + ' coins' : 'No coins left today, still fun!'); game = null; save(); draw();
+}
+const playView = () => {
+  const m = Pet.mood(st), left = st.focus ? Math.max(0, Math.ceil((st.focus.end - Date.now()) / 60000)) : 0;
+  let h = `<h1>Play</h1><p class="say" aria-live="polite">${msg || 'Games and focus time earn coins.'}</p>${questBar()}<h2 class="grp">Focus time</h2>`;
+  h += st.focus ? `<p class="say">Focusing: ${left} min to go. Put the phone down, ${esc(st.name)} will wait.</p><button class="link" data-a="fstop">Stop (no penalty)</button>`
+    : `<div class="chips">${Pet.FOCUS.map(k => `<button class="chip" data-focus="${k}">${k} min · ${k} coins</button>`).join('')}</div>`;
+  h += `<h2 class="grp">Pop the bubbles</h2>`;
+  if (game) h += `<p class="say">${Math.max(0, Math.ceil((game.end - Date.now()) / 1000))}s · ${game.score} popped</p><div class="pop">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<button class="cell${game.cell === i ? ' on' : ''}" data-hit="${i}" aria-label="${game.cell === i ? 'Bubble' : 'Empty'}"></button>`).join('')}</div>`;
+  else h += `<button class="big" data-a="gstart">Play (${gameLeft()} paid plays left today)</button>`;
+  return h + `<h2 class="grp">Hardcore mode</h2><div class="chips"><button class="chip${st.hardcore ? ' sel' : ''}" data-hc="${st.hardcore ? 0 : 1}">${st.hardcore ? 'On, tap to turn off' : 'Off, tap to turn on'}</button></div><p class="say">Stats can fall all the way to 0 instead of stopping at 10. ${esc(st.name)} still never dies.</p>`;
+};
 const buddyBox = () => { const have = st.micro || []; return `<h2 class="grp">Micropet in the room</h2>` + (have.length ? `<div class="chips">${['', ...have].map(id => `<button class="chip${(st.buddy || '') === id ? ' sel' : ''}" data-buddy="${id}">${id ? Micro.name(id) : 'None'}</button>`).join('')}</div>` : '<p class="say">Find micropets on adventures.</p>'); };
 const advBox = () => {
   if (st.trip) { const left = Math.max(0, Math.ceil((st.trip.end - Date.now()) / 60000)); return `<h2 class="grp">Adventure</h2><p class="say">${esc(st.name)} is out exploring. Back in ${left >= 60 ? Math.floor(left / 60) + ' h ' + (left % 60) + ' min' : left + ' min'}.</p>`; }
@@ -87,8 +103,10 @@ function view0() {
   const now = Date.now();
   if (!st.hatchedAt) return `<h1>${esc(st.name)}'s egg</h1><div class="lcd"><div class="egg ${taps ? 'wob' : ''}" data-a="tap" role="button" tabindex="0" aria-label="Tap the egg">${egg(Sprites.main(LEGACY[st.species] || st.species))}</div></div><p class="say">${taps ? 'Something is moving... ' + taps + '/5' : 'Tap the egg to help it hatch'}</p>`;
   st = Pet.decay(st, now);
+  { const f = Pet.focusDone(st, now); if (f.ok) { st = f.s; msg = 'Focus done! +' + f.gain + ' coins'; save(); queueSync(); } }
   { const r = Pet.collect(st, now, Micro.ids, Math.random); if (r.ok) { st = r.s; msg = r.msg + (r.found ? ' and found a ' + Micro.name(r.found) + '!' : ''); if (r.found && !st.buddy) st.buddy = r.found; save(); queueSync(); } }
   if (tab === 'friends') return friendsView();
+  if (tab === 'play') return playView();
   if (tab === 'wardrobe') return wardrobeView();
   const m = Pet.mood(st), sg = Pet.stage(st, now);
   return `<div class="top"><h1>${esc(st.name)}</h1><span>${nm(st.species)} · ${sg}</span></div>
@@ -100,9 +118,14 @@ function view0() {
 function draw() { $.innerHTML = view(); }
 $.addEventListener('input', e => { if (e.target.id === 'nm') draft.name = e.target.value; });
 $.addEventListener('click', e => {
-  const b = e.target.closest('[data-a],[data-sp],[data-col],[data-tab],[data-visit],[data-set],[data-keep],[data-adv],[data-buddy]'); if (!b) return;
+  const b = e.target.closest('[data-a],[data-sp],[data-col],[data-tab],[data-visit],[data-set],[data-keep],[data-adv],[data-buddy],[data-focus],[data-hit],[data-hc]'); if (!b) return;
   const d = b.dataset; msg = '';
   if (d.tab) { tab = d.tab; visit = null; draw(); if (tab === 'friends') sync(); return; }
+  if (d.focus) { const r = Pet.focusStart(st, +d.focus, Date.now()); if (r.ok) st = r.s; save(); draw(); return; }
+  if (d.hc !== undefined) { st.hardcore = d.hc === '1'; st = Pet.decay(st, Date.now()); save(); queueSync(); draw(); return; }
+  if (d.hit !== undefined) { if (game && +d.hit === game.cell) { game.score++; game.cell = Math.floor(Math.random() * 9); draw(); } return; }
+  if (d.a === 'fstop') { delete st.focus; save(); draw(); return; }
+  if (d.a === 'gstart') { if (game) return; game = { end: Date.now() + 15000, score: 0, cell: 4 }; clearInterval(gtick); gtick = setInterval(() => { if (Date.now() >= game.end) { endGame(); return; } game.cell = Math.floor(Math.random() * 9); draw(); }, 800); draw(); return; }
   if (d.adv) { const r = Pet.go(Pet.decay(st, Date.now()), d.adv, Date.now()); st = r.s; msg = r.msg; save(); queueSync(); draw(); return; }
   if (d.buddy !== undefined) { st.buddy = d.buddy; save(); queueSync(); draw(); return; }
   if (d.keep !== undefined) { st.keepBaby = d.keep === '1'; save(); queueSync(); draw(); return; }

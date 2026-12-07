@@ -1,11 +1,12 @@
 // Pet rules, no DOM. Stats are stored "as of" state.t and worked out lazily, so nothing needs to run while the app is closed.
 (function (root) {
   const MIN = 10, MAX = 100, H = 3600000, DAY = 864e5; // shortcut: floor of 10 means no death; hardcore mode (stage 4) lifts it
-  const clamp = v => Math.max(MIN, Math.min(MAX, v));
+  const lim = (v, hc) => Math.max(hc ? 0 : MIN, Math.min(MAX, v)); // hardcore lets stats reach 0, but the pet still never dies
+  const clamp = v => lim(v);
   const fresh = (species, color, name, now) => ({ species, color, name, hatchedAt: 0, createdAt: now, t: now, hunger: 80, fun: 80, energy: 90, clean: 90, asleep: false });
 
   function decay(s, now) {
-    const dt = Math.max(0, (now - s.t) / H), n = Object.assign({}, s, { t: now });
+    const clamp = v => lim(v, s.hardcore), dt = Math.max(0, (now - s.t) / H), n = Object.assign({}, s, { t: now });
     n.hunger = clamp(s.hunger - 4 * dt); n.fun = clamp(s.fun - 3 * dt); n.clean = clamp(s.clean - 2 * dt);
     if (s.asleep) { n.energy = clamp(s.energy + 8 * dt); if (n.energy >= 100) n.asleep = false; }
     else n.energy = clamp(s.energy - 2 * dt);
@@ -13,7 +14,7 @@
   }
 
   function act(s0, a, now) {
-    const s = decay(s0, now);
+    const s = decay(s0, now), clamp = v => lim(v, s.hardcore);
     if (s.asleep && a !== 'sleep') return { s, msg: 'Shh, sleeping' };
     switch (a) {
       case 'feed': if (s.hunger >= 95) return { s, msg: 'Not hungry' }; s.hunger = clamp(s.hunger + 30); s.clean = clamp(s.clean - 3); return { s, ok: true, msg: 'Yum!' };
@@ -66,14 +67,30 @@
     return { s: n, ok: true, gain, found, msg: n.name + ' is back! +' + gain + ' coins' };
   }
 
+  // Focus timer: stay off the app for a while, earn 1 coin a minute. Cancelling costs nothing.
+  const FOCUS = [10, 25, 45];
+  const focusStart = (s, mins, now) => FOCUS.indexOf(mins) < 0 || s.focus ? { s, ok: false } : { s: Object.assign({}, s, { focus: { end: now + mins * 60000, mins } }), ok: true };
+  function focusDone(s, now) {
+    if (!s.focus || s.focus.end > now) return { s, ok: false };
+    const n = decay(s, now), m = s.focus.mins; delete n.focus; n.coins = (n.coins || 0) + m; n.fun = Math.min(MAX, n.fun + 10);
+    return { s: n, ok: true, gain: m };
+  }
+  // Pop game: score = bubbles popped in 15 s. 1 coin per 2 pops (max 10), 3 paid plays a day.
+  function gameDone(s, score, now) {
+    const d = dayKey(now), g = s.games && s.games.day === d ? s.games.n : 0;
+    if (g >= 3) return { s, gain: 0 };
+    const gain = Math.min(10, Math.floor(score / 2));
+    return { s: Object.assign({}, s, { coins: (s.coins || 0) + gain, games: { day: d, n: g + 1 } }), gain };
+  }
+
   // A friend's wave or snack, applied when we next sync.
-  const gift = (s, kind, now) => { const n = decay(s, now); if (kind === 'wave') n.fun = clamp(n.fun + 10); else if (kind === 'cheer') n.energy = clamp(n.energy + 10); else if (kind === 'coins') n.coins = (n.coins || 0) + 10; else n.hunger = clamp(n.hunger + 20); return n; };
+  const gift = (s, kind, now) => { const n = decay(s, now), clamp = v => lim(v, n.hardcore); if (kind === 'wave') n.fun = clamp(n.fun + 10); else if (kind === 'cheer') n.energy = clamp(n.energy + 10); else if (kind === 'coins') n.coins = (n.coins || 0) + 10; else n.hunger = clamp(n.hunger + 20); return n; };
 
   const stage = (s, now) => !s.hatchedAt ? 'egg' : (d => d < 2 ? 'baby' : d < 7 ? 'child' : d < 14 ? 'teen' : 'adult')((now - s.hatchedAt) / DAY);
   const mood = s => s.asleep ? 'sleep' : Math.min(s.hunger, s.fun, s.energy, s.clean) < 25 ? 'sad' : 'happy';
   const NEED = { hunger: 'is hungry', fun: 'is bored', energy: 'is sleepy', clean: 'is a bit grubby' };
   const status = s => { if (s.asleep) return s.name + ' is asleep'; const k = Object.keys(NEED).reduce((a, b) => s[a] <= s[b] ? a : b); return s[k] < 40 ? s.name + ' ' + NEED[k] : s.name + ' is happy'; };
 
-  const api = { ADV, go, collect, earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
+  const api = { FOCUS, focusStart, focusDone, gameDone, ADV, go, collect, earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
   if (typeof module !== 'undefined') module.exports = api; else root.Pet = api;
 })(this);
