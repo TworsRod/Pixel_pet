@@ -27,4 +27,7 @@ HOUR=12; checkPets(); assert.strictEqual(sent.length,2); assert.strictEqual(sent
 console.log('apps script ok');
 
 assert.ok(call({action:'gift',id:a.id,key:a.key,to:b.id,kind:'coins'}).ok,'coins gift ok'); assert.ok(call({action:'gift',id:a.id,key:a.key,to:b.id,kind:'bogus'}).error,'unknown kind');
+assert.ok(call({action:'gift',id:a.id,key:a.key,to:b.id,kind:'item:wear.hat.crown'}).ok,'item gift ok');
+assert.ok(call({action:'gift',id:a.id,key:a.key,to:b.id,kind:'item:room.left.tree'}).error,'one item a day');
+assert.ok(call({action:'gift',id:b.id,key:b.key,to:a.id,kind:'item:../../x'}).error,'bad item key');
 console.log('gift kinds ok');

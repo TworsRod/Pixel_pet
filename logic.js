@@ -28,6 +28,13 @@
     return { s, msg: '' };
   }
 
+  // Progression: XP equals coins earned by caring (spending never lowers it). Each new level gives one free lucky roll ticket.
+  const LVL = xp => 1 + Math.floor(Math.sqrt((xp || 0) / 40));
+  function grant(s, c) {
+    const xp = (s.xp || 0) + c, a = LVL(s.xp), b = LVL(xp), n = { coins: (s.coins || 0) + c, xp };
+    if (b > a) { n.tickets = (s.tickets || 0) + (b - a); n.levelUp = b; }
+    return n;
+  }
   // Coins, daily quests and streaks (Finch-style, no punishment: a missed day just restarts the count at 1).
   const QUESTS = ['feed', 'play', 'wash'];
   const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
@@ -38,7 +45,7 @@
     n.streak = st;
     n.quests = n.quests && n.quests.day === d ? { day: d, done: Object.assign({}, n.quests.done) } : { day: d, done: {} };
     if (QUESTS.indexOf(a) >= 0 && !n.quests.done[a]) { n.quests.done[a] = 1; gain += 10; if (QUESTS.every(q => n.quests.done[q])) gain += 15; }
-    n.coins = (n.coins || 0) + gain;
+    Object.assign(n, grant(n, gain));
     return { s: n, gain };
   }
   // Buying: key looks like "wear.hat.party". Returns { s, msg, ok }.
@@ -63,7 +70,7 @@
     const a = ADV[s.trip.id], n = Object.assign({}, s), have = n.micro || [], left = micro.filter(m => have.indexOf(m) < 0);
     const gain = a.coins[0] + Math.floor(rnd() * (a.coins[1] - a.coins[0] + 1)); let found = '';
     if (left.length && rnd() < a.chance) found = left[Math.floor(rnd() * left.length)];
-    delete n.trip; n.coins = (n.coins || 0) + gain; if (found) n.micro = have.concat(found);
+    delete n.trip; Object.assign(n, grant(n, gain)); if (found) n.micro = have.concat(found);
     return { s: n, ok: true, gain, found, msg: n.name + ' is back! +' + gain + ' coins' };
   }
 
@@ -72,7 +79,7 @@
   const focusStart = (s, mins, now) => FOCUS.indexOf(mins) < 0 || s.focus ? { s, ok: false } : { s: Object.assign({}, s, { focus: { end: now + mins * 60000, mins } }), ok: true };
   function focusDone(s, now) {
     if (!s.focus || s.focus.end > now) return { s, ok: false };
-    const n = decay(s, now), m = s.focus.mins; delete n.focus; n.coins = (n.coins || 0) + m; n.fun = Math.min(MAX, n.fun + 10);
+    const n = decay(s, now), m = s.focus.mins; delete n.focus; Object.assign(n, grant(n, m)); n.fun = Math.min(MAX, n.fun + 10);
     return { s: n, ok: true, gain: m };
   }
   // Pop game: score = bubbles popped in 15 s. 1 coin per 2 pops (max 10), 3 paid plays a day.
@@ -80,7 +87,7 @@
     const d = dayKey(now), g = s.games && s.games.day === d ? s.games.n : 0;
     if (g >= 3) return { s, gain: 0 };
     const gain = Math.min(10, Math.floor(score / 2));
-    return { s: Object.assign({}, s, { coins: (s.coins || 0) + gain, games: { day: d, n: g + 1 } }), gain };
+    return { s: Object.assign({}, s, grant(s, gain), { games: { day: d, n: g + 1 } }), gain };
   }
 
   // Daily gift box and mood check-in. Everything here stays on the phone.
@@ -89,14 +96,29 @@
     const d = dayKey(now); if (s.box === d) return { s, ok: false };
     const have = s.owned || [], left = pool.filter(k => have.indexOf(k) < 0), gain = 5 + Math.floor(rnd() * 11);
     const item = left.length && rnd() < .25 ? left[Math.floor(rnd() * left.length)] : '';
-    const n = Object.assign({}, s, { box: d, coins: (s.coins || 0) + gain }); if (item) n.owned = have.concat(item);
+    const n = Object.assign({}, s, grant(s, gain), { box: d }); if (item) n.owned = have.concat(item);
     return { s: n, ok: true, gain, item };
   }
   function checkin(s, mood, now) {
     const d = dayKey(now); if (MOODS.indexOf(mood) < 0) return { s, ok: false };
     const first = !(s.moods && s.moods[d]), moods = Object.assign({}, s.moods, { [d]: mood }), keys = Object.keys(moods);
     keys.slice(0, Math.max(0, keys.length - 30)).forEach(k => delete moods[k]);
-    return { s: Object.assign({}, s, { moods, coins: (s.coins || 0) + (first ? 3 : 0) }), ok: true, first };
+    return { s: Object.assign({}, s, { moods }, first ? grant(s, 3) : {}), ok: true, first };
+  }
+  // Rarity comes from price. Higher tiers need a higher level to BUY, but a lucky roll can hand you any tier.
+  const TIER = price => price >= 45 ? 'epic' : price >= 30 ? 'rare' : 'common', TIERLV = { common: 1, rare: 2, epic: 4 }, ROLL = 20;
+  // pool: [{ key, tier }] of items the player does not own yet. A roll never gives a duplicate; an empty pool pays back coins.
+  function roll(s, rnd, pool) {
+    const t = (s.tickets || 0) > 0;
+    if (!t && (s.coins || 0) < ROLL) return { s, ok: false, msg: 'Need ' + (ROLL - (s.coins || 0)) + ' more coins' };
+    const n = Object.assign({}, s); if (t) n.tickets--; else n.coins -= ROLL;
+    const r = rnd(), want = (n.pity || 0) >= 9 || r < .06 ? 'epic' : r < .3 ? 'rare' : 'common';
+    const order = ['epic', 'rare', 'common'], from = order.indexOf(want);
+    const tier = order.slice(from).concat(order.slice(0, from).reverse()).find(x => pool.some(p => p.tier === x));
+    if (!tier) { n.coins += 15; return { s: n, ok: true, dust: true }; }
+    const list = pool.filter(p => p.tier === tier), pick = list[Math.floor(rnd() * list.length)];
+    n.owned = (n.owned || []).concat(pick.key); n.pity = tier === 'epic' ? 0 : (n.pity || 0) + 1;
+    return { s: n, ok: true, key: pick.key, tier };
   }
   // Which friend drops by today: the same pick all day, a different one tomorrow.
   const visitor = (ids, now) => { if (!ids.length) return ''; const d = dayKey(now); let h = 0; for (const c of d) h = (h * 31 + c.charCodeAt(0)) >>> 0; return ids[h % ids.length]; };
@@ -110,6 +132,6 @@
   const NEED = { hunger: 'is hungry', fun: 'is bored', energy: 'is sleepy', clean: 'is a bit grubby' };
   const status = s => { if (s.asleep) return s.name + ' is asleep'; const k = Object.keys(NEED).reduce((a, b) => s[a] <= s[b] ? a : b); return s[k] < 40 ? s.name + ' ' + NEED[k] : s.name + ' is happy'; };
 
-  const api = { MOODS, openBox, checkin, visitor, note, FOCUS, focusStart, focusDone, gameDone, ADV, go, collect, earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
+  const api = { LVL, TIER, TIERLV, ROLL, roll, MOODS, openBox, checkin, visitor, note, FOCUS, focusStart, focusDone, gameDone, ADV, go, collect, earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
   if (typeof module !== 'undefined') module.exports = api; else root.Pet = api;
 })(this);

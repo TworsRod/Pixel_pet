@@ -1,5 +1,6 @@
 // Pixel Pet backend. Lives inside the "Pixel Pet data" Google Sheet (Extensions > Apps Script).
 // Run setup() once, then Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
+const ITEM_RE = /^item:(wear|room)\.[a-z]+\.[a-z0-9]+$/; // a bought cosmetic, e.g. item:wear.hat.crown
 const GIFT_TEXT = { wave: ' waved at you', snack: ' left you a snack', coins: ' sent you 10 coins', cheer: ' cheered your pet on' };
 const TABS = { Players: ['id', 'nick', 'key_hash', 'joined_at', 'pet_json', 'updated_at', 'last_push'], Gifts: ['time', 'from_id', 'to_id', 'kind', 'seen'], Config: ['key', 'value'] };
 const ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -84,16 +85,17 @@ function handle(r) {
     const nick = id => (rows.find(x => x[0] === id) || [])[1] || 'A friend';
     const friends = rows.slice(1).filter(x => x[0] !== r.id && x[4]).map(x => ({ id: x[0], nick: x[1], pet: JSON.parse(x[4]) }));
     const gifts = [], gv = G.getDataRange().getValues();
-    gv.forEach((g, n) => { if (n > 0 && g[2] === r.id && g[4] !== true) { gifts.push({ from: nick(g[1]), kind: g[3] }); G.getRange(n + 1, 5).setValue(true); } });
+    gv.forEach((g, n) => { if (n > 0 && g[2] === r.id && g[4] !== true && gifts.length < 10) { gifts.push({ from: nick(g[1]), kind: g[3] }); G.getRange(n + 1, 5).setValue(true); } });
     return { friends, gifts: gifts.slice(0, 10) };
   }
   if (r.action === 'gift') {
-    if (!GIFT_TEXT[r.kind]) throw new Error('Unknown gift');
+    if (!GIFT_TEXT[r.kind] && !ITEM_RE.test(r.kind)) throw new Error('Unknown gift');
     if (r.to === r.id || !rows.some((x, n) => n > 0 && x[0] === r.to)) throw new Error('No such friend');
     const gv = G.getDataRange().getValues(), hourAgo = Date.now() - 36e5;
     if (gv.some((g, n) => n > 0 && g[1] === r.id && g[2] === r.to && g[3] === r.kind && new Date(g[0]).getTime() > hourAgo)) throw new Error('Already sent one this hour');
+    if (ITEM_RE.test(r.kind) && gv.some((g, n) => n > 0 && g[1] === r.id && g[2] === r.to && String(g[3]).indexOf('item:') === 0 && new Date(g[0]).getTime() > Date.now() - 864e5)) throw new Error('One gift item per friend per day');
     G.appendRow([new Date(), r.id, r.to, r.kind, false]);
-    if (!quiet(ss.getSheetByName('Config'))) push([r.to], rows[i][1] + GIFT_TEXT[r.kind]);
+    if (!quiet(ss.getSheetByName('Config'))) push([r.to], rows[i][1] + GIFT_TEXT[r.kind] || ' sent you a gift');
     return { ok: true };
   }
   throw new Error('Unknown action');
