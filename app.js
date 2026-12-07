@@ -9,7 +9,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catc
 const sprite = (sp, col, mood, size, wear, form) => Sprites.render(LEGACY[sp] || sp, mood, size, wear, form);
 // Birds start as a round baby (Mochi) and grow into the adult (Chubby) unless keepBaby is on.
 const look = (p, stage) => { const sp = LEGACY[p.species] || p.species, form = Sprites.forms(sp) ? (p.keepBaby || stage === 'baby' || stage === 'child' ? 'baby' : 'adult') : undefined; return { sp, form, k: form === 'baby' && (stage === 'teen' || stage === 'adult') ? 1 : SCALE[stage] || 1 }; };
-const roomView = (p, mood, stage) => { const l = look(p, stage), b = Micro.has(p.buddy) ? `<g class="mb">${Micro.svg(p.buddy, 36, 34, 1)}</g>` : ''; return Sprites.scene(p.room, p.trip ? '' : Sprites.inner(l.sp, mood, l.k, p.wear, l.form), b); };
+const roomView = (p, mood, stage, own) => { const l = look(p, stage), b = (Micro.has(p.buddy) ? `<g class="mb">${Micro.svg(p.buddy, 36, 34, 1)}</g>` : '') + (own === true ? visitMarkup() : ''); return Sprites.scene(p.room, p.trip ? '' : Sprites.inner(l.sp, mood, l.k, p.wear, l.form), b); };
 const egg = c => `<svg viewBox="0 0 120 140" shape-rendering="crispEdges" role="img" aria-label="Egg"><path d="M60 6C28 6 10 56 10 90c0 30 22 46 50 46s50-16 50-46C110 56 92 6 60 6Z" fill="#fff" stroke="#10302a" stroke-width="5"/><g fill="${c}"><rect x="34" y="52" width="14" height="14"/><rect x="70" y="40" width="14" height="14"/><rect x="58" y="86" width="14" height="14"/><rect x="30" y="100" width="10" height="10"/><rect x="84" y="92" width="10" height="10"/></g></svg>`;
 
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -32,7 +32,7 @@ function pose(p) {
   const now = Date.now(), s = Pet.decay(p, now), m = Pet.mood(s);
   const g = Pet.stage(s, now), l = look(s, g); return { s, m, svg: sprite(s.species, s.color, m, l.k, s.wear, l.form), room: roomView(s, m, g) };
 }
-const PRICE = { hat: 30, neck: 20, face: 25, back: 50, wall: 15, floor: 15, deco: 20, rug: 20, left: 25, right: 25 }, PRICE_ID = { crown: 60, tophat: 40, shades: 35, armchair: 45, bookcase: 40, toybox: 35, fishbowl: 30, teddy: 30, tree: 40, shelf: 30, clock: 25, stars: 25, meadow: 25, heart: 30 };
+const PRICE = { hat: 30, neck: 20, face: 25, back: 50, wall: 15, floor: 15, deco: 20, rug: 20, left: 25, right: 25 }, PRICE_ID = { crown: 60, tophat: 40, shades: 35, santa: 40, antlers: 35, pumpkin: 35, xmastree: 40, armchair: 45, bookcase: 40, toybox: 35, fishbowl: 30, teddy: 30, tree: 40, shelf: 30, clock: 25, stars: 25, meadow: 25, heart: 30 };
 const keyOf = (g, k, id) => g + '.' + k + '.' + id;
 const priceOf = (g, k, id) => !id || id === 'none' || (g === 'room' && Sprites.DEF[k] === id) ? 0 : PRICE_ID[id] || PRICE[k];
 const isOwned = (g, k, id) => priceOf(g, k, id) === 0 || (st.owned || []).indexOf(keyOf(g, k, id)) >= 0;
@@ -44,7 +44,7 @@ function migrate() {
   save();
 }
 migrate();
-const pub = () => { const o = Object.assign({}, st); ['coins', 'owned', 'streak', 'quests', 'micro', 'focus', 'games'].forEach(k => delete o[k]); return o; };
+const pub = () => { const o = Object.assign({}, st); ['coins', 'owned', 'streak', 'quests', 'micro', 'focus', 'games', 'box', 'moods', 'journal', 'visitDay'].forEach(k => delete o[k]); return o; };
 const PK = 'pixelpet.prefs';
 let prefs = { sound: true, big: false }; try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(PK))); } catch (e) {}
 const applyPrefs = () => { Sfx.set(prefs.sound); document.documentElement.classList.toggle('big', prefs.big); try { localStorage.setItem(PK, JSON.stringify(prefs)); } catch (e) {} };
@@ -64,8 +64,34 @@ const playView = () => {
   if (game) h += `<p class="say">${Math.max(0, Math.ceil((game.end - Date.now()) / 1000))}s · ${game.score} popped</p><div class="pop">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<button class="cell${game.cell === i ? ' on' : ''}" data-hit="${i}" aria-label="${game.cell === i ? 'Bubble' : 'Empty'}"></button>`).join('')}</div>`;
   else h += `<button class="big" data-a="gstart">Play (${gameLeft()} paid plays left today)</button>`;
   h += `<h2 class="grp">Settings</h2><div class="chips"><button class="chip${prefs.sound ? ' sel' : ''}" data-pref="sound">Sound ${prefs.sound ? 'on' : 'off'}</button><button class="chip${prefs.big ? ' sel' : ''}" data-pref="big">${prefs.big ? 'Bigger text on' : 'Bigger text off'}</button></div>`;
+  h += journalBox();
   return h + `<h2 class="grp">Hardcore mode</h2><div class="chips"><button class="chip${st.hardcore ? ' sel' : ''}" data-hc="${st.hardcore ? 0 : 1}">${st.hardcore ? 'On, tap to turn off' : 'Off, tap to turn on'}</button></div><p class="say">Stats can fall all the way to 0 instead of stopping at 10. ${esc(st.name)} still never dies.</p>`;
 };
+// Seasonal items only appear in the shop in their window (month, day to month, day); once owned they stay.
+const SEASON = { santa: [12, 1, 1, 5], antlers: [12, 1, 1, 5], xmastree: [12, 1, 1, 5], pumpkin: [10, 15, 11, 2] };
+const inSeason = id => { const s = SEASON[id]; if (!s) return true; const d = new Date(), v = (d.getMonth() + 1) * 100 + d.getDate(), a = s[0] * 100 + s[1], b = s[2] * 100 + s[3]; return a <= b ? v >= a && v <= b : v >= a || v <= b; };
+const jot = text => { st = Pet.note(st, text, Date.now()); };
+const MOODMSG = { great: 'So glad! Let\'s have a lovely day.', good: 'Nice. Small good days add up.', okay: 'Okay is fine. I\'m right here.', low: 'Thanks for telling me. Go gently today.', rough: 'That sounds hard. I\'m staying close. Be kind to yourself.' };
+let moodMsg = '';
+const shopPool = () => { const o = []; WARD.forEach(([, g, k]) => (g === 'wear' ? Object.keys(Sprites.ITEMS[k]) : Object.keys(Sprites.RK[k])).forEach(id => { if (priceOf(g, k, id) > 0 && inSeason(id) && !isOwned(g, k, id)) o.push(keyOf(g, k, id)); })); return o; };
+const todayMood = () => (st.moods || {})[Pet.dayKey(Date.now())];
+const dailyBox = () => {
+  const d = Pet.dayKey(Date.now()), mood = todayMood();
+  return `<div class="daily"><h2 class="grp">Today</h2>${st.box === d ? '<p class="say">Gift box opened. Come back tomorrow.</p>' : '<button class="big small" data-box="1">Open today\'s gift box</button>'}
+  <p class="say">${mood ? esc(moodMsg || MOODMSG[mood]) : 'How are you feeling?'}</p>
+  <div class="chips mood">${Pet.MOODS.map(k => `<button class="chip${mood === k ? ' sel' : ''}" data-mood="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div></div>`;
+};
+const journalBox = () => { const j = (st.journal || []).slice(-8).reverse(); return `<h2 class="grp">${esc(st.name)}'s journal</h2>` + (j.length ? `<ul class="jr">${j.map(e => `<li><b>${new Date(e.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</b> ${esc(e.x)}</li>`).join('')}</ul>` : '<p class="say">Nothing yet. It fills in as you play.</p>'); };
+const visitMarkup = () => {
+  if (!friends.length) return ''; const f = friends.find(x => x.id === Pet.visitor(friends.map(y => y.id), Date.now())); if (!f) return '';
+  const l = look(f.pet, Pet.stage(f.pet, Date.now())); return `<svg x="0" y="27" width="13" height="13" viewBox="0 0 34 34" overflow="visible">${Sprites.inner(l.sp, 'happy', l.k, f.pet.wear, l.form)}</svg>`;
+};
+function snapshot() {
+  const m = Pet.mood(st), sg = Pet.stage(st, Date.now()), svg = roomView(st, m, sg, true).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="880" '), img = new Image();
+  img.onload = () => { const c = document.createElement('canvas'); c.width = 960; c.height = 880; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0, 960, 880);
+    c.toBlob(b => { const f = new File([b], 'my-pixel-pet.png', { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).catch(() => {}); else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'my-pixel-pet.png'; a.click(); } }); };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
 const buddyBox = () => { const have = st.micro || []; return `<h2 class="grp">Micropet in the room</h2>` + (have.length ? `<div class="chips">${['', ...have].map(id => `<button class="chip${(st.buddy || '') === id ? ' sel' : ''}" data-buddy="${id}">${id ? Micro.name(id) : 'None'}</button>`).join('')}</div>` : '<p class="say">Find micropets on adventures.</p>'); };
 const advBox = () => {
   if (st.trip) { const left = Math.max(0, Math.ceil((st.trip.end - Date.now()) / 60000)); return `<h2 class="grp">Adventure</h2><p class="say">${esc(st.name)} is out exploring. Back in ${left >= 60 ? Math.floor(left / 60) + ' h ' + (left % 60) + ' min' : left + ' min'}.</p>`; }
@@ -78,7 +104,7 @@ const optName = (g, k, id) => g === 'wear' ? Sprites.ITEMS[k][id].name : ({ wall
 function wardrobeView() {
   const m = Pet.mood(st), sg = Pet.stage(st, Date.now());
   return `<h1>Wardrobe</h1><div class="lcd room"><div class="pet ${m}">${roomView(st, m, sg)}</div></div><p class="say">${msg || 'Earn coins by caring for your pet, then spend them here.'}</p>${questBar()}` + (Sprites.forms(look(st, sg).sp) ? `<h2 class="grp">Look when grown up</h2><div class="chips">${[['0', 'Grown-up'], ['1', 'Stay a baby']].map(([v, l]) => `<button class="chip${(st.keepBaby ? '1' : '0') === v ? ' sel' : ''}" data-keep="${v}">${l}</button>`).join('')}</div>` : '') + WARD.map(([label, g, k]) => {
-    const ids = g === 'wear' ? Object.keys(Sprites.ITEMS[k]) : Object.keys(Sprites.RK[k]), cur = (st[g] || {})[k] || (g === 'room' ? Sprites.DEF[k] : ''), none = g === 'wear' ? '' : (k === 'wall' || k === 'floor' ? null : 'none');
+    const ids = (g === 'wear' ? Object.keys(Sprites.ITEMS[k]) : Object.keys(Sprites.RK[k])).filter(i => inSeason(i) || isOwned(g, k, i)), cur = (st[g] || {})[k] || (g === 'room' ? Sprites.DEF[k] : ''), none = g === 'wear' ? '' : (k === 'wall' || k === 'floor' ? null : 'none');
     return `<h2 class="grp">${label}</h2><div class="chips">${(none === null ? ids : [none, ...ids]).map(id => `<button class="chip${cur === id ? ' sel' : ''}${isOwned(g, k, id) ? '' : ' lock'}" data-set="${g}.${k}.${id}">${id && id !== 'none' ? optName(g, k, id) : 'None'}${isOwned(g, k, id) ? '' : ' · ' + priceOf(g, k, id)}</button>`).join('')}</div>`;
   }).join('') + buddyBox();
 }
@@ -120,25 +146,31 @@ function view0() {
   const now = Date.now();
   if (!st.hatchedAt) return `<h1>${esc(st.name)}'s egg</h1><div class="lcd"><div class="egg ${taps ? 'wob' : ''}" data-a="tap" role="button" tabindex="0" aria-label="Tap the egg">${egg(Sprites.main(LEGACY[st.species] || st.species))}</div></div><p class="say">${taps ? 'Something is moving... ' + taps + '/5' : 'Tap the egg to help it hatch'}</p>`;
   st = Pet.decay(st, now);
-  { const f = Pet.focusDone(st, now); if (f.ok) { st = f.s; msg = 'Focus done! +' + f.gain + ' coins'; Sfx.play('fanfare'); save(); queueSync(); } }
-  { const r = Pet.collect(st, now, Micro.ids, Math.random); if (r.ok) { st = r.s; Sfx.play('fanfare'); msg = r.msg + (r.found ? ' and found a ' + Micro.name(r.found) + '!' : ''); if (r.found && !st.buddy) st.buddy = r.found; save(); queueSync(); } }
+  if (friends.length && st.visitDay !== Pet.dayKey(now)) { const v = friends.find(x => x.id === Pet.visitor(friends.map(y => y.id), now)); if (v) { st.visitDay = Pet.dayKey(now); st.coins = (st.coins || 0) + 3; jot(v.nick + '\'s pet dropped by and left 3 coins'); msg = esc(v.nick) + '\'s pet dropped by! +3 coins'; save(); } }
+  { const f = Pet.focusDone(st, now); if (f.ok) { st = f.s; msg = 'Focus done! +' + f.gain + ' coins'; jot('Finished ' + f.gain + ' minutes of focus time'); Sfx.play('fanfare'); save(); queueSync(); } }
+  { const r = Pet.collect(st, now, Micro.ids, Math.random); if (r.ok) { st = r.s; Sfx.play('fanfare'); msg = r.msg + (r.found ? ' and found a ' + Micro.name(r.found) + '!' : ''); if (r.found && !st.buddy) st.buddy = r.found; jot('Back from an adventure' + (r.found ? ' with a ' + Micro.name(r.found).toLowerCase() : '')); save(); queueSync(); } }
   if (tab === 'friends') return friendsView();
   if (tab === 'play') return playView();
   if (tab === 'wardrobe') return wardrobeView();
   const m = Pet.mood(st), sg = Pet.stage(st, now);
   return `<div class="top"><h1>${esc(st.name)}</h1><span>${nm(st.species)} · ${sg}</span></div>
-  <div class="lcd room"><div class="pet ${m}">${roomView(st, m, sg)}${m === 'sleep' ? '<b class="z">z z</b>' : ''}</div></div>
+  <div class="lcd room"><div class="pet ${m}">${roomView(st, m, sg, true)}${m === 'sleep' ? '<b class="z">z z</b>' : ''}</div></div>
   <p class="say" aria-live="polite">${msg || esc(Pet.status(st))}</p>
   <div class="btns">${[['feed', 'Feed'], ['play', 'Play'], ['wash', 'Wash'], ['sleep', st.asleep ? 'Wake' : 'Sleep']].map(([a, l]) => `<button data-a="${a}">${ic(a)}<span>${l}</span></button>`).join('')}</div>
   ${questBar()}<div class="bars">${bars(st)}</div>${advBox()}
+  ${dailyBox()}
+  <button class="link" data-snap="1">Save a photo of the room</button>
   <button class="link" data-a="reset">${confirmReset ? 'Tap again to start over' : 'Start over'}</button>`;
 }
 function draw() { $.innerHTML = view(); }
 $.addEventListener('input', e => { if (e.target.id === 'nm') draft.name = e.target.value; });
 $.addEventListener('click', e => {
-  const b = e.target.closest('[data-a],[data-sp],[data-col],[data-tab],[data-visit],[data-set],[data-keep],[data-adv],[data-buddy],[data-focus],[data-hit],[data-hc],[data-pref]'); if (!b) return;
+  const b = e.target.closest('[data-a],[data-sp],[data-col],[data-tab],[data-visit],[data-set],[data-keep],[data-adv],[data-buddy],[data-focus],[data-hit],[data-hc],[data-pref],[data-box],[data-mood],[data-snap]'); if (!b) return;
   const d = b.dataset; msg = '';
   if (d.tab) { tab = d.tab; visit = null; draw(); if (tab === 'friends') sync(); return; }
+  if (d.snap) { snapshot(); return; }
+  if (d.box) { const r = Pet.openBox(st, Date.now(), Math.random, shopPool()); if (r.ok) { st = r.s; Sfx.play('fanfare'); msg = 'Gift box: +' + r.gain + ' coins' + (r.item ? ' and a new ' + optName(...r.item.split('.')).toLowerCase() + '!' : ''); jot('Opened the gift box' + (r.item ? ' and found a ' + optName(...r.item.split('.')).toLowerCase() : '')); save(); } draw(); return; }
+  if (d.mood) { const r = Pet.checkin(st, d.mood, Date.now()); if (r.ok) { st = r.s; moodMsg = MOODMSG[d.mood]; Sfx.play('ok'); if (r.first) msg = '+3 coins'; save(); } draw(); return; }
   if (d.pref) { prefs[d.pref] = !prefs[d.pref]; applyPrefs(); Sfx.play('ok'); draw(); return; }
   if (d.focus) { const r = Pet.focusStart(st, +d.focus, Date.now()); if (r.ok) st = r.s; save(); draw(); return; }
   if (d.hc !== undefined) { st.hardcore = d.hc === '1'; st = Pet.decay(st, Date.now()); save(); queueSync(); draw(); return; }
@@ -148,7 +180,7 @@ $.addEventListener('click', e => {
   if (d.adv) { const r = Pet.go(Pet.decay(st, Date.now()), d.adv, Date.now()); st = r.s; msg = r.msg; save(); queueSync(); draw(); return; }
   if (d.buddy !== undefined) { st.buddy = d.buddy; save(); queueSync(); draw(); return; }
   if (d.keep !== undefined) { st.keepBaby = d.keep === '1'; save(); queueSync(); draw(); return; }
-  if (d.set) { const [g, k, id] = d.set.split('.'); if (!isOwned(g, k, id)) { const r = Pet.buy(st, keyOf(g, k, id), priceOf(g, k, id)); st = r.s; msg = r.msg; Sfx.play(r.ok ? 'buy' : 'err'); if (!r.ok) { draw(); return; } } st[g] = Object.assign({}, st[g]); if (id) st[g][k] = id; else delete st[g][k]; st[g] = g === 'wear' ? Sprites.cleanWear(st[g]) : Sprites.cleanRoom(st[g]); save(); queueSync(); draw(); return; }
+  if (d.set) { const [g, k, id] = d.set.split('.'); if (!isOwned(g, k, id)) { const r = Pet.buy(st, keyOf(g, k, id), priceOf(g, k, id)); st = r.s; msg = r.msg; Sfx.play(r.ok ? 'buy' : 'err'); if (!r.ok) { draw(); return; } jot('Got new ' + optName(g, k, id).toLowerCase()); } st[g] = Object.assign({}, st[g]); if (id) st[g][k] = id; else delete st[g][k]; st[g] = g === 'wear' ? Sprites.cleanWear(st[g]) : Sprites.cleanRoom(st[g]); save(); queueSync(); draw(); return; }
   if (d.visit) { visit = d.visit; draw(); return; }
   if (d.a === 'push') { Push.enable(Net.id()).then(draw, draw); return; }
   if (d.a === 'back') { visit = null; draw(); return; }
@@ -157,7 +189,7 @@ $.addEventListener('click', e => {
   if (d.sp) { draft.species = d.sp; draft.name = (document.getElementById('nm') || {}).value; draw(); return; }
   if (d.col) { draft.color = d.col; draft.name = (document.getElementById('nm') || {}).value; draw(); return; }
   if (d.a === 'start') { st = Pet.fresh(draft.species, draft.color, (document.getElementById('nm').value.trim() || 'Mochi').slice(0, 12), Date.now()); migrate(); }
-  else if (d.a === 'tap') { if (++taps >= 5) { st.hatchedAt = Date.now(); st.t = Date.now(); taps = 0; msg = 'It hatched!'; } }
+  else if (d.a === 'tap') { if (++taps >= 5) { st.hatchedAt = Date.now(); st.t = Date.now(); taps = 0; msg = 'It hatched!'; jot('Hatched today. Hello, ' + st.name + '!'); } }
   else if (d.a === 'reset') { if (!confirmReset) { confirmReset = true; draw(); return; } st = null; draft = { species: 'corgi', color: COLORS[0] }; try { localStorage.removeItem(KEY); } catch (e) {} confirmReset = false; draw(); return; }
   else { const r = Pet.act(st, d.a, Date.now()); st = r.s; msg = r.msg; Sfx.play(r.ok ? 'ok' : 'err'); if (r.ok) { const e = Pet.earn(st, d.a, Date.now()); st = e.s; msg += ' +' + e.gain + ' coins'; } }
   confirmReset = false; if (st) { save(); queueSync(); } draw();

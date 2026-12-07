@@ -83,6 +83,25 @@
     return { s: Object.assign({}, s, { coins: (s.coins || 0) + gain, games: { day: d, n: g + 1 } }), gain };
   }
 
+  // Daily gift box and mood check-in. Everything here stays on the phone.
+  const MOODS = ['great', 'good', 'okay', 'low', 'rough'];
+  function openBox(s, now, rnd, pool) {
+    const d = dayKey(now); if (s.box === d) return { s, ok: false };
+    const have = s.owned || [], left = pool.filter(k => have.indexOf(k) < 0), gain = 5 + Math.floor(rnd() * 11);
+    const item = left.length && rnd() < .25 ? left[Math.floor(rnd() * left.length)] : '';
+    const n = Object.assign({}, s, { box: d, coins: (s.coins || 0) + gain }); if (item) n.owned = have.concat(item);
+    return { s: n, ok: true, gain, item };
+  }
+  function checkin(s, mood, now) {
+    const d = dayKey(now); if (MOODS.indexOf(mood) < 0) return { s, ok: false };
+    const first = !(s.moods && s.moods[d]), moods = Object.assign({}, s.moods, { [d]: mood }), keys = Object.keys(moods);
+    keys.slice(0, Math.max(0, keys.length - 30)).forEach(k => delete moods[k]);
+    return { s: Object.assign({}, s, { moods, coins: (s.coins || 0) + (first ? 3 : 0) }), ok: true, first };
+  }
+  // Which friend drops by today: the same pick all day, a different one tomorrow.
+  const visitor = (ids, now) => { if (!ids.length) return ''; const d = dayKey(now); let h = 0; for (const c of d) h = (h * 31 + c.charCodeAt(0)) >>> 0; return ids[h % ids.length]; };
+  const note = (s, text, now) => Object.assign({}, s, { journal: (s.journal || []).concat({ t: now, x: String(text).slice(0, 80) }).slice(-40) });
+
   // A friend's wave or snack, applied when we next sync.
   const gift = (s, kind, now) => { const n = decay(s, now), clamp = v => lim(v, n.hardcore); if (kind === 'wave') n.fun = clamp(n.fun + 10); else if (kind === 'cheer') n.energy = clamp(n.energy + 10); else if (kind === 'coins') n.coins = (n.coins || 0) + 10; else n.hunger = clamp(n.hunger + 20); return n; };
 
@@ -91,6 +110,6 @@
   const NEED = { hunger: 'is hungry', fun: 'is bored', energy: 'is sleepy', clean: 'is a bit grubby' };
   const status = s => { if (s.asleep) return s.name + ' is asleep'; const k = Object.keys(NEED).reduce((a, b) => s[a] <= s[b] ? a : b); return s[k] < 40 ? s.name + ' ' + NEED[k] : s.name + ' is happy'; };
 
-  const api = { FOCUS, focusStart, focusDone, gameDone, ADV, go, collect, earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
+  const api = { MOODS, openBox, checkin, visitor, note, FOCUS, focusStart, focusDone, gameDone, ADV, go, collect, earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
   if (typeof module !== 'undefined') module.exports = api; else root.Pet = api;
 })(this);

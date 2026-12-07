@@ -49,3 +49,12 @@ console.log('wardrobe ok');
   if (A.decay(s, n + 100 * 3600000).hunger !== 10) throw new Error('floor');
   console.log('stage6 ok');
 }
+{ // box, mood, visitor, journal
+  const A = require('./logic.js'), n = Date.now();
+  let s = A.fresh('corgi', '#8a63e8', 'T', n); s.coins = 0;
+  const b = A.openBox(s, n, () => 0, ['a.b.c']); if (!b.ok || b.gain !== 5 || b.item !== 'a.b.c' || b.s.owned[0] !== 'a.b.c' || A.openBox(b.s, n, () => 0, []).ok) throw new Error('box');
+  const c = A.checkin(s, 'good', n), c2 = A.checkin(c.s, 'low', n); if (c.s.coins !== 3 || c2.s.coins !== 3 || c2.s.moods[A.dayKey(n)] !== 'low' || A.checkin(s, 'x', n).ok) throw new Error('mood');
+  if (A.visitor([], n) !== '' || A.visitor(['a', 'b', 'c'], n) !== A.visitor(['a', 'b', 'c'], n + 1000)) throw new Error('visitor');
+  let j = s; for (let i = 0; i < 45; i++) j = A.note(j, 'x' + i, n); if (j.journal.length !== 40 || j.journal[39].x !== 'x44') throw new Error('journal');
+  console.log('daily ok');
+}
