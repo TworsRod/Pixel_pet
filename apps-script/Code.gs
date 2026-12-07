@@ -1,5 +1,8 @@
 // Pixel Pet backend. Lives inside the "Pixel Pet data" Google Sheet (Extensions > Apps Script).
 // Run setup() once, then Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
+// Works whether the script is bound to the Sheet or standalone (then it opens the Sheet by its id).
+const SHEET_ID = '1xh41kORlZLEBsBTMlB-pn6TvndHCsO7baibH845p_7s';
+const SS = () => SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(SHEET_ID);
 const ITEM_RE = /^item:(wear|room)\.[a-z]+\.[a-z0-9]+$/; // a bought cosmetic, e.g. item:wear.hat.crown
 const NOTE_RE = /^note:[0-5]$/; // a preset friendly note, text lives in the app
 const SWAP_RE = /^swap(ok)?:(wear|room)\.[a-z]+\.[a-z0-9]+:(wear|room)\.[a-z]+\.[a-z0-9]+$/; // swap offer / accepted, e.g. swap:wear.hat.crown:room.left.sofa
@@ -12,18 +15,18 @@ const hash = k => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Str
 
 // Nightly copy of the Players tab as "Backup yyyy-mm-dd"; the newest 7 are kept.
 function backup() {
-  const ss = SpreadsheetApp.getActive(), name = 'Backup ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const ss = SS(), name = 'Backup ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   if (!ss.getSheetByName(name)) ss.getSheetByName('Players').copyTo(ss).setName(name);
   trimGifts();
   ss.getSheets().filter(s => /^Backup /.test(s.getName())).sort((a, b) => a.getName() < b.getName() ? 1 : -1).slice(7).forEach(s => ss.deleteSheet(s));
 }
 // Also drops Gifts rows older than 30 days so the tab stays small.
 function trimGifts() {
-  const G = SpreadsheetApp.getActive().getSheetByName('Gifts'), v = G.getDataRange().getValues(), old = Date.now() - 30 * 864e5;
+  const G = SS().getSheetByName('Gifts'), v = G.getDataRange().getValues(), old = Date.now() - 30 * 864e5;
   for (let n = v.length - 1; n > 0; n--) if (new Date(v[n][0]).getTime() < old) G.deleteRow(n + 1);
 }
 function setup() {
-  const ss = SpreadsheetApp.getActive();
+  const ss = SS();
   Object.keys(TABS).forEach(n => { const sh = ss.getSheetByName(n) || ss.insertSheet(n); sh.getRange(1, 1, 1, TABS[n].length).setValues([TABS[n]]); });
   const cfg = ss.getSheetByName('Config');
   if (!cfg.getRange('B2').getValue()) cfg.getRange('A2:B2').setValues([['group_code', rand(6).toUpperCase()]]);
@@ -53,7 +56,7 @@ function push(ids, body) {
 }
 // Hourly timer: nudge players whose pet needs something. Uses the same slow decay as the app and never pings in quiet hours or more than once per 8 hours.
 function checkPets() {
-  const ss = SpreadsheetApp.getActive(), P = ss.getSheetByName('Players'), rows = P.getDataRange().getValues();
+  const ss = SS(), P = ss.getSheetByName('Players'), rows = P.getDataRange().getValues();
   const cfg = ss.getSheetByName('Config'), now = Date.now();
   rows.forEach((x, n) => {
     if (n < 1 || !x[4] || quiet(cfg, x[7] === '' ? undefined : +x[7]) || (x[6] && now - new Date(x[6]).getTime() < 24 * 36e5)) return;
@@ -68,7 +71,7 @@ function checkPets() {
 
 // Daily: tell everyone else when someone's pet has its monthly hatch-day birthday (same rule as the app: 4 am day change, from month 1).
 function birthdays() {
-  const ss = SpreadsheetApp.getActive(), rows = ss.getSheetByName('Players').getDataRange().getValues(), cfg = ss.getSheetByName('Config'), now = Date.now(), H = 36e5, t = new Date(now - 4 * H);
+  const ss = SS(), rows = ss.getSheetByName('Players').getDataRange().getValues(), cfg = ss.getSheetByName('Config'), now = Date.now(), H = 36e5, t = new Date(now - 4 * H);
   rows.forEach((x, n) => {
     if (n < 1 || !x[4]) return;
     let p; try { p = JSON.parse(x[4]); } catch (e) { return; }
@@ -81,7 +84,7 @@ function birthdays() {
 
 // Every 10 minutes: tell players when their pet is back from an adventure (once per trip, never in quiet hours).
 function tripCheck() {
-  const ss = SpreadsheetApp.getActive(), P = ss.getSheetByName('Players'), cfg = ss.getSheetByName('Config'), now = Date.now();
+  const ss = SS(), P = ss.getSheetByName('Players'), cfg = ss.getSheetByName('Config'), now = Date.now();
   P.getDataRange().getValues().forEach((x, n) => {
     if (n < 1 || !x[4]) return;
     let p; try { p = JSON.parse(x[4]); } catch (e) { return; }
@@ -101,7 +104,7 @@ function doPost(e) {
 }
 
 function handle(r) {
-  const ss = SpreadsheetApp.getActive(), P = ss.getSheetByName('Players'), G = ss.getSheetByName('Gifts');
+  const ss = SS(), P = ss.getSheetByName('Players'), G = ss.getSheetByName('Gifts');
   const rows = P.getDataRange().getValues(); // row 0 is the header
   if (r.action === 'join') {
     if (String(r.code).trim().toUpperCase() !== String(ss.getSheetByName('Config').getRange('B2').getValue())) throw new Error('Wrong group code');
