@@ -31,3 +31,11 @@ assert.deepStrictEqual(S.cleanWear({ hat: 'party', neck: '<b>', x: 1 }), { hat: 
 assert.deepStrictEqual(S.cleanRoom({ wall: 'mint', rug: 'none', left: 'nope', wall2: 1 }), { wall: 'mint', rug: 'none' });
 S.ids.forEach(id => { const w = { hat: 'crown', neck: 'bow', face: 'shades', back: 'cape' }; assert.ok(S.scene({ rug: 'none', left: 'none' }, S.inner(id, 'happy', 1, w)).includes('<svg'), id); });
 console.log('wardrobe ok');
+{ // adventures
+  const A = require('./logic.js'), M = require('./micro.js'), n = Date.now();
+  let s = A.fresh('corgi', '#8a63e8', 'T', n); s.hatchedAt = n;
+  const r = A.go(s, 'garden', n); if (!r.ok || A.go(r.s, 'beach', n).ok) throw new Error('go');
+  if (A.collect(r.s, n + 60000, M.ids, () => 0).ok) throw new Error('early');
+  const c = A.collect(r.s, n + 16 * 60000, M.ids, () => 0); if (!c.ok || c.s.trip || c.found !== M.ids[0] || c.gain !== 8 || c.s.micro.length !== 1) throw new Error('collect');
+  console.log('adventures ok');
+}

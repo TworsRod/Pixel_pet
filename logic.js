@@ -48,6 +48,24 @@
     return { s: Object.assign({}, s, { coins: s.coins - price, owned: owned.concat(key) }), ok: true, msg: 'Bought!' };
   }
 
+  // Adventures: send the pet out for a while, collect coins and sometimes a micropet. Needs a happy-enough, awake pet.
+  const ADV = { garden: { name: 'Garden', mins: 15, coins: [8, 14], chance: .25 }, beach: { name: 'Beach', mins: 60, coins: [20, 32], chance: .4 }, forest: { name: 'Forest', mins: 240, coins: [50, 80], chance: .7 } };
+  function go(s, id, now) {
+    if (!ADV[id]) return { s, ok: false, msg: '' };
+    if (s.trip) return { s, ok: false, msg: s.name + ' is already out' };
+    if (s.asleep) return { s, ok: false, msg: s.name + ' is asleep' };
+    return { s: Object.assign({}, s, { trip: { id, end: now + ADV[id].mins * 60000 } }), ok: true, msg: s.name + ' set off to the ' + ADV[id].name.toLowerCase() };
+  }
+  // rnd is a 0..1 function so tests can fix the dice.
+  function collect(s, now, micro, rnd) {
+    if (!s.trip || s.trip.end > now) return { s, ok: false, msg: '' };
+    const a = ADV[s.trip.id], n = Object.assign({}, s), have = n.micro || [], left = micro.filter(m => have.indexOf(m) < 0);
+    const gain = a.coins[0] + Math.floor(rnd() * (a.coins[1] - a.coins[0] + 1)); let found = '';
+    if (left.length && rnd() < a.chance) found = left[Math.floor(rnd() * left.length)];
+    delete n.trip; n.coins = (n.coins || 0) + gain; if (found) n.micro = have.concat(found);
+    return { s: n, ok: true, gain, found, msg: n.name + ' is back! +' + gain + ' coins' };
+  }
+
   // A friend's wave or snack, applied when we next sync.
   const gift = (s, kind, now) => { const n = decay(s, now); if (kind === 'wave') n.fun = clamp(n.fun + 10); else n.hunger = clamp(n.hunger + 20); return n; };
 
@@ -56,6 +74,6 @@
   const NEED = { hunger: 'is hungry', fun: 'is bored', energy: 'is sleepy', clean: 'is a bit grubby' };
   const status = s => { if (s.asleep) return s.name + ' is asleep'; const k = Object.keys(NEED).reduce((a, b) => s[a] <= s[b] ? a : b); return s[k] < 40 ? s.name + ' ' + NEED[k] : s.name + ' is happy'; };
 
-  const api = { earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
+  const api = { ADV, go, collect, earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
   if (typeof module !== 'undefined') module.exports = api; else root.Pet = api;
 })(this);

@@ -161,7 +161,7 @@
   const rcache = {};
   const rlayer = (key, def, ax, ay) => { const ck = key + ax + ay; return rcache[ck] || (rcache[ck] = paint(raster(ax === undefined ? def.ops : place(def.ops, [ax, ay, 16]), def.pal, 48, 44), mix(Object.values(def.pal).filter(Boolean)[0], '#000000', .55), 0)); };
   // room = { wall, floor, deco: 'window'|'frame'|'garland', rug, left, right }. petSvg = inner() markup is placed via pet argument.
-  function scene(room, pet) {
+  function scene(room, pet, buddy) {
     room = Object.assign({ wall: 'cream', floor: 'wood', deco: 'window', rug: 'round', left: 'plant', right: 'lamp' }, room || {});
     const w = WALLS[room.wall] || WALLS.cream, f = FLOORS[room.floor] || FLOORS.wood; let s = '';
     s += `<rect width="48" height="30" fill="${w[0]}"/>`;
@@ -173,7 +173,7 @@
     const Rg = ROOM.rug[room.rug]; if (Rg) s += rlayer('r' + room.rug, Rg);
     const fl = (k, x) => { const d = ROOM.floor[k]; return d ? rlayer('f' + k, d, x, 38) : ''; };
     s += fl(room.left, 7) + fl(room.right, 41);
-    return `<svg viewBox="0 0 48 44" shape-rendering="crispEdges" role="img" aria-label="Room">${s}<svg x="10" y="14" width="28" height="28" viewBox="0 0 34 34" overflow="visible"><g class="pb">${pet}</g></svg></svg>`;
+    return `<svg viewBox="0 0 48 44" shape-rendering="crispEdges" role="img" aria-label="Room">${s}<svg x="10" y="14" width="28" height="28" viewBox="0 0 34 34" overflow="visible"><g class="pb">${pet}</g></svg>${buddy || ''}</svg>`;
   }
   const WEAR = ['hat', 'neck', 'face', 'back'], RK = { wall: WALLS, floor: FLOORS, deco: ROOM.wall, rug: ROOM.rug, left: ROOM.floor, right: ROOM.floor };
   // Keep only ids that exist, so a friend's pet data can never smuggle anything else into the page.
