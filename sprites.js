@@ -1,5 +1,5 @@
-// Pixel pet art. Each breed is a list of shapes on a 32x32 grid, rasterised to pixels at load time,
-// then shaded (light from top-left) and outlined automatically. No image files needed.
+// Pet art lives in petpx.js (hand-drawn dogs, cats and birds, baby and adult forms). This file draws them,
+// adds the wardrobe (hats, scarves, glasses, cape) and the room. Items and room furniture are small shape lists rasterised at load.
 // ops: ['e',cx,cy,rx,ry,key,'o'] ellipse  ['p',[x,y,x,y,...],key,'o'] polygon  ['r',x,y,w,h,key] rect  ['x',[[x,y],...],key] pixels   ('o' = draw an inner contour)
 (function (root) {
   const N = 32;
@@ -8,44 +8,9 @@
   const mirror = (pts, w = 32) => pts.map((v, i) => i % 2 ? v : w - v);
 
   const B = {};
-  const add = (id, name, group, pal, eyes, ops, o = {}) => { B[id] = Object.assign({ id, name, group, pal, eyes, ops, cheeks: [[7, 16], [23, 16]], eyeCol: '#2b2140' }, o); };
-  const FEET = (k, y = 30, rx = 3.2) => [['e', 10, y, rx, 1.8, k, 'o'], ['e', 22, y, rx, 1.8, k, 'o']];
-  const CATMOUTH = ['x', [[14, 18], [15, 19], [16, 18], [17, 19], [18, 18]], 'n'];
-  const DOGMOUTH = ['x', [[15, 19], [16, 20], [17, 20], [18, 19]], 'n'];
-  const stripes = (k, list) => list.map(([x, y, w, h]) => ['r', x, y, w, h, k]);
-
-  // ---- Dogs
-  add('corgi', 'Corgi', 'Dogs', { m: '#ee9a3a', l: '#fff3df', a: '#ff9fb0', n: '#3a2428' }, [[9, 11, 2, 3], [21, 11, 2, 3]], [
-    ['e', 26, 26, 2.5, 2.5, 'm'], ['e', 16, 26, 9, 5, 'm', 'o'], ['e', 16, 28, 6, 3, 'l'], ...FEET('l'),
-    ['p', [5, 10, 6, 0, 14, 5], 'm', 'o'], ['p', [7, 8, 7, 3, 11, 6], 'a'], ['p', [27, 10, 26, 0, 18, 5], 'm', 'o'], ['p', [25, 8, 25, 3, 21, 6], 'a'],
-    ['e', 16, 13, 11, 9, 'm', 'o'], ['p', [16, 5, 12, 15, 20, 15], 'l'], ['e', 10, 17, 5, 4, 'l'], ['e', 22, 17, 5, 4, 'l'], ['e', 16, 18, 6, 4, 'l'],
-    ['r', 14, 16, 4, 2, 'n'], DOGMOUTH, ['r', 16, 21, 2, 2, 'a']]);
-  add('husky', 'Husky', 'Dogs', { m: '#8793a1', l: '#ffffff', d: '#3d4552', a: '#ff9fb0', n: '#25252d' }, [[9, 11, 2, 3], [21, 11, 2, 3]], [
-    ['e', 27, 20, 4, 6, 'm', 'o'], ['e', 28, 15, 2.5, 3, 'l'], ['e', 16, 26, 9, 5, 'm', 'o'], ['e', 16, 27, 6, 4, 'l'], ...FEET('l'),
-    ['p', [6, 10, 7, 0, 14, 5], 'm', 'o'], ['p', [8, 8, 8, 3, 11, 6], 'd'], ['p', [26, 10, 25, 0, 18, 5], 'm', 'o'], ['p', [24, 8, 24, 3, 21, 6], 'd'],
-    ['e', 16, 13, 11, 9, 'm', 'o'], ['e', 16, 8, 9, 4, 'd'], ['e', 16, 16, 8, 6, 'l'], ['r', 15, 6, 2, 8, 'l'], ['x', [[10, 8], [11, 8], [21, 8], [22, 8]], 'l'],
-    ['e', 16, 19, 5, 3, 'l'], ['r', 14, 16, 4, 2, 'n'], DOGMOUTH], { eyeCol: '#5fc8ff', ol: '#2a3038' });
-  add('dalmatian', 'Dalmatian', 'Dogs', { m: '#fafafa', l: '#ffffff', d: '#25252d', a: '#ff9fb0', n: '#25252d' }, [[10, 11, 2, 3], [20, 11, 2, 3]], [
-    ['e', 27, 24, 1.8, 4, 'm', 'o'], ['e', 16, 26, 9, 5, 'm', 'o'], ...stripes('d', [[11, 24, 2, 2], [19, 26, 2, 2], [15, 22, 2, 2], [22, 23, 3, 2]]), ...FEET('m'),
-    ['e', 16, 13, 11, 9, 'm', 'o'], ...stripes('d', [[13, 6, 2, 2], [20, 5, 3, 2], [17, 9, 1, 1]]),
-    ['e', 5, 13, 4, 7, 'd', 'o'], ['e', 27, 13, 4, 7, 'd', 'o'], ['e', 16, 18, 5, 4, 'l'], ['r', 14, 16, 4, 2, 'n'], DOGMOUTH, ['r', 16, 21, 2, 2, 'a']], { ol: '#5b6270' });
-
-  // ---- Cats
-  const catOps = (tail, ear, inner, extra, feet, over = []) => [
-    ['e', 27, 22, 3, 7, tail, 'o'], ['e', 16, 26, 9, 5, 'm', 'o'], ['e', 16, 28, 5, 3, 'l'], ...FEET(feet || 'l'),
-    ['p', [6, 10, 7, 1, 14, 6], ear, 'o'], ['p', [8, 8, 8, 4, 11, 6], inner], ['p', [26, 10, 25, 1, 18, 6], ear, 'o'], ['p', [24, 8, 24, 4, 21, 6], inner],
-    ['e', 16, 13, 11, 9, 'm', 'o'], ...extra, ['e', 16, 18, 5, 3, 'l'], ...over, ['r', 15, 16, 2, 1, 'n'], CATMOUTH];
-  add('tabby', 'Tabby cat', 'Cats', { m: '#f2a24f', l: '#fff0d8', d: '#c76a22', a: '#ff9fb0', n: '#ff7a90' }, [[9, 11, 2, 3], [21, 11, 2, 3]],
-    catOps('m', 'm', 'a', [...stripes('d', [[15, 4, 2, 3], [12, 5, 1, 3], [19, 5, 1, 3], [5, 13, 3, 1], [5, 16, 3, 1], [24, 13, 3, 1], [24, 16, 3, 1]])]).concat(
-      stripes('d', [[25, 18, 5, 1], [25, 21, 5, 1], [25, 24, 5, 1], [9, 23, 1, 3], [22, 23, 1, 3], [15, 22, 2, 2]])));
-  add('siamese', 'Siamese cat', 'Cats', { m: '#f6e8d0', l: '#fff8ec', d: '#6a4b3c', a: '#a07860', n: '#e58a96' }, [[9, 11, 2, 3], [21, 11, 2, 3]],
-    catOps('d', 'd', 'a', [], 'd', [['e', 16, 18, 4.5, 3.5, 'd'], ['r', 15, 11, 2, 6, 'd']]), { eyeCol: '#4aa8ff', ol: '#6a4b3c' });
-  add('blackcat', 'Black cat', 'Cats', { m: '#3c3c52', l: '#55556f', d: '#2a2a3c', a: '#ff9fb0', n: '#ff7a90' }, [[9, 11, 3, 3], [20, 11, 3, 3]],
-    catOps('m', 'm', 'a', []), { eyeCol: '#ffd23f', ol: '#14141f' });
-
-  // ---- Birds: hand-placed pixels (birdpx.js). Baby = Mochi, adult = Chubby.
-  const BPX = typeof module !== 'undefined' ? require('./birdpx.js') : root.BirdPX;
-  BPX.birds.forEach(b => { B[b.id] = { id: b.id, name: b.name, group: 'Birds', pal: { m: b.pal.y }, px: b }; });
+  // ---- Dogs, cats and birds: hand-placed pixels (petpx.js). Baby = Mochi, adult = Chubby.
+  const BPX = typeof module !== 'undefined' ? require('./petpx.js') : root.PetPX;
+  BPX.birds.forEach(b => { B[b.id] = { id: b.id, name: b.name, group: b.group, pal: { m: b.pal.y }, px: b }; });
   const pxv = {};
   function pxView(b, form) {
     form = b.px[form] ? form : 'adult'; const key = b.id + ':' + form; if (pxv[key]) return pxv[key];
@@ -57,42 +22,9 @@
     }));
     const box = cs => { const xs = cs.map(c => c[0]), ys = cs.map(c => c[1]), x0 = Math.min(...xs), y0 = Math.min(...ys); return [x0, y0, Math.max(...xs) - x0 + 1, Math.max(...ys) - y0 + 1]; };
     const eyes = [box(eyeCells.filter(c => c[0] < 16)), box(eyeCells.filter(c => c[0] >= 16))];
-    const hasR = c => r => r.some(ch => ch === c), top = rows.findIndex(r => /[^.]/.test(r)), body = rows.findIndex(r => /[gG]/.test(r)),
-      hw = Math.max(...rows.slice(top, top + 12).map(r => r.replace(/\./g, '').length));
-    return (pxv[key] = { id: key, name: b.name, pal, g, eyes, eyeCol: pal.e, cheeks: [], _a: { hat: [16, gy + top + 2.5, hw * .75], neck: [16, gy + body - .5, hw * .85] } });
+    const hasR = c => r => r.some(ch => ch === c), cnt = r => r.replace(/\./g, '').length, hw = Math.max(...rows.slice(0, 14).map(cnt)), top = rows.findIndex(r => cnt(r) >= hw * .6), body = rows.findIndex(r => /[gG]/.test(r));
+    return (pxv[key] = { id: key, name: b.name, pal, g, eyes, eyeCol: pal.e, cheeks: [], _a: { hat: [16, gy + top + 1, hw * .75], neck: [16, gy + body - .5, hw * .85] } });
   }
-
-  // ---- Reptiles
-  add('gecko', 'Leopard gecko', 'Reptiles', { m: '#f2d27a', l: '#fff1c0', d: '#5a4631', a: '#ff9fb0', n: '#7a5a3a' }, [[8, 6, 3, 3], [21, 6, 3, 3]], [
-    ['e', 28, 17, 2.5, 6, 'm', 'o'], ['e', 27, 25, 4, 5, 'm', 'o'], ...stripes('d', [[27, 12, 3, 1], [27, 15, 3, 1], [25, 21, 4, 1], [25, 24, 4, 1], [24, 27, 4, 1]]),
-    ['e', 15, 25, 10, 5, 'm', 'o'], ['e', 15, 27, 6, 3, 'l'], ['e', 7, 30, 3, 1.8, 'm', 'o'], ['e', 23, 30, 3, 1.8, 'm', 'o'], ['x', [[5, 31], [7, 31], [9, 31], [21, 31], [23, 31], [25, 31]], 'd'],
-    ['e', 9, 7, 3.6, 3.6, 'm', 'o'], ['e', 23, 7, 3.6, 3.6, 'm', 'o'], ['e', 16, 13, 9, 7, 'm', 'o'], ['e', 16, 18, 5.5, 3.5, 'm'],
-    ...stripes('d', [[13, 8, 2, 2], [18, 9, 2, 1], [11, 14, 2, 1], [21, 14, 2, 2], [16, 11, 1, 1], [10, 22, 2, 2], [15, 23, 2, 1], [19, 21, 2, 2], [13, 26, 2, 1], [8, 25, 1, 1]]),
-    ['x', [[12, 19], [13, 20], [14, 20], [15, 20], [16, 20], [17, 20], [18, 20], [19, 19]], 'n'], ['x', [[15, 16], [17, 16]], 'n']], { cheeks: [[8, 15], [22, 15]] });
-  add('turtle', 'Turtle', 'Reptiles', { m: '#6fcf6a', s: '#4f9a4a', h: '#86d06a', a: '#ff9fb0', n: '#2d6a35' }, [[11, 9, 2, 3], [19, 9, 2, 3]], [
-    ['e', 5, 29, 3, 2.2, 'm', 'o'], ['e', 27, 29, 3, 2.2, 'm', 'o'], ['e', 16, 22, 13, 9, 's', 'o'],
-    ['e', 16, 19, 3.5, 2.5, 'h'], ['e', 9, 22, 3, 2.5, 'h'], ['e', 23, 22, 3, 2.5, 'h'], ['e', 12, 27, 3.5, 2, 'h'], ['e', 20, 27, 3.5, 2, 'h'],
-    ['e', 16, 11, 8, 7, 'm', 'o'], ['x', [[14, 14], [15, 15], [16, 15], [17, 15], [18, 14]], 'n']], { cheeks: [[9, 13], [21, 13]] });
-  add('dragon', 'Bearded dragon', 'Reptiles', { m: '#c9a063', l: '#f3e2b5', d: '#7a5a35', s: '#e0c07f', b: '#5a3f25', a: '#ff9fb0', n: '#4a3320' }, [[11, 10, 2, 3], [19, 10, 2, 3]], [
-    ['e', 27, 24, 3, 6, 'm', 'o'], ['e', 29, 18, 2, 3, 'm', 'o'], ['e', 16, 26, 10, 5, 'm', 'o'], ['e', 16, 28, 6, 3, 'l'], ...stripes('d', [[10, 23, 1, 4], [14, 22, 1, 5], [18, 22, 1, 5], [22, 23, 1, 4]]),
-    ['e', 8, 30, 3, 1.8, 'm', 'o'], ['e', 24, 30, 3, 1.8, 'm', 'o'],
-    ['p', [8, 16, 24, 16, 26, 22, 22, 20, 20, 25, 16, 21, 12, 25, 10, 20, 6, 22], 'b', 'o'],
-    ['p', [7, 9, 3, 10, 6, 13], 's', 'o'], ['p', [25, 9, 29, 10, 26, 13], 's', 'o'], ['p', [6, 14, 2, 16, 7, 17], 's', 'o'], ['p', [26, 14, 30, 16, 25, 17], 's', 'o'],
-    ['e', 16, 12, 8.5, 7.5, 'm', 'o'], ['e', 16, 17, 5, 3, 'm'], ['x', [[14, 5], [16, 5], [18, 5], [15, 7], [17, 7], [13, 15], [19, 15]], 'd'], ['x', [[12, 17], [13, 18], [14, 18], [15, 18], [16, 18], [17, 18], [18, 18], [19, 18], [20, 17]], 'n']], { cheeks: [[8, 14], [22, 14]] });
-
-  // ---- Small mammals
-  add('hamster', 'Hamster', 'Small pets', { m: '#e9b27a', l: '#fff2e0', d: '#b9753d', a: '#ff9fb0', n: '#e07a8c', s: '#6b4a2a', w: '#ffffff' }, [[10, 12, 2, 3], [20, 12, 2, 3]], [
-    ['e', 8, 5, 3.5, 3.5, 'm', 'o'], ['e', 8, 5, 2, 2, 'a'], ['e', 24, 5, 3.5, 3.5, 'm', 'o'], ['e', 24, 5, 2, 2, 'a'],
-    ['e', 16, 20, 13, 11, 'm', 'o'], ['e', 16, 26, 8, 5, 'l'], ['e', 16, 8, 7, 4, 'd'], ['e', 7, 18, 5, 5, 'l'], ['e', 25, 18, 5, 5, 'l'],
-    ['e', 16, 27, 2.2, 1.6, 's', 'o'], ['e', 11, 28, 2.5, 2, 'l', 'o'], ['e', 21, 28, 2.5, 2, 'l', 'o'], ['r', 15, 18, 2, 1, 'n'], ['r', 15, 19, 1, 2, 'w'], ['r', 16, 19, 1, 2, 'w']], { cheeks: [[6, 17], [24, 17]], head: [0, 16, 15, 11, 8] });
-  add('rabbit', 'Rabbit', 'Small pets', { m: '#f4f1f6', l: '#ffffff', d: '#cfc8d6', a: '#ffb0c4', n: '#ff8aa0' }, [[10, 14, 2, 3], [20, 14, 2, 3]], [
-    ['e', 11, 7, 3.5, 7, 'm', 'o'], ['e', 11, 8, 1.8, 5, 'a'], ['e', 21, 7, 3.5, 7, 'm', 'o'], ['e', 21, 8, 1.8, 5, 'a'],
-    ['e', 26, 27, 3, 3, 'l', 'o'], ['e', 16, 25, 9, 6, 'm', 'o'], ...FEET('l', 30, 3.5), ['e', 16, 16, 10, 8, 'm', 'o'], ['e', 16, 20, 4, 2.5, 'l'],
-    ['r', 15, 18, 2, 1, 'n'], ['x', [[15, 20], [16, 21], [17, 20]], 'n']], { ol: '#7d7490', cheeks: [[7, 18], [23, 18]] });
-  add('fox', 'Fox', 'Small pets', { m: '#f08a3a', l: '#fff4e4', d: '#3a2a2a', a: '#ff9fb0', n: '#2a1f22' }, [[10, 11, 2, 3], [20, 11, 2, 3]], [
-    ['e', 27, 21, 4, 8, 'm', 'o'], ['e', 28, 15, 3, 3, 'l'], ['e', 16, 26, 9, 5, 'm', 'o'], ['e', 16, 27, 5, 4, 'l'], ['e', 10, 30, 3, 2, 'd', 'o'], ['e', 22, 30, 3, 2, 'd', 'o'],
-    ['p', [5, 10, 6, 0, 14, 5], 'm', 'o'], ['p', [5.6, 6, 6, 0, 9.5, 2.5], 'd'], ['p', [7, 8, 7, 3, 11, 6], 'a'], ['p', [27, 10, 26, 0, 18, 5], 'm', 'o'], ['p', [26.4, 6, 26, 0, 22.5, 2.5], 'd'], ['p', [25, 8, 25, 3, 21, 6], 'a'],
-    ['e', 16, 13, 11, 9, 'm', 'o'], ['e', 9, 18, 5, 4, 'l'], ['e', 23, 18, 5, 4, 'l'], ['e', 16, 19, 5, 3, 'l'], ['r', 14, 17, 3, 2, 'n']]);
 
   // Draw a list of shape ops onto a W x H grid. pal[key] === null punches a hole (used for glasses frames).
   function raster(ops, pal, W, H, shade) {
@@ -248,6 +180,6 @@
   const cleanWear = w => WEAR.reduce((o, s) => ((w && ITEMS[s][w[s]]) && (o[s] = w[s]), o), {});
   const cleanRoom = r => Object.keys(RK).reduce((o, k) => ((r && (RK[k][r[k]] || (r[k] === 'none' && k !== 'wall' && k !== 'floor'))) && (o[k] = r[k]), o), {});
   const DEF = { wall: 'cream', floor: 'wood', deco: 'window', rug: 'round', left: 'plant', right: 'lamp' };
-  const api = { forms: id => !!(B[id] && B[id].px), DEF, cleanWear, cleanRoom, RK, WEAR, render, inner, scene, ITEMS, ROOM, WALLS, FLOORS, wardrobe, roomWardrobe, ids: Object.keys(B), name: id => (B[id] || B.corgi).name, has: id => !!B[id], main: id => (B[id] || B.corgi).pal.m, groups: () => Object.keys(B).reduce((o, id) => ((o[B[id].group] = o[B[id].group] || []).push(id), o), {}), LEGACY: { dog: 'corgi', cat: 'tabby', bird: 'budgie', reptile: 'gecko', mammal: 'hamster' } };
+  const api = { forms: id => !!(B[id] && B[id].px), DEF, cleanWear, cleanRoom, RK, WEAR, render, inner, scene, ITEMS, ROOM, WALLS, FLOORS, wardrobe, roomWardrobe, ids: Object.keys(B), name: id => (B[id] || B.corgi).name, has: id => !!B[id], main: id => (B[id] || B.corgi).pal.m, groups: () => ['Dogs', 'Cats', 'Birds'].reduce((o, g) => (o[g] = Object.keys(B).filter(id => B[id].group === g), o), {}), LEGACY: { dog: 'corgi', cat: 'tabby', bird: 'budgie', reptile: 'corgi', mammal: 'corgi', gecko: 'corgi', turtle: 'corgi', dragon: 'corgi', hamster: 'corgi', rabbit: 'corgi', fox: 'corgi' } };
   if (typeof module !== 'undefined') module.exports = api; else root.Sprites = api;
 })(this);

@@ -1,6 +1,6 @@
 // Network first so updates show up straight away, cache as the offline fallback.
 const C = 'pixel-pet-v6';
-addEventListener('install', e => { skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'style.css', 'logic.js', 'sprites.js', 'birdpx.js', 'net.js', 'config.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png']))); });
+addEventListener('install', e => { skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'style.css', 'logic.js', 'sprites.js', 'petpx.js', 'net.js', 'config.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png']))); });
 addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x))))));
 addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;

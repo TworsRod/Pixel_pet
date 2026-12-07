@@ -2,7 +2,7 @@
 // Letters: k outline, y head, Y head highlight, g body, G belly, h wing, q wing edge, b beak, o feet, c tail/extra,
 // v cheek patch, s dark flecks, p blush, l eye disc (owl), e eye, W eye shine ('e' and 'W' are drawn as the blinking eyes).
 (function (root) {
-  const half = rows => rows.map((r, i) => { if (r.length !== 12) throw new Error('birdpx row ' + i + ': ' + r); return r + [...r].reverse().join(''); });
+  const half = rows => rows.map((r, i) => { if (r.length === 24) return r; if (r.length !== 12) throw new Error('birdpx row ' + i + ': ' + r); return r + [...r].reverse().join(''); });
   const T = parts => parts.map(([c, n]) => c.repeat(n)).join('');
   const shine = rows => rows.map(r => r.replace('we', 'We'));
   const plain = rows => rows.map((r, i) => i < 13 ? r.replace(/[vs]/g, 'y') : r.replace(/s/g, 'q')); // drop budgie cheek patch and throat spots
@@ -36,7 +36,33 @@
     { id: 'duckling', name: 'Duckling', pal: P({ k: '#a8760c', y: '#ffe14d', Y: '#fff7a8', g: '#ffe14d', G: '#fff0a0', h: '#f0b81c', q: '#c99010', b: '#ff9a2e', o: '#ff9a2e', c: '#f0b81c' }), baby: half(duckB), adult: half(duckA) },
     { id: 'owl', eyeBg: 'l', name: 'Owl', pal: P({ k: '#3d2814', y: '#9a6b45', Y: '#b98a5f', g: '#8a5c38', G: '#f2dcb8', h: '#6b4529', c: '#d9b88c', l: '#f6e8cf', b: '#ffb02e', o: '#ffb02e' }), baby: OWL_BABY, adult: OWL_ADULT }
   ];
+
+  // ---- Cats and dogs. Shared cat head; dogs swap the face. Rows 0-11 head, 12+ body.
+  const CAT_HEAD = ["..k.........", ".kyk........", ".kyyk.......", ".kyppk......", ".kyppykkkkkk", "..kyyyyyyyyy", ".kyyyyYYyyyy", "kyyyyyyyyyyy", "kyyyyyWeyyyy", "kyyyyyeeyyyy", "kyppyyeeyyyn", "kyyyyyyyyyyy", ".kyyyyyyyyyy"].map(r => r.slice(0, 12));
+  const CAT_BABY = CAT_HEAD.concat(["..kyyyyyyyyy", "..kyyyyyGGGG", "...kyyyyGGGG", "....kkyyyyyy", ".....kkkkkkk", "......ooo..."]);
+  const CAT_ADULT = CAT_HEAD.concat(["..kyyyyyyyyy", "...kyyyyyGGG", "...kyyyyyGGG", "...kyyyyyGGG", "...kyyyyyGGG", "...kyyyyyGGG", "...kkyyyyGGG", "....kkkkkkkk", "....oooo.ooo"]);
+  const DUP_HEAD = CAT_HEAD.map((r, i) => i === 9 ? 'kyyyyyeeyGGG' : i === 10 ? 'kyyyyyeeyGGn' : i === 11 ? 'kyyyyyyyyGGt' : i === 12 ? '.kyyyyyyyGGG' : r);
+  const DOG_UP_BABY = DUP_HEAD.concat(CAT_BABY.slice(13)), DOG_UP_ADULT = DUP_HEAD.concat(CAT_ADULT.slice(13));
+  const FLOP_HEAD = ["............", "........kkkk", "......kkyyyy", "..kkkkyyYYyy", ".khhhkyyyyyy", ".khhhhyyyyyy", "khhhhhyyyyyy", "khhhhhyyyyyy", "khhhhyWeyyyy", ".khhhyeeyGGG", "..khhyeeyGGn", "..kyyyyyyGGt", "..kyyyyyyGGG"];
+  const DOG_FLOP_BABY = FLOP_HEAD.concat(CAT_BABY.slice(13)), DOG_FLOP_ADULT = FLOP_HEAD.concat(CAT_ADULT.slice(13));
+  const patch = (rows, list) => rows.map((r, i) => list.reduce((x, [ri, c, ch]) => ri === i ? x.slice(0, c) + ch + x.slice(c + 1) : x, r));
+  const husky = rows => rows.map((r, i) => i >= 5 && i <= 6 ? r.replace(/y/g, 'h') : i >= 8 && i <= 12 ? r.slice(0, 5) + r.slice(5).replace(/y/g, 'G') : r);
+  const spots = [[6, 3, 'h'], [7, 8, 'h'], [9, 3, 'h'], [14, 5, 'h'], [16, 7, 'h'], [18, 4, 'h']];
+  const noS = rows => rows.map(r => r.replace(/s/g, 'y'));
+  const catPal = o => P(Object.assign({ n: '#ff7a90', t: '#ff8fa6', p: '#ffb0c4', Y: '#ffffff' }, o));
+  const pets = [
+    { id: 'tabby', name: 'Tabby cat', group: 'Cats', pal: catPal({ k: '#7a3d12', y: '#f2a24f', Y: '#ffd08a', g: '#f2a24f', G: '#fff0d8', h: '#c76a22', o: '#fff0d8' }), baby: CAT_BABY, adult: CAT_ADULT },
+    { id: 'blackcat', name: 'Black cat', group: 'Cats', pal: catPal({ e: '#ffd23f', k: '#14141f', y: '#3c3c52', Y: '#5a5a78', g: '#3c3c52', G: '#55556f', h: '#2a2a3c', o: '#55556f' }), baby: CAT_BABY, adult: CAT_ADULT },
+    { id: 'siamese', name: 'Siamese cat', group: 'Cats', pal: catPal({ e: '#3a8fe0', k: '#5a3f32', y: '#f6e8d0', Y: '#ffffff', g: '#f6e8d0', G: '#fff8ec', h: '#6a4b3c', o: '#6a4b3c', p: '#a07860' }), baby: CAT_BABY, adult: CAT_ADULT },
+    { id: 'greycat', name: 'Grey cat', group: 'Cats', pal: catPal({ e: '#7ed957', k: '#3f4a5c', y: '#9aa7b8', Y: '#c9d3e0', g: '#9aa7b8', G: '#dfe6ee', h: '#6f7c8f', o: '#dfe6ee' }), baby: CAT_BABY, adult: CAT_ADULT },
+    { id: 'corgi', name: 'Corgi', group: 'Dogs', pal: catPal({ k: '#7a3d12', y: '#ee9a3a', Y: '#ffc680', g: '#ee9a3a', G: '#fff3df', h: '#c76a22', n: '#3a2428', t: '#ff8fa6', o: '#fff3df', p: '#ffa0b0' }), baby: DOG_UP_BABY, adult: DOG_UP_ADULT },
+    { id: 'husky', name: 'Husky', group: 'Dogs', pal: catPal({ e: '#3a8fe0', k: '#2a3038', y: '#8793a1', Y: '#b6c0cc', g: '#8793a1', G: '#ffffff', h: '#3d4552', n: '#25252d', t: '#ff8fa6', o: '#ffffff', p: '#ffa0b0' }), baby: husky(DOG_UP_BABY), adult: husky(DOG_UP_ADULT) },
+    { id: 'golden', name: 'Golden retriever', group: 'Dogs', pal: catPal({ k: '#6b4410', y: '#e9b45a', Y: '#fbd78e', g: '#e9b45a', G: '#fff0cf', h: '#c98a2e', n: '#3a2428', t: '#ff8fa6', o: '#fff0cf' }), baby: DOG_FLOP_BABY, adult: DOG_FLOP_ADULT },
+    { id: 'dalmatian', name: 'Dalmatian', group: 'Dogs', pal: catPal({ k: '#4a4f5c', y: '#fafafa', Y: '#ffffff', g: '#fafafa', G: '#ffffff', h: '#25252d', n: '#25252d', t: '#ff8fa6', o: '#ffffff' }), baby: patch(DOG_FLOP_BABY, spots.filter(x => x[0] < 17)), adult: patch(DOG_FLOP_ADULT, spots) }
+  ];
+  birds.forEach(b => b.group = 'Birds');
+  birds.push(...pets);
   birds.forEach(b => { ['baby', 'adult'].forEach(f => { if (b[f].length && b[f][0].length === 12) b[f] = half(b[f]); }); });
-  const api = { birds };
-  if (typeof module !== 'undefined') module.exports = api; else root.BirdPX = api;
+  const api = { birds, noS };
+  if (typeof module !== 'undefined') module.exports = api; else root.PetPX = api;
 })(this);
