@@ -24,7 +24,7 @@ function view0() {
   return `<div class="top"><h1>${esc(st.name)}</h1><span>${nm(st.species)} · ${sg}${look(st, sg).fm ? ' · ' + Pet.FORMS[look(st, sg).fm].toLowerCase() : ''} · ${Pet.quirkOf(st)}</span></div>
   <div class="lcd room"><div class="pet ${m}${showT ? ' t-' + showT : ''}">${roomView(st, m, sg, true)}${m === 'sleep' ? '<b class="z">z z</b>' : ''}</div></div>${placeBox()}
   <p class="say" aria-live="polite">${msg || esc(Pet.status(st))}</p>
-  <div class="btns">${[['feed', 'Feed'], ['play', 'Play'], ['wash', 'Wash'], ['sleep', st.asleep ? 'Wake' : 'Sleep']].map(([a, l]) => `<button data-a="${a}">${ic(a)}<span>${l}</span></button>`).join('')}</div>
+  <div class="btns">${[['feed', 'Feed'], ['play', 'Play'], ['wash', 'Wash'], ['sleep', st.asleep ? 'Wake' : 'Sleep']].map(([a, l]) => `<button data-a="${a}"${Pet.why(st, a) || st.asleep && a !== 'sleep' ? ' class="off"' : ''}>${ic(a)}<span>${l}</span></button>`).join('')}</div>
   ${questBar()}<div class="bars">${bars(st)}</div>${advBox()}${storyBox()}${trickBox()}
   ${dailyBox()}${qaBox()}${bdayBox()}${letterBox()}${eventBox()}${cardBox()}${a2hsBox()}
   <button class="link" data-snap="1">Save a photo of the room</button>

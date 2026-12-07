@@ -5,7 +5,7 @@ let d = P.decay(s, t0 + 5 * H);
 assert.strictEqual(d.hunger, 74); assert.strictEqual(d.energy, 86);
 assert.strictEqual(P.decay(s, t0 + 1000 * H).hunger, 10, 'never below the floor');
 assert.strictEqual(P.act(s, 'feed', t0).msg, 'Yum!');
-assert.strictEqual(P.act(Object.assign({}, s, { hunger: 100 }), 'feed', t0).msg, 'Not hungry');
+assert.strictEqual(P.act(Object.assign({}, s, { hunger: 100 }), 'feed', t0).msg, 'Not hungry yet');
 let r = P.act(Object.assign({}, s, { energy: 30 }), 'sleep', t0); assert.ok(r.s.asleep);
 assert.strictEqual(P.act(r.s, 'play', t0).msg, 'Shh, sleeping');
 assert.strictEqual(P.decay(r.s, t0 + 10 * H).asleep, false, 'wakes when rested');
@@ -106,7 +106,7 @@ console.log('wardrobe ok');
 }
 { // life.js: garden, cooking, tricks, fishing, stories, letters, birthday, question
   const L = require('./life.js'), A = require('./logic.js'), n = new Date(2026, 5, 10, 12).getTime(), H = 36e5;
-  let s = L.init(A.fresh('corgi', '#8a63e8', 'Pip', n)); s.hatchedAt = n - 40 * 864e5;
+  let s = L.init(A.fresh('corgi', '#8a63e8', 'Pip', n)); s.hatchedAt = n - 40 * 864e5; if (Object.keys(s.seeds).length) throw new Error('starts with no seeds'); s.seeds = { daisy: 2, carrot: 1 };
   let p = L.plant(s, 0, 'daisy', n, 1); if (!p.ok || p.s.seeds.daisy !== 1 || L.plant(p.s, 0, 'daisy', n, 1).ok || L.plant(p.s, 3, 'daisy', n, 1).ok || L.plant(p.s, 1, 'tulip', n, 1).ok) throw new Error('plant');
   if (L.harvest(p.s, 0, n + 5 * H, () => 0).ok) throw new Error('too early'); const h = L.harvest(p.s, 0, n + 7 * H, () => 0); if (!h.ok || h.s.pantry.daisy !== 3 || h.s.garden[0] !== null) throw new Error('harvest');
   const lt = L.loot(s, 'forest', () => 0); if (lt.s.seeds.daisy !== 4 || lt.s.pantry.mushroom !== 1) throw new Error('loot');
@@ -122,4 +122,12 @@ console.log('wardrobe ok');
   const hb = Object.assign({}, s, { hatchedAt: new Date(2026, 4, 10, 12).getTime() }); if (!L.bday(hb, n) || L.bday(hb, n + 864e5) || L.bday(Object.assign({}, hb, { hatchedAt: n - 864e5 * 3 }), n)) throw new Error('bday'); const cb = L.claimBday(hb, n); if (!cb.ok || cb.s.coins !== 30 || cb.s.tickets !== 1 || L.claimBday(cb.s, n).ok) throw new Error('claim bday');
   const qq = L.qToday(n); if (qq !== L.qToday(n + 1000) || qq[1].length !== 4) throw new Error('question'); const an = L.answer(s, 2, n); if (an.s.qa.a !== 2 || an.s.coins !== 3 || L.answer(an.s, 1, n).s.coins !== 3) throw new Error('answer');
   console.log('life ok');
+}
+{ // no mashing: every care button needs a reason
+  const P = require('./logic.js'), t = Date.now(), b = Object.assign(P.fresh('corgi', '#fff', 'Pip', t), { hatchedAt: t, hunger: 50, fun: 50, clean: 50, energy: 50 });
+  ['feed', 'play', 'wash'].forEach((a, i) => { const k = ['hunger', 'fun', 'clean'][i]; if (!P.act(b, a, t).ok || P.act(Object.assign({}, b, { [k]: 95 }), a, t).ok) throw new Error('limit ' + a); });
+  if (P.act(Object.assign({}, b, { energy: 85 }), 'sleep', t).ok) throw new Error('sleeps when not sleepy');
+  const z = P.act(b, 'sleep', t); if (!z.ok || P.act(z.s, 'sleep', t).s.asleep !== true) throw new Error('woke too early');
+  if (P.act(Object.assign({}, z.s, { energy: 92 }), 'sleep', t).s.asleep) throw new Error('cannot wake when rested');
+  console.log('limits ok');
 }

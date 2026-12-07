@@ -9,7 +9,7 @@
   const SEEDS = { daisy: 6, tulip: 8, herb: 8, berry: 10, carrot: 12, mushroom: 16 }; // hours to grow
   const LOOT = { garden: ['honey', 'herb', 'daisy'], beach: ['fish', 'seaweed', 'fish'], forest: ['mushroom', 'nut', 'honey'] };
   const plots = lv => 2 + (lv >= 5 ? 1 : 0) + (lv >= 10 ? 1 : 0);
-  const init = s => s.seeds ? s : cp(s, { seeds: { daisy: 2, carrot: 1 }, pantry: {}, garden: [] });
+  const init = s => s.seeds ? s : cp(s, { seeds: {}, pantry: {}, garden: [] });
   const add = (o, k, n) => cp(o, { [k]: Math.max(0, ((o || {})[k] || 0) + n) });
   function plant(s, i, seed, now, lv) {
     s = init(s); const g = (s.garden || []).slice(); while (g.length < plots(lv)) g.push(null);
@@ -59,7 +59,7 @@
   // ---- Fishing: five casts, tap when the bobber dips. Catches go on the museum shelf.
   const CATCH = { minnow: ['Minnow', 25], goldfish: ['Goldfish', 10], boot: ['Old boot', 20], shell: ['Shell', 15], starfish: ['Starfish', 8], crab: ['Crab', 8], coin: ['Lost coin', 6], bottle: ['Bottle', 4], anchor: ['Anchor', 2], fossil: ['Fossil', 1], gem: ['Blue gem', 1] };
   function reel(rnd) { const ids = Object.keys(CATCH), tot = ids.reduce((a, k) => a + CATCH[k][1], 0); let r = rnd() * tot; for (const k of ids) { r -= CATCH[k][1]; if (r < 0) return k; } return ids[0]; }
-  function shelve(s, id) { const first = !(s.museum || {})[id]; return { s: give(cp(s, { museum: add(s.museum, id, 1) }), first ? 5 : 1), first }; }
+  function shelve(s, id, paid) { const first = !(s.museum || {})[id]; return { s: give(cp(s, { museum: add(s.museum, id, 1) }), first ? 5 : paid === false ? 0 : 1), first }; }
 
   // ---- Stories: three steps, one every 8 hours, a choice at each. Mostly-A and mostly-B end differently.
   const GAP = 8 * H;

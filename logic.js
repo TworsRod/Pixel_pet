@@ -15,16 +15,20 @@
     return n;
   }
 
+  // Why a care action is refused right now ('' = fine). Each button only works when it actually helps, so it can't be mashed for coins:
+  // feed/play/wash need the stat below 90, sleep needs energy below 80 and lasts until energy is back to 90 (it auto-wakes at 100).
+  const why = (s, a) => a === 'feed' ? (s.hunger >= 90 ? 'Not hungry yet' : '') : a === 'play' ? (s.energy < 20 ? 'Too tired to play' : s.fun >= 90 ? 'Already had loads of fun, try later' : '')
+    : a === 'wash' ? (s.clean >= 90 ? 'Already squeaky clean' : '') : a === 'sleep' ? (s.asleep ? (s.energy < 90 ? 'Still sleepy, let them rest a bit more' : '') : s.energy >= 80 ? 'Not sleepy yet' : '') : '';
   function act1(s0, a, now) {
     const s = decay(s0, now), clamp = v => lim(v, s.hardcore);
     if (s.asleep && a !== 'sleep') return { s, msg: 'Shh, sleeping' };
+    const w = why(s, a); if (w) return { s, msg: w };
     switch (a) {
-      case 'feed': if (s.hunger >= 95) return { s, msg: 'Not hungry' }; s.hunger = clamp(s.hunger + 30); s.clean = clamp(s.clean - 3); return { s, ok: true, msg: 'Yum!' };
-      case 'play': if (s.energy < 20) return { s, msg: 'Too tired to play' }; s.fun = clamp(s.fun + 25); s.energy = clamp(s.energy - 8); s.hunger = clamp(s.hunger - 5); return { s, ok: true, msg: 'Wheee!' };
+      case 'feed': s.hunger = clamp(s.hunger + 30); s.clean = clamp(s.clean - 3); return { s, ok: true, msg: 'Yum!' };
+      case 'play': s.fun = clamp(s.fun + 25); s.energy = clamp(s.energy - 8); s.hunger = clamp(s.hunger - 5); return { s, ok: true, msg: 'Wheee!' };
       case 'wash': s.clean = clamp(s.clean + 40); return { s, ok: true, msg: 'Squeaky clean' };
       case 'sleep':
         if (s.asleep) { s.asleep = false; return { s, msg: 'Good morning' }; }
-        if (s.energy >= 95) return { s, msg: 'Not sleepy' };
         s.asleep = true; return { s, ok: true, msg: 'Lights off. Zzz' };
     }
     return { s, msg: '' };
@@ -182,6 +186,6 @@
   const NEED = { hunger: 'is hungry', fun: 'is bored', energy: 'is sleepy', clean: 'is a bit grubby' };
   const status = s => { if (s.asleep) return s.name + ' is asleep'; const k = Object.keys(NEED).reduce((a, b) => s[a] <= s[b] ? a : b); return s[k] < 40 ? s.name + ' ' + NEED[k] : s.name + ' ' + { greedy: 'is dreaming about snacks', sleepy: 'is yawning happily', playful: 'wants to play', shy: 'is peeking out from behind the plant' }[quirkOf(s)]; };
 
-  const api = { PER, title, LVL, TIER, TIERLV, ROLL, roll, MOODS, openBox, checkin, visitor, note, FOCUS, focusStart, focusDone, gameDone, grantCoins, monthly, monthKey, askHug, QUIRKS, quirkOf, FORMS, form, EVGOAL, EVENTS, eventNow, claimEvent, wild, CARDS, ADV, go, collect, earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
+  const api = { why, PER, title, LVL, TIER, TIERLV, ROLL, roll, MOODS, openBox, checkin, visitor, note, FOCUS, focusStart, focusDone, gameDone, grantCoins, monthly, monthKey, askHug, QUIRKS, quirkOf, FORMS, form, EVGOAL, EVENTS, eventNow, claimEvent, wild, CARDS, ADV, go, collect, earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
   if (typeof module !== 'undefined') module.exports = api; else root.Pet = api;
 })(this);

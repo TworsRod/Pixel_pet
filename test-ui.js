@@ -4,7 +4,7 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   const srv = spawn('python3', ['-m', 'http.server', '8131'], { cwd: __dirname, stdio: 'ignore' }); await new Promise(r => setTimeout(r, 700));
   const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 400, height: 860 } })).newPage(), errs = [];
   p.on('pageerror', e => errs.push(e.message));
-  const now = Date.now(), pet = { species: 'corgi', name: 'Pip', hatchedAt: now - 20 * 864e5, createdAt: now - 20 * 864e5, t: now, hunger: 80, fun: 80, energy: 90, clean: 90, coins: 300, xp: 3000, tickets: 1, micro: ['bee'], care: { play: 9 } };
+  const now = Date.now(), pet = { species: 'corgi', name: 'Pip', hatchedAt: now - 20 * 864e5, createdAt: now - 20 * 864e5, t: now, hunger: 80, fun: 80, energy: 90, clean: 90, coins: 300, xp: 3000, tickets: 1, micro: ['bee'], seeds: { daisy: 2 }, care: { play: 9 } };
   await p.route(/script\.google\.com/, r => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ friends: [{ id: 'f1', nick: 'Bo', pet: Object.assign({}, pet, { name: 'Mochi', species: 'tabby', hugAsk: Date.now() }) }], gifts: [] }) }));
   await p.goto('http://localhost:8131/'); await p.evaluate(v => { localStorage.setItem('pixelpet.v1', v); localStorage.setItem('pixelpet.net', '{"id":"me","key":"k"}'); }, JSON.stringify(pet)); await p.reload(); await p.waitForTimeout(1200);
   assert.ok(await p.$('.tour'), 'tour shows first time'); await p.click('[data-tour="next"]'); await p.click('[data-tour="back"]'); await p.click('[data-tour="skip"]'); await p.waitForTimeout(150); assert.ok(!(await p.$('.tour')), 'tour closes');

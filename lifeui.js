@@ -83,7 +83,7 @@ function lifeClick(d) {
   if (d.a === 'bday') { const r = Life.claimBday(st, Date.now()); if (r.ok) { st = r.s; msg = 'Happy birthday, ' + st.name + '! +30 coins and a free lucky roll'; jot('Had a ' + r.b.label + ' birthday party'); Sfx.play('fanfare'); save(); } draw(); return true; }
   if (d.qa !== undefined) { const r = Life.answer(st, +d.qa, Date.now()); if (r.ok) { st = r.s; if (r.first) msg = '+3 coins'; save(); queueSync(); } draw(); return true; }
   if (d.fish) { if (!game || game.kind !== 'fish') return true; clearTimeout(ftimer);
-    if (game.phase === 'bite') { const id = Life.reel(Math.random), r = Life.shelve(st, id); st = r.s; game.score++; game.phase = 'idle'; game.last = 'You caught a ' + Life.CATCH[id][0].toLowerCase() + '!' + (r.first ? ' New for the museum, +5 coins' : ' +1 coin'); Sfx.play('fanfare'); save(); draw(); ftimer = setTimeout(fishNext, 1200); }
+    if (game.phase === 'bite') { const id = Life.reel(Math.random), r = Life.shelve(st, id, gameLeft('fish') > 0); st = r.s; game.score++; game.phase = 'idle'; game.last = 'You caught a ' + Life.CATCH[id][0].toLowerCase() + '!' + (r.first ? ' New for the museum, +5 coins' : gameLeft('fish') > 0 ? ' +1 coin' : ''); Sfx.play('fanfare'); save(); draw(); ftimer = setTimeout(fishNext, 1200); }
     else if (game.phase === 'wait') { game.phase = 'idle'; game.last = 'Too early, the fish got scared.'; Sfx.play('err'); draw(); ftimer = setTimeout(fishNext, 1000); }
     return true; }
   return false;

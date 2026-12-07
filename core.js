@@ -62,7 +62,7 @@ const isOwned = (g, k, id) => priceOf(g, k, id) === 0 || (st.owned || []).indexO
 // Old saves: everything already worn counts as owned, and a one-time starter purse lets you try the shop.
 function migrate() {
   if (!st || st.coins !== undefined) return;
-  st.coins = 30; st.owned = [];
+  st.coins = 0; st.owned = [];
   ['wear', 'room'].forEach(g => Object.keys(st[g] || {}).forEach(k => { if (!isOwned(g, k, st[g][k])) st.owned.push(keyOf(g, k, st[g][k])); }));
   save();
 }
