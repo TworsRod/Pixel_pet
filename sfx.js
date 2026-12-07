@@ -9,5 +9,20 @@
       T[k].forEach(([f, d]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + d); t += d; });
     } catch (e) {}
   }
-  root.Sfx = { play, set: v => { on = !!v; }, on: () => on };
+  // Ambience: rain, fireside crackle or night crickets, all synthesised from noise. Starts only after a tap (browsers insist) and follows the sound switch.
+  let amb = null;
+  const noise = c => { const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const n = c.createBufferSource(); n.buffer = b; n.loop = true; return n; };
+  function ambStop() { if (!amb) return; try { amb.stop.forEach(f => f()); amb.master.disconnect(); } catch (e) {} clearInterval(amb.iv); amb = null; }
+  function ambient(kind) {
+    ambStop(); if (!on || !kind) return;
+    try {
+      ctx = ctx || new (root.AudioContext || root.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume();
+      const m = ctx.createGain(); m.gain.value = .5; m.connect(ctx.destination); amb = { master: m, stop: [], iv: 0 };
+      const src = (type, f, q, g) => { const n = noise(ctx), fl = ctx.createBiquadFilter(), v = ctx.createGain(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; v.gain.value = g; n.connect(fl); fl.connect(v); v.connect(m); n.start(); amb.stop.push(() => n.stop()); return v; };
+      if (kind === 'rain') { src('bandpass', 3000, .4, .09); src('lowpass', 500, .7, .05); }
+      else if (kind === 'fire') { src('lowpass', 260, .7, .12); const cr = src('highpass', 2500, .7, 0); amb.iv = setInterval(() => { const t = ctx.currentTime; cr.gain.cancelScheduledValues(t); cr.gain.setValueAtTime(.1 + Math.random() * .12, t); cr.gain.exponentialRampToValueAtTime(.0005, t + .05 + Math.random() * .08); }, 160 + Math.random() * 300);
+      } else { const o = ctx.createOscillator(), v = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain(); o.frequency.value = 4300; l.type = 'square'; l.frequency.value = 5.5; lg.gain.value = .02; v.gain.value = .02; l.connect(lg); lg.connect(v.gain); o.connect(v); v.connect(m); o.start(); l.start(); amb.stop.push(() => o.stop(), () => l.stop()); src('lowpass', 700, .5, .012); }
+    } catch (e) { amb = null; }
+  }
+  root.Sfx = { play, set: v => { on = !!v; if (!on) ambStop(); }, on: () => on, amb: ambient, ambOn: () => !!amb };
 })(this);

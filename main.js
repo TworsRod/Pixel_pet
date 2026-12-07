@@ -1,0 +1,87 @@
+function bars(s) {
+  return [['Hunger', 'hunger'], ['Fun', 'fun'], ['Energy', 'energy'], ['Clean', 'clean']].map(([l, k]) =>
+    `<div class="row"><span>${l}</span><div class="trk ${k}" role="img" aria-label="${l} ${Math.round(s[k])} out of 100"><i style="width:${Math.round(s[k])}%"></i></div></div>`).join('');
+}
+function view() { const v = view0(); return st && st.hatchedAt ? v + tabs() : v; }
+function view0() {
+  if (!st) return `<h1>Pick your pet</h1>${Object.entries(Sprites.groups()).map(([g, ids]) => `<h2 class="grp">${g}</h2><div class="pick">${ids.map(k => `<button class="sp${draft.species === k ? ' sel' : ''}" data-sp="${k}" aria-label="${Sprites.name(k)}"><div class="mini">${sprite(k, '', 'happy')}</div>${Sprites.name(k)}</button>`).join('')}</div>`).join('')}
+  <label class="nm">Name <input id="nm" maxlength="12" value="${esc(draft.name || '')}" placeholder="Mochi" autocomplete="off"></label>
+  <button class="big" data-a="start">Get my egg</button>${Net.enabled() ? `<h2 class="grp">Restore</h2><p class="say">Already have a pet? Paste your recovery code (Friends tab, Backup).</p><label class="nm">Recovery code<input id="rc" autocomplete="off" autocapitalize="off"></label><button class="link" data-a="recover">Restore my pet</button><p class="say">${esc(net)}</p>` : ''}`;
+  const now = Date.now();
+  if (!st.hatchedAt) return `<h1>${esc(st.name)}'s egg</h1><div class="lcd"><div class="egg ${taps ? 'wob' : ''}" data-a="tap" role="button" tabindex="0" aria-label="Tap the egg">${egg(Sprites.main(LEGACY[st.species] || st.species))}</div></div><p class="say">${taps ? 'Something is moving... ' + taps + '/5' : 'Tap the egg to help it hatch'}</p>`;
+  st = Pet.decay(st, now); if (st.hatchedAt) rollWild();
+  if (st.levelUp) { msg = 'Level ' + st.levelUp + ', ' + Pet.title(st.levelUp) + '! New colours unlocked and a free lucky roll (Wardrobe tab)'; jot('Reached level ' + st.levelUp); delete st.levelUp; Sfx.play('fanfare'); save(); }
+  if (friends.length && st.visitDay !== Pet.dayKey(now)) { const v = friends.find(x => x.id === Pet.visitor(friends.map(y => y.id), now)); if (v) { st.visitDay = Pet.dayKey(now); st.coins = (st.coins || 0) + 3; jot(v.nick + '\'s pet dropped by and left 3 coins'); msg = esc(v.nick) + '\'s pet dropped by! +3 coins'; save(); } }
+  { const f = Pet.focusDone(st, now); if (f.ok) { st = f.s; msg = 'Focus done! +' + f.gain + ' coins'; jot('Finished ' + f.gain + ' minutes of focus time'); Sfx.play('fanfare'); save(); queueSync(); } }
+  { const r = Pet.collect(st, now, Micro.ids, Math.random); if (r.ok) { st = r.s; Sfx.play('fanfare'); msg = r.msg + (r.found ? ' and found a ' + Micro.name(r.found) + '!' : ''); if (r.found && !st.buddy) st.buddy = r.found; jot('Back from an adventure' + (r.found ? ' with a ' + Micro.name(r.found).toLowerCase() : '')); save(); queueSync(); } }
+  if (tab === 'friends') return friendsView();
+  if (tab === 'play') return playView();
+  if (tab === 'wardrobe') return wardrobeView();
+  const m = Pet.mood(st), sg = Pet.stage(st, now);
+  return `<div class="top"><h1>${esc(st.name)}</h1><span>${nm(st.species)} · ${sg}${look(st, sg).fm ? ' · ' + Pet.FORMS[look(st, sg).fm].toLowerCase() : ''} · ${Pet.quirkOf(st)}</span></div>
+  <div class="lcd room"><div class="pet ${m}">${roomView(st, m, sg, true)}${m === 'sleep' ? '<b class="z">z z</b>' : ''}</div></div>
+  <p class="say" aria-live="polite">${msg || esc(Pet.status(st))}</p>
+  <div class="btns">${[['feed', 'Feed'], ['play', 'Play'], ['wash', 'Wash'], ['sleep', st.asleep ? 'Wake' : 'Sleep']].map(([a, l]) => `<button data-a="${a}">${ic(a)}<span>${l}</span></button>`).join('')}</div>
+  ${questBar()}<div class="bars">${bars(st)}</div>${advBox()}
+  ${dailyBox()}${eventBox()}${cardBox()}${a2hsBox()}
+  <button class="link" data-snap="1">Save a photo of the room</button>
+  <button class="link" data-a="reset">${confirmReset ? 'Tap again to start over' : 'Start over'}</button>`;
+}
+function draw() { $.innerHTML = view(); }
+$.addEventListener('change', e => { const g = e.target.dataset && e.target.dataset.gen; if (!g) return; const v = e.target.value;
+  if (g === 'dye') st.dye = v === 'd0' ? '' : v; else if (g === 'fin') st.finish = v === 'f0' ? '' : cleanFin(v); else { st.room = Object.assign({}, st.room); const k = g; if (/0$/.test(v)) delete st.room[k]; else st.room[k] = v; }
+  save(); queueSync(); draw(); });
+$.addEventListener('input', e => { if (e.target.id === 'nm') draft.name = e.target.value; });
+$.addEventListener('click', e => {
+  const b = e.target.closest('[data-a],[data-sp],[data-col],[data-tab],[data-visit],[data-set],[data-keep],[data-adv],[data-buddy],[data-focus],[data-hit],[data-hc],[data-pref],[data-note],[data-amb],[data-g],[data-ct],[data-mc],[data-deal],[data-box],[data-mood],[data-snap],[data-roll],[data-giftitem]'); if (!b) return;
+  const d = b.dataset; msg = ''; if (prefs.amb && !Sfx.ambOn()) Sfx.amb(prefs.amb);
+  if (d.tab) { tab = d.tab; visit = null; draw(); if (tab === 'friends') sync(); return; }
+  if (d.roll) { const r = Pet.roll(st, Math.random, rollPool()); st = r.s; if (!r.ok) { msg = r.msg; Sfx.play('err'); } else if (r.dust) { msg = 'You own everything! +15 coins instead'; Sfx.play('ok'); } else { const n = itemName(r.key); msg = (r.tier === 'epic' ? 'Epic! ' : r.tier === 'rare' ? 'Rare! ' : '') + 'You got a ' + n.toLowerCase(); jot('Lucky roll gave me a ' + n.toLowerCase() + ' (' + r.tier + ')'); Sfx.play(r.tier === 'common' ? 'buy' : 'fanfare'); } save(); draw(); return; }
+  if (d.giftitem) { const key = (document.getElementById('gi') || {}).value, [g, k, id] = (key || '').split('.'), p = key ? priceOf(g, k, id) : 0; if (!key) return; if ((st.coins || 0) < p) { msg = 'Need ' + (p - (st.coins || 0)) + ' more coins'; draw(); return; } Net.gift(visit, 'item:' + key).then(() => { st.coins -= p; jot('Gave a ' + itemName(key).toLowerCase() + ' to a friend'); save(); msg = 'Sent a ' + esc(itemName(key).toLowerCase()) + '!'; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
+  if (d.snap) { snapshot(); return; }
+  if (d.box) { const r = Pet.openBox(st, Date.now(), Math.random, shopPool()); if (r.ok) { st = r.s; Sfx.play('fanfare'); msg = 'Gift box: +' + r.gain + ' coins' + (r.item ? ' and a new ' + optName(...r.item.split('.')).toLowerCase() + '!' : ''); jot('Opened the gift box' + (r.item ? ' and found a ' + optName(...r.item.split('.')).toLowerCase() : '')); save(); } draw(); return; }
+  if (d.mood) { const r = Pet.checkin(st, d.mood, Date.now()); if (r.ok) { st = r.s; moodMsg = MOODMSG[d.mood]; Sfx.play('ok'); if (r.first) msg = '+3 coins'; save(); } draw(); return; }
+  if (d.note !== undefined) { const i = +d.note; Net.gift(visit, 'note:' + i).then(() => { msg = 'Postcard sent: ' + NOTES[i]; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
+  if (d.a === 'playdate') { const f = friends.find(x => x.id === visit), day = Pet.dayKey(Date.now()); if (!f) return; const ids = st.play && st.play.day === day ? st.play.ids : []; if (ids.indexOf(f.id) >= 0) return; Net.gift(visit, 'play').then(() => { st.play = { day, ids: ids.concat(f.id) }; st = Object.assign({}, st, Pet.grantCoins(st, 5)); jot('Played with ' + f.nick + '\'s pet'); msg = 'You had a lovely playdate! +5 coins'; Sfx.play('fanfare'); save(); draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
+  if (d.a === 'evclaim') { const r = Pet.claimEvent(st, Date.now()); if (r.ok) { st = r.s; const [g, k, id] = r.key.split('.'); msg = r.had ? 'You already had it, +20 coins instead' : 'Event prize: ' + optName(g, k, id) + '!'; jot('Finished the ' + Pet.eventNow(Date.now())[0] + ' event'); Sfx.play('fanfare'); save(); } draw(); return; }
+  if (d.a === 'recap') { recap(); return; }
+  if (d.amb !== undefined) { prefs.amb = d.amb; applyPrefs(); Sfx.amb(prefs.amb); draw(); return; }
+  if (d.pref) { prefs[d.pref] = !prefs[d.pref]; applyPrefs(); Sfx.play('ok'); draw(); return; }
+  if (d.focus) { const r = Pet.focusStart(st, +d.focus, Date.now()); if (r.ok) st = r.s; save(); draw(); return; }
+  if (d.hc !== undefined) { st.hardcore = d.hc === '1'; st = Pet.decay(st, Date.now()); save(); queueSync(); draw(); return; }
+  if (d.hit !== undefined) { if (game && +d.hit === game.cell) { game.score++; Sfx.play('pop'); game.cell = Math.floor(Math.random() * 9); draw(); } return; }
+  if (d.a === 'fstop') { delete st.focus; save(); draw(); return; }
+  if (d.g) { startGame(d.g); return; }
+  if (d.ct !== undefined) { if (game && game.f && game.f[+d.ct]) { game.f[+d.ct] = 0; game.score++; Sfx.play('pop'); draw(); } return; }
+  if (d.mc !== undefined) { const i = +d.mc; if (!game || !game.cards || game.lock || game.open.indexOf(i) >= 0 || game.done.indexOf(i) >= 0) return; game.open.push(i); Sfx.play('pop');
+    if (game.open.length === 2) { game.score++; const [x, y] = game.open; if (game.cards[x] === game.cards[y]) { game.done.push(x, y); game.open = []; if (game.done.length === 12) { endGame(); return; } } else { game.lock = 1; setTimeout(() => { if (game) { game.open = []; game.lock = 0; draw(); } }, 700); } }
+    draw(); return; }
+  if (d.adv) { const r = Pet.go(Pet.decay(st, Date.now()), d.adv, Date.now()); st = r.s; msg = r.msg; save(); queueSync(); draw(); return; }
+  if (d.buddy !== undefined) { st.buddy = d.buddy; save(); queueSync(); draw(); return; }
+  if (d.keep !== undefined) { st.keepBaby = d.keep === '1'; save(); queueSync(); draw(); return; }
+  if (d.set) { const [g, k, id] = d.set.split('.'); if (!lvOk(g, k, id)) { msg = 'Reach level ' + Pet.TIERLV[tierOf(g, k, id)] + ' to buy this, or try a lucky roll'; Sfx.play('err'); draw(); return; } if (!isOwned(g, k, id)) { const r = Pet.buy(st, keyOf(g, k, id), priceOf(g, k, id)); st = r.s; msg = r.msg; Sfx.play(r.ok ? 'buy' : 'err'); if (!r.ok) { draw(); return; } jot('Got new ' + optName(g, k, id).toLowerCase()); } st[g] = Object.assign({}, st[g]); if (id) st[g][k] = id; else delete st[g][k]; st[g] = g === 'wear' ? Sprites.cleanWear(st[g]) : Sprites.cleanRoom(st[g]); save(); queueSync(); draw(); return; }
+  if (d.visit) { visit = d.visit; draw(); return; }
+  if (d.a === 'push') { Push.enable(Net.id()).then(draw, draw); return; }
+  if (d.a === 'back') { visit = null; draw(); return; }
+  if (d.a === 'join') { const code = document.getElementById('gc').value; net = 'Joining...'; draw(); Net.join(code, st.name).then(sync).catch(x => { net = x.message; draw(); document.getElementById('gc').value = code; }); return; }
+  if (['wave', 'snack', 'cheer', 'coins', 'hug'].indexOf(d.a) >= 0) { if (d.a === 'coins' && (st.coins || 0) < 10) { msg = 'Need 10 coins to send'; draw(); return; } Net.gift(visit, d.a).then(() => { if (d.a === 'coins') { st.coins -= 10; save(); } msg = { wave: 'Waved!', snack: 'Snack sent!', cheer: 'Cheered!', coins: 'Sent 10 coins!', hug: 'Hug sent!' }[d.a]; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
+  if (d.a === 'hugask') { const r = Pet.askHug(st, Date.now()); if (r.ok) { st = r.s; save(); queueSync(); msg = 'Asked. Friends can see it and send a hug.'; } else msg = 'Already asked a little while ago'; draw(); return; }
+  if (d.a === 'monthly') { const r = Pet.monthly(st, Date.now(), Micro.monthly); if (r.ok) { st = r.s; if (!st.buddy) st.buddy = r.id; msg = r.had ? 'You already had the ' + Micro.name(r.id) + ' this month. See you next month!' : 'New micropet: ' + Micro.name(r.id) + '!'; if (!r.had) jot('Got this month\'s micropet, the ' + Micro.name(r.id).toLowerCase()); Sfx.play('fanfare'); save(); queueSync(); } draw(); return; }
+  if (d.a === 'a2hs') { prefs.a2hs = true; applyPrefs(); draw(); return; }
+  if (d.a === 'showcode') { showCode = !showCode; draw(); return; }
+  if (d.a === 'recover') { const code = (document.getElementById('rc') || {}).value; net = 'Looking for your pet...'; draw(); Net.recover(code).then(j => { if (!j.pet) throw new Error('No pet saved under that code'); st = Object.assign({}, j.pet, j.prog ? JSON.parse(j.prog) : {}); net = ''; migrate(); save(); tab = 'pet'; msg = j.prog ? 'Welcome back! Your coins, items and journal are restored.' : 'Welcome back! (No progress backup found, only the pet.)'; draw(); sync(); }).catch(x => { net = esc(x.message); draw(); }); return; }
+  if (d.deal) { const [g, k, id] = d.deal.split('.'); if (deals().indexOf(d.deal) < 0 || isOwned(g, k, id)) { draw(); return; } const r = Pet.buy(st, d.deal, dealPrice(d.deal)); st = r.s; msg = r.ok ? 'Bought the ' + optName(g, k, id).toLowerCase() + ' at 30% off. Wear it from the lists below.' : r.msg; Sfx.play(r.ok ? 'buy' : 'err'); if (r.ok) { jot('Got a ' + optName(g, k, id).toLowerCase() + ' from the daily deals'); save(); } draw(); return; }
+  if (d.sp) { draft.species = d.sp; draft.name = (document.getElementById('nm') || {}).value; draw(); return; }
+  if (d.col) { draft.color = d.col; draft.name = (document.getElementById('nm') || {}).value; draw(); return; }
+  if (d.a === 'start') { st = Pet.fresh(draft.species, draft.color, (document.getElementById('nm').value.trim() || 'Mochi').slice(0, 12), Date.now()); migrate(); }
+  else if (d.a === 'tap') { if (++taps >= 5) { st.hatchedAt = Date.now(); st.t = Date.now(); taps = 0; msg = 'It hatched!'; jot('Hatched today. Hello, ' + st.name + '!'); } }
+  else if (d.a === 'reset') { if (!confirmReset) { confirmReset = true; draw(); return; } st = null; draft = { species: 'corgi', color: COLORS[0] }; try { localStorage.removeItem(KEY); } catch (e) {} confirmReset = false; draw(); return; }
+  else { const r = Pet.act(st, d.a, Date.now()); st = r.s; msg = r.msg; Sfx.play(r.ok ? 'ok' : 'err'); if (r.ok) { const e = Pet.earn(st, d.a, Date.now()); st = e.s; msg += ' +' + e.gain + ' coins'; } }
+  confirmReset = false; if (st) { save(); queueSync(); } draw();
+});
+setInterval(() => { if (st && st.hatchedAt && !document.hidden) { msg = ''; if (!typing()) { draw(); save(); } } }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { msg = ''; draw(); sync(); } });
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+draw(); sync();
+{ const a = new URLSearchParams(location.search).get('a'); if (a && st && st.hatchedAt) { setTimeout(() => { const el = a === 'box' ? $.querySelector('[data-box]') : $.querySelector('[data-a="' + a + '"]'); if (el) el.click(); }, 300); history.replaceState(null, '', location.pathname); } }
+setInterval(() => { if (!document.hidden) sync(); }, 60000);

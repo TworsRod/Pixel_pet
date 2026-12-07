@@ -1,13 +1,13 @@
 // Run: node apps-script/test.js  (checks the backend rules against an in-memory fake of Google Sheets)
 const fs=require('fs'),crypto=require('crypto'),assert=require('assert');
 const mk=(h)=>{const d=[h.slice()];return{d,getDataRange:()=>({getValues:()=>d.map(r=>r.slice())}),appendRow:r=>d.push(r),getRange:(a,b,c,e)=>typeof a==='string'?{getValue:()=>(d[+a.slice(1)-1]||[])[a[0]==='A'?0:1],setValues:v=>{const [A,B]=a.split(':');d[+A.slice(1)-1]=v[0]}}:({setValues:v=>{v[0].forEach((x,k)=>d[a-1][b-1+k]=x)},setValue:v=>{d[a-1][b-1]=v}})}};
-const sheets={Players:mk(['id','nick','key_hash','joined_at','pet_json','updated_at','last_push','tz']),Progress:mk(['id','updated_at','data_json']),Gifts:mk(['time','from_id','to_id','kind','seen']),Config:mk(['key','value'])};sheets.Config.d[1]=['group_code','ABC234'];sheets.Config.d[2]=['quiet_start',22];sheets.Config.d[3]=['quiet_end',8];
+const sheets={Players:mk(['id','nick','key_hash','joined_at','pet_json','updated_at','last_push','tz','trip_pushed']),Progress:mk(['id','updated_at','data_json']),Gifts:mk(['time','from_id','to_id','kind','seen']),Config:mk(['key','value'])};sheets.Config.d[1]=['group_code','ABC234'];sheets.Config.d[2]=['quiet_start',22];sheets.Config.d[3]=['quiet_end',8];
 global.SpreadsheetApp={getActive:()=>({getSheetByName:n=>sheets[n]})};
 global.Utilities={DigestAlgorithm:{SHA_256:1},computeDigest:(a,s)=>[...crypto.createHash('sha256').update(s).digest()].map(b=>b>127?b-256:b)};
 const sent=[];global.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='ONESIGNAL_APP_ID'?'app':'key'})};global.UrlFetchApp={fetch:(u,o)=>sent.push(JSON.parse(o.payload))};global.Session={getScriptTimeZone:()=>'UTC'};let HOUR=12;global.Utilities.formatDate=()=>String(HOUR);global.Utilities.getUuid=()=>'u';
 global.LockService={getScriptLock:()=>({waitLock(){},releaseLock(){}})};
 global.ContentService={createTextOutput:t=>({t,setMimeType(){return this}}),MimeType:{JSON:1}};
-eval(fs.readFileSync(__dirname+'/Code.gs','utf8')+';global.doPost=doPost;global.checkPets=checkPets');
+eval(fs.readFileSync(__dirname+'/Code.gs','utf8')+';global.doPost=doPost;global.checkPets=checkPets;global.tripCheck=tripCheck');
 const call=b=>JSON.parse(doPost({postData:{contents:JSON.stringify(b)}}).t);
 assert.ok(call({action:'join',code:'zzz',nick:'A'}).error);
 const a=call({action:'join',code:'abc234',nick:'Ann'}), b=call({action:'join',code:'ABC234',nick:'Bo'});
@@ -48,4 +48,16 @@ console.log('gift kinds ok');
   for (let i = 0; i < 6; i++) { const g = sheets.Gifts.d; g.push([new Date(), c.id, a.id, 'coins', true]); }
   assert.ok(call({ action: 'gift', id: c.id, key: c.key, to: a.id, kind: 'coins' }).error, 'coin gift cap');
   console.log('backup and hugs ok');
+}
+
+{ // postcards, playdates, adventure-end push
+  const d = call({ action: 'join', code: 'ABC234', nick: 'Dee' }), e = call({ action: 'join', code: 'ABC234', nick: 'Eli' }); HOUR = 12;
+  assert.ok(call({ action: 'gift', id: d.id, key: d.key, to: e.id, kind: 'note:3' }).ok, 'note gift');
+  assert.ok(sent[sent.length - 1].contents.en.startsWith('Dee sent you a postcard'), 'note text');
+  assert.ok(call({ action: 'gift', id: d.id, key: d.key, to: e.id, kind: 'note:9' }).error, 'bad note');
+  assert.ok(call({ action: 'gift', id: d.id, key: d.key, to: e.id, kind: 'play' }).ok); assert.ok(sent[sent.length - 1].contents.en === 'Dee came over to play');
+  assert.ok(sent[sent.length - 1].contents.en.indexOf('undefined') < 0);
+  call({ action: 'sync', id: e.id, key: e.key, pet: { name: 'Eli', hatchedAt: 1, trip: { id: 'beach', end: Date.now() - 6e4 } } });
+  const n = sent.length; tripCheck(); assert.strictEqual(sent.length, n + 1, 'trip push'); assert.strictEqual(sent[n].contents.en, 'Eli is back from the beach'); tripCheck(); assert.strictEqual(sent.length, n + 1, 'once per trip');
+  console.log('round 2 script ok');
 }

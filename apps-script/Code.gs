@@ -1,8 +1,10 @@
 // Pixel Pet backend. Lives inside the "Pixel Pet data" Google Sheet (Extensions > Apps Script).
 // Run setup() once, then Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
 const ITEM_RE = /^item:(wear|room)\.[a-z]+\.[a-z0-9]+$/; // a bought cosmetic, e.g. item:wear.hat.crown
-const GIFT_TEXT = { hug: ' sent you a hug', wave: ' waved at you', snack: ' left you a snack', coins: ' sent you 10 coins', cheer: ' cheered your pet on' };
-const TABS = { Players: ['id', 'nick', 'key_hash', 'joined_at', 'pet_json', 'updated_at', 'last_push', 'tz'], Progress: ['id', 'updated_at', 'data_json'], Gifts: ['time', 'from_id', 'to_id', 'kind', 'seen'], Config: ['key', 'value'] };
+const NOTE_RE = /^note:[0-5]$/; // a preset friendly note, text lives in the app
+const PLACES = { garden: 'garden', beach: 'beach', forest: 'forest' };
+const GIFT_TEXT = { play: ' came over to play', hug: ' sent you a hug', wave: ' waved at you', snack: ' left you a snack', coins: ' sent you 10 coins', cheer: ' cheered your pet on' };
+const TABS = { Players: ['id', 'nick', 'key_hash', 'joined_at', 'pet_json', 'updated_at', 'last_push', 'tz', 'trip_pushed'], Progress: ['id', 'updated_at', 'data_json'], Gifts: ['time', 'from_id', 'to_id', 'kind', 'seen'], Config: ['key', 'value'] };
 const ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
 const rand = n => Array.from({ length: n }, () => ABC[Math.floor(Math.random() * ABC.length)]).join('');
 const hash = k => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(k)).map(b => (b & 255).toString(16).padStart(2, '0')).join('');
@@ -26,6 +28,7 @@ function setup() {
   if (!cfg.getRange('B2').getValue()) cfg.getRange('A2:B2').setValues([['group_code', rand(6).toUpperCase()]]);
   [['quiet_start', 22], ['quiet_end', 8]].forEach(([k, v], n) => { if (!cfg.getRange('A' + (n + 3)).getValue()) cfg.getRange('A' + (n + 3) + ':B' + (n + 3)).setValues([[k, v]]); });
   if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'checkPets')) ScriptApp.newTrigger('checkPets').timeBased().everyHours(1).create();
+  if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'tripCheck')) ScriptApp.newTrigger('tripCheck').timeBased().everyMinutes(10).create();
   if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'backup')) ScriptApp.newTrigger('backup').timeBased().atHour(3).everyDays(1).create();
   const d = ss.getSheetByName('Sheet1'); if (d && ss.getSheets().length > 1) ss.deleteSheet(d);
   Logger.log('Group code: ' + cfg.getRange('B2').getValue());
@@ -61,6 +64,17 @@ function checkPets() {
   });
 }
 
+// Every 10 minutes: tell players when their pet is back from an adventure (once per trip, never in quiet hours).
+function tripCheck() {
+  const ss = SpreadsheetApp.getActive(), P = ss.getSheetByName('Players'), cfg = ss.getSheetByName('Config'), now = Date.now();
+  P.getDataRange().getValues().forEach((x, n) => {
+    if (n < 1 || !x[4]) return;
+    let p; try { p = JSON.parse(x[4]); } catch (e) { return; }
+    const end = p.trip && +p.trip.end; if (!end || end > now || end < now - 24 * 36e5 || String(x[8]) === String(end) || quiet(cfg, x[7] === '' ? undefined : +x[7])) return;
+    if (push([x[0]], String(p.name || 'Your pet').slice(0, 12) + ' is back from the ' + (PLACES[p.trip.id] || 'trip'))) P.getRange(n + 1, 9).setValue(end);
+  });
+}
+
 function doGet() { return ContentService.createTextOutput('Pixel Pet API is running'); }
 
 function doPost(e) {
@@ -80,7 +94,7 @@ function handle(r) {
     if (rows.length > 20) throw new Error('The group is full');
     if (rows.slice(1).some(x => String(x[1]).toLowerCase() === nick.toLowerCase())) throw new Error('Someone already has that name');
     const id = rand(10), key = rand(24);
-    P.appendRow([id, nick, hash(key), new Date(), '', '', '', '']);
+    P.appendRow([id, nick, hash(key), new Date(), '', '', '', '', '']);
     return { id, key };
   }
   const i = rows.findIndex((x, n) => n > 0 && x[0] === r.id && x[2] === hash(r.key));
@@ -113,7 +127,7 @@ function handle(r) {
     return { pet, prog: at ? String(at[2]) : '' };
   }
   if (r.action === 'gift') {
-    if (!GIFT_TEXT[r.kind] && !ITEM_RE.test(r.kind)) throw new Error('Unknown gift');
+    if (!GIFT_TEXT[r.kind] && !ITEM_RE.test(r.kind) && !NOTE_RE.test(r.kind)) throw new Error('Unknown gift');
     if (r.to === r.id || !rows.some((x, n) => n > 0 && x[0] === r.to)) throw new Error('No such friend');
     const gv = G.getDataRange().getValues(), hourAgo = Date.now() - 36e5;
     if (gv.some((g, n) => n > 0 && g[1] === r.id && g[2] === r.to && g[3] === r.kind && new Date(g[0]).getTime() > hourAgo)) throw new Error('Already sent one this hour');
@@ -121,7 +135,7 @@ function handle(r) {
     if (r.kind === 'coins' && gv.filter((g, n) => n > 0 && g[1] === r.id && g[3] === 'coins' && new Date(g[0]).getTime() > Date.now() - 864e5).length >= 5) throw new Error('That is plenty of coins for today');
     G.appendRow([new Date(), r.id, r.to, r.kind, false]);
     const to = rows.find(x => x[0] === r.to);
-    if (!quiet(ss.getSheetByName('Config'), to[7] === '' ? undefined : +to[7])) push([r.to], rows[i][1] + GIFT_TEXT[r.kind] || ' sent you a gift');
+    if (!quiet(ss.getSheetByName('Config'), to[7] === '' ? undefined : +to[7])) push([r.to], rows[i][1] + (GIFT_TEXT[r.kind] || (NOTE_RE.test(r.kind) ? ' sent you a postcard' : ' sent you a gift')));
     return { ok: true };
   }
   throw new Error('Unknown action');

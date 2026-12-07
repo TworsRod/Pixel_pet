@@ -3,7 +3,9 @@
   const MIN = 10, MAX = 100, H = 3600000, DAY = 864e5; // shortcut: floor of 10 means no death; hardcore mode (stage 4) lifts it
   const lim = (v, hc) => Math.max(hc ? 0 : MIN, Math.min(MAX, v)); // hardcore lets stats reach 0, but the pet still never dies
   const clamp = v => lim(v);
-  const fresh = (species, color, name, now) => ({ species, color, name, hatchedAt: 0, createdAt: now, t: now, hunger: 80, fun: 80, energy: 90, clean: 90, asleep: false });
+  const QUIRKS = ['greedy', 'sleepy', 'playful', 'shy'];
+  const quirkOf = s => QUIRKS.indexOf(s.quirk) >= 0 ? s.quirk : QUIRKS[Math.abs(+s.createdAt || 0) % 4]; // old pets get one from their birth time
+  const fresh = (species, color, name, now) => ({ quirk: QUIRKS[Math.floor(Math.random() * 4)], species, color, name, hatchedAt: 0, createdAt: now, t: now, hunger: 80, fun: 80, energy: 90, clean: 90, asleep: false });
 
   function decay(s, now) {
     const clamp = v => lim(v, s.hardcore), dt = Math.max(0, (now - s.t) / H), n = Object.assign({}, s, { t: now });
@@ -13,7 +15,7 @@
     return n;
   }
 
-  function act(s0, a, now) {
+  function act1(s0, a, now) {
     const s = decay(s0, now), clamp = v => lim(v, s.hardcore);
     if (s.asleep && a !== 'sleep') return { s, msg: 'Shh, sleeping' };
     switch (a) {
@@ -28,6 +30,12 @@
     return { s, msg: '' };
   }
 
+  // Every successful care action is counted; later it shapes the pet's growth form.
+  function act(s0, a, now) { const r = act1(s0, a, now); if (r.ok) r.s.care = Object.assign({}, r.s.care, { [a]: ((r.s.care || {})[a] || 0) + 1 }); return r; }
+  const FORMS = { play: 'Sporty', feed: 'Foodie', sleep: 'Fluffy', wash: 'Tidy' };
+  // Teens and adults grow into the form they were cared for the most in (needs 20 actions and a clear winner).
+  const form = (s, now) => { if (['teen', 'adult'].indexOf(stage(s, now)) < 0) return ''; const c = s.care || {}, k = Object.keys(FORMS).sort((a, b) => (c[b] || 0) - (c[a] || 0)); return (c[k[0]] || 0) >= 20 && (c[k[0]] || 0) > (c[k[1]] || 0) ? k[0] : ''; };
+
   // Progression: XP equals coins earned by caring (spending never lowers it). Each new level gives one free lucky roll ticket.
   const PER = 600; // flat: every level needs the same XP, forever
   const LVL = xp => 1 + Math.floor((xp || 0) / PER);
@@ -39,6 +47,7 @@
     if (b > a) { let t = b - a; for (let l = a + 1; l <= b; l++) if (l % 5 === 0) t++; n.tickets = (s.tickets || 0) + t; n.levelUp = b; }
     return n;
   }
+  const grantCoins = (s, c) => grant(s, c);
   // Coins, daily quests and streaks (Finch-style, no punishment: a missed day just restarts the count at 1).
   const QUESTS = ['feed', 'play', 'wash'];
   // The day rolls over at 4 am, so late-night play counts for the day before.
@@ -47,7 +56,8 @@
     const d = dayKey(now); // day rolls over at 4 am (dayKey)
     const n = Object.assign({}, s), st = Object.assign({ n: 0, day: '' }, n.streak); let gain = 2;
     if (st.day !== d) { st.n = st.day === dayKey(now - DAY) ? st.n + 1 : 1; st.day = d; gain += Math.min(st.n, 7); }
-    n.streak = st;
+    n.streak = st; n.best = Math.max(n.best || 0, st.n);
+    const ek = monthKey(now); n.ev = n.ev && n.ev.m === ek ? Object.assign({}, n.ev) : { m: ek, n: 0 }; n.ev.n = Math.min(EVGOAL, n.ev.n + 1);
     n.quests = n.quests && n.quests.day === d ? { day: d, done: Object.assign({}, n.quests.done) } : { day: d, done: {} };
     if (QUESTS.indexOf(a) >= 0 && !n.quests.done[a]) { n.quests.done[a] = 1; gain += 10; if (QUESTS.every(q => n.quests.done[q])) gain += 15; }
     Object.assign(n, grant(n, gain));
@@ -93,6 +103,24 @@
     if (!s.focus || s.focus.end > now) return { s, ok: false };
     const n = decay(s, now), m = s.focus.mins; delete n.focus; Object.assign(n, grant(n, m)); n.fun = Math.min(MAX, n.fun + 10);
     return { s: n, ok: true, gain: m };
+  }
+  // Monthly event: do 20 care actions in the month, claim a free item. Same one for everyone.
+  const EVGOAL = 20, EVENTS = [['Fresh start', 'wear.hat.beanie'], ['Warm hearts', 'room.rug.heart'], ['Spring tidy', 'room.rug.meadow'], ['Garden party', 'wear.hat.flower'], ['Picnic week', 'room.left.vase'], ['Beach days', 'wear.face.shades'], ['Starry nights', 'room.deco.stars'], ['Lazy summer', 'room.left.fishbowl'], ['Back to routine', 'room.deco.clock'], ['Pumpkin patch', 'room.left.pumpkin'], ['Cosy season', 'wear.neck.scarf'], ['Snowman build', 'room.left.snowman']];
+  const eventNow = now => EVENTS[new Date(now).getMonth()];
+  function claimEvent(s, now) {
+    const e = s.ev; if (!e || e.m !== monthKey(now) || e.n < EVGOAL || e.done) return { s, ok: false };
+    const key = eventNow(now)[1], have = s.owned || [], n = Object.assign({}, s, { ev: Object.assign({}, e, { done: true }) });
+    if (have.indexOf(key) < 0) n.owned = have.concat(key); else Object.assign(n, grant(n, 20));
+    return { s: n, ok: true, key, had: have.indexOf(key) >= 0 };
+  }
+  // Wild visitors: each day a creature that likes something in your room may drop by. placed = item ids in the room, likes = { id: [liked ids] }.
+  function wild(s, now, rnd, likes, placed) {
+    const d = dayKey(now); if (s.vis && s.vis.day === d) return { s, ok: false };
+    const ids = Object.keys(likes).filter(id => likes[id].some(x => placed.indexOf(x) >= 0)), id = ids.length && rnd() < .55 ? ids[Math.floor(rnd() * ids.length)] : '';
+    const n = Object.assign({}, s, { vis: { day: d, id } }), first = !!id && (s.album || []).indexOf(id) < 0;
+    if (first) n.album = (s.album || []).concat(id);
+    if (id) Object.assign(n, grant(n, first ? 8 : 3));
+    return { s: n, ok: true, id, first };
   }
   // Mini-games (pop, catch, memory): each pays up to 10 coins, 3 paid plays a day per game. score is popped/caught bubbles or memory moves.
   const PAY = { pop: x => Math.floor(x / 2), catch: x => Math.floor(x / 2), memory: x => Math.max(2, 14 - x) };
@@ -147,13 +175,13 @@
   const note = (s, text, now) => Object.assign({}, s, { journal: (s.journal || []).concat({ t: now, x: String(text).slice(0, 80) }).slice(-40) });
 
   // A friend's wave or snack, applied when we next sync.
-  const gift = (s, kind, now) => { const n = decay(s, now), clamp = v => lim(v, n.hardcore); if (kind === 'wave') n.fun = clamp(n.fun + 10); else if (kind === 'cheer') n.energy = clamp(n.energy + 10); else if (kind === 'hug') { n.fun = clamp(n.fun + 15); n.energy = clamp(n.energy + 5); delete n.hugAsk; } else if (kind === 'coins') n.coins = (n.coins || 0) + 10; else n.hunger = clamp(n.hunger + 20); return n; };
+  const gift = (s, kind, now) => { const n = decay(s, now), clamp = v => lim(v, n.hardcore); if (kind === 'wave') n.fun = clamp(n.fun + 10); else if (kind === 'cheer') n.energy = clamp(n.energy + 10); else if (kind === 'play') n.fun = clamp(n.fun + 12); else if (kind === 'hug') { n.fun = clamp(n.fun + 15); n.energy = clamp(n.energy + 5); delete n.hugAsk; } else if (kind === 'coins') n.coins = (n.coins || 0) + 10; else n.hunger = clamp(n.hunger + 20); return n; };
 
   const stage = (s, now) => !s.hatchedAt ? 'egg' : (d => d < 2 ? 'baby' : d < 7 ? 'child' : d < 14 ? 'teen' : 'adult')((now - s.hatchedAt) / DAY);
   const mood = s => s.asleep ? 'sleep' : Math.min(s.hunger, s.fun, s.energy, s.clean) < 25 ? 'sad' : 'happy';
   const NEED = { hunger: 'is hungry', fun: 'is bored', energy: 'is sleepy', clean: 'is a bit grubby' };
-  const status = s => { if (s.asleep) return s.name + ' is asleep'; const k = Object.keys(NEED).reduce((a, b) => s[a] <= s[b] ? a : b); return s[k] < 40 ? s.name + ' ' + NEED[k] : s.name + ' is happy'; };
+  const status = s => { if (s.asleep) return s.name + ' is asleep'; const k = Object.keys(NEED).reduce((a, b) => s[a] <= s[b] ? a : b); return s[k] < 40 ? s.name + ' ' + NEED[k] : s.name + ' ' + { greedy: 'is dreaming about snacks', sleepy: 'is yawning happily', playful: 'wants to play', shy: 'is peeking out from behind the plant' }[quirkOf(s)]; };
 
-  const api = { PER, title, LVL, TIER, TIERLV, ROLL, roll, MOODS, openBox, checkin, visitor, note, FOCUS, focusStart, focusDone, gameDone, monthly, monthKey, askHug, CARDS, ADV, go, collect, earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
+  const api = { PER, title, LVL, TIER, TIERLV, ROLL, roll, MOODS, openBox, checkin, visitor, note, FOCUS, focusStart, focusDone, gameDone, grantCoins, monthly, monthKey, askHug, QUIRKS, quirkOf, FORMS, form, EVGOAL, EVENTS, eventNow, claimEvent, wild, CARDS, ADV, go, collect, earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
   if (typeof module !== 'undefined') module.exports = api; else root.Pet = api;
 })(this);

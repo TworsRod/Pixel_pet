@@ -1,0 +1,67 @@
+const SEASON = { santa: [12, 1, 1, 5], antlers: [12, 1, 1, 5], xmastree: [12, 1, 1, 5], snowman: [12, 1, 1, 5], pumpkin: [10, 15, 11, 2] };
+const inSeason = id => { const s = SEASON[id]; if (!s) return true; const d = new Date(), v = (d.getMonth() + 1) * 100 + d.getDate(), a = s[0] * 100 + s[1], b = s[2] * 100 + s[3]; return a <= b ? v >= a && v <= b : v >= a || v <= b; };
+const jot = text => { st = Pet.note(st, text, Date.now()); };
+const MOODMSG = { great: 'So glad! Let\'s have a lovely day.', good: 'Nice. Small good days add up.', okay: 'Okay is fine. I\'m right here.', low: 'Thanks for telling me. Go gently today.', rough: 'That sounds hard. I\'m staying close. Be kind to yourself.' };
+let moodMsg = '';
+const shopPool = () => { const o = []; WARD.forEach(([, g, k]) => (g === 'wear' ? Object.keys(Sprites.ITEMS[k]) : Object.keys(Sprites.RK[k])).forEach(id => { if (priceOf(g, k, id) > 0 && inSeason(id) && !isOwned(g, k, id)) o.push(keyOf(g, k, id)); })); return o; };
+const todayMood = () => (st.moods || {})[Pet.dayKey(Date.now())];
+const dailyBox = () => {
+  const d = Pet.dayKey(Date.now()), mood = todayMood();
+  return `<div class="daily"><h2 class="grp">Today</h2>${st.box === d ? '<p class="say">Gift box opened. Come back tomorrow.</p>' : '<button class="big small" data-box="1">Open today\'s gift box</button>'}
+  ${monthlyBox()}${vis()}<p class="say">${mood ? esc(moodMsg || MOODMSG[mood]) : 'How are you feeling?'}</p>
+  <div class="chips mood">${Pet.MOODS.map(k => `<button class="chip${mood === k ? ' sel' : ''}" data-mood="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>${hugBox()}</div>`;
+};
+const journalBox = () => { const j = (st.journal || []).slice(-8).reverse(); return `<h2 class="grp">${esc(st.name)}'s journal</h2>` + (j.length ? `<ul class="jr">${j.map(e => `<li><b>${new Date(e.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</b> ${esc(e.x)}</li>`).join('')}</ul>` : '<p class="say">Nothing yet. It fills in as you play.</p>'); };
+const visitMarkup = () => {
+  if (!friends.length) return ''; const f = friends.find(x => x.id === Pet.visitor(friends.map(y => y.id), Date.now())); if (!f) return '';
+  const l = look(f.pet, Pet.stage(f.pet, Date.now())); return `<svg x="0" y="27" width="13" height="13" viewBox="0 0 34 34" overflow="visible">${Sprites.inner(l.sp, 'happy', l.k, f.pet.wear, l.form)}</svg>`;
+};
+function snapshot() {
+  const m = Pet.mood(st), sg = Pet.stage(st, Date.now()), svg = roomView(st, m, sg, 'snap').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="880" '), img = new Image();
+  img.onload = () => { const c = document.createElement('canvas'); c.width = 960; c.height = 880; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0, 960, 880);
+    c.toBlob(b => { const f = new File([b], 'my-pixel-pet.png', { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).catch(() => {}); else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'my-pixel-pet.png'; a.click(); } }); };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+const tierOf = (g, k, id) => Pet.TIER(priceOf(g, k, id));
+const lvOk = (g, k, id) => isOwned(g, k, id) || Pet.LVL(st.xp) >= Pet.TIERLV[tierOf(g, k, id)];
+const rollPool = () => shopPool().map(key => { const [g, k, id] = key.split('.'); return { key, tier: tierOf(g, k, id) }; });
+const itemName = key => { const [g, k, id] = key.split('.'); return optName(g, k, id); };
+const rollBox = () => `<div class="daily"><h2 class="grp">Lucky roll</h2><button class="big small" data-roll="1">${st.tickets ? 'Free roll (' + st.tickets + ')' : 'Roll for ' + Pet.ROLL + ' coins'}</button><p class="say">Any item, even ones above your level. Never a duplicate. Level-ups give free rolls.</p></div>`;
+function receiveItem(from, kind) {
+  const key = kind.slice(5), [g, k, id] = key.split('.');
+  const ok = (g === 'wear' && Sprites.ITEMS[k] && Sprites.ITEMS[k][id]) || (g === 'room' && Sprites.RK[k] && Sprites.RK[k][id]); if (!ok) return '';
+  if (isOwned(g, k, id)) { const back = Math.floor(priceOf(g, k, id) / 2); st.coins = (st.coins || 0) + back; return esc(from) + ' sent you a ' + optName(g, k, id).toLowerCase() + ' (you had it, +' + back + ' coins)'; }
+  st.owned = (st.owned || []).concat(key); jot(from + ' gave me a ' + optName(g, k, id).toLowerCase()); return esc(from) + ' sent you a ' + optName(g, k, id).toLowerCase() + '!';
+}
+const giftPicker = () => { const o = shopPool().map(key => [key, itemName(key), priceOf(...key.split('.'))]).sort((a, b) => a[2] - b[2]); return `<h2 class="grp">Gift an item</h2><div class="giftrow"><select id="gi" aria-label="Item to gift">${o.map(([key, n, p]) => `<option value="${key}">${n} · ${p} coins</option>`).join('')}</select><button class="chip" data-giftitem="1">Send</button></div><p class="say">You pay the price, they get the item (or half back if they already have it).</p>`; };
+const lvUnlock = () => { const L = Pet.LVL(st.xp) - 1, opts = (p, label, cur, none) => `<option value="${p}0"${!cur ? ' selected' : ''}>${none}</option>` + Array.from({ length: L }, (_, i) => `<option value="${p}${i + 1}"${cur === p + (i + 1) ? ' selected' : ''}>${label} ${i + 1}</option>`).join('');
+  return `<h2 class="grp">Level unlocks</h2><p class="say">Every level adds a new wallpaper, floor and pet dye. They never run out.</p><div class="giftrow"><select data-gen="wall" aria-label="Wallpaper">${opts('g', 'Wallpaper', (st.room || {}).wall, 'Wallpaper: shop ones')}</select><select data-gen="floor" aria-label="Floor">${opts('h', 'Floor', (st.room || {}).floor, 'Floor: shop ones')}</select><select data-gen="dye" aria-label="Pet dye">${opts('d', 'Dye', st.dye, 'Dye: natural')}</select><select data-gen="fin" aria-label="Coat finish"><option value="f0">Finish: none</option>${FIN.slice(1).map((n, i) => i + 2 <= Pet.LVL(st.xp) ? `<option value="f${i + 1}"${st.finish === 'f' + (i + 1) ? ' selected' : ''}>${n} finish</option>` : '').join('')}</select></div>`; };
+const buddyBox = () => { const have = st.micro || []; return `<h2 class="grp">Micropet in the room</h2>` + (have.length ? `<div class="chips">${['', ...have].map(id => `<button class="chip${(st.buddy || '') === id ? ' sel' : ''}" data-buddy="${id}">${id ? Micro.name(id) : 'None'}</button>`).join('')}</div>` : '<p class="say">Find micropets on adventures.</p>'); };
+const advBox = () => {
+  if (st.trip) { const left = Math.max(0, Math.ceil((st.trip.end - Date.now()) / 60000)); return `<h2 class="grp">Adventure</h2><p class="say">${esc(st.name)} is out exploring. Back in ${left >= 60 ? Math.floor(left / 60) + ' h ' + (left % 60) + ' min' : left + ' min'}.</p>`; }
+  return `<h2 class="grp">Adventure</h2><div class="chips">${Object.keys(Pet.ADV).map(k => { const a = Pet.ADV[k]; return `<button class="chip" data-adv="${k}">${a.name} · ${a.mins >= 60 ? a.mins / 60 + ' h' : a.mins + ' min'}</button>`; }).join('')}</div><p class="say">${(st.micro || []).length}/${Micro.ids.length} micropets found</p>`;
+};
+const dealPrice = key => Math.round(priceOf(...key.split('.')) * .7);
+const shopAll = () => { const o = []; WARD.forEach(([, g, k]) => (g === 'wear' ? Object.keys(Sprites.ITEMS[k]) : Object.keys(Sprites.RK[k])).forEach(id => { if (priceOf(g, k, id) > 0 && inSeason(id) && lvOk(g, k, id)) o.push(keyOf(g, k, id)); })); return o.sort(); };
+// Four deals a day, 30% off, picked from the day's date so every friend sees the same ones.
+const deals = () => { let h = 7; for (const c of Pet.dayKey(Date.now())) h = (h * 33 + c.charCodeAt(0)) >>> 0; const pool = shopAll(), o = []; while (pool.length && o.length < 4) { h = (h * 1103515245 + 12345) >>> 0; o.push(pool.splice(h % pool.length, 1)[0]); } return o; };
+const dealBox = () => { const l = deals(); return l.length ? `<h2 class="grp">Today's deals</h2><div class="chips">${l.map(k => { const [g, kk, id] = k.split('.'), own = isOwned(g, kk, id); return `<button class="chip${tierOf(g, kk, id) !== 'common' ? ' ' + tierOf(g, kk, id) : ''}"${own ? ' disabled' : ` data-deal="${k}"`}>${esc(optName(g, kk, id))} · ${own ? 'got it' : dealPrice(k) + ' coins'}</button>`; }).join('')}</div><p class="say">30% off, new ones tomorrow.</p>` : ''; };
+const ADVIC = { garden: 'flower', beach: 'shell', forest: 'tree' };
+const cardBox = () => { const c = (st.cards || []).slice(-3).reverse(); return c.length ? `<h2 class="grp">Postcards</h2><ul class="jr cards">${c.map(e => `<li>${ic(ADVIC[e.id] || 'star')}<span><b>${new Date(e.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</b> ${esc(e.x)}</span></li>`).join('')}</ul>` : ''; };
+const monthlyBox = () => { const id = Micro.monthly[new Date().getMonth()]; return st.monthly === Pet.monthKey(Date.now()) ? '' : `<button class="big small" data-a="monthly">Claim this month's micropet: ${Micro.name(id)}</button>`; };
+const hugBox = () => Net.joined() ? (st.hugAsk && Date.now() - st.hugAsk < 6 * 36e5 ? '<p class="say">You asked for a hug. Friends can see it.</p>' : '<button class="link" data-a="hugask">Ask friends for a hug</button>') : '';
+const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const a2hsBox = () => standalone() || prefs.a2hs ? '' : '<p class="say">Tip: add this app to your Home Screen (Share menu in Safari, or the browser menu). Phones are less likely to wipe its saved data. <button class="link" data-a="a2hs">Got it</button></p>';
+let showCode = false;
+const backupBox = () => `<h2 class="grp">Backup</h2><p class="say">Your coins, items, level and journal are saved to the group's Sheet every few minutes (mood check-ins stay on this phone). On a new phone, choose "Restore" on the first screen and enter your recovery code.</p>` + (showCode ? `<p class="say code">${esc(Net.code())}</p><p class="say">Keep it private, anyone with it can sign in as you.</p>` : '') + `<button class="link" data-a="showcode">${showCode ? 'Hide recovery code' : 'Show recovery code'}</button>`;
+const QL = { feed: 'Feed', play: 'Play', wash: 'Wash' };
+const questBar = () => { const q = st.quests && st.quests.day === Pet.dayKey(Date.now()) ? st.quests.done : {}; const lv = Pet.LVL(st.xp), lo = Pet.PER * (lv - 1), hi = Pet.PER * lv, pc = Math.round(((st.xp || 0) - lo) / (hi - lo) * 100); return `<p class="coins"><b>${st.coins || 0}</b> coins · Lv ${lv} ${Pet.title(lv)}${st.tickets ? ' · ' + st.tickets + ' free roll' + (st.tickets > 1 ? 's' : '') : ''}${st.streak && st.streak.n > 1 ? ' · ' + st.streak.n + ' day streak' : ''}</p><p class="quests">Today: ${Pet.QUESTS.map(k => `<span class="${q[k] ? 'done' : ''}">${q[k] ? '✓ ' : ''}${QL[k]}</span>`).join(' ')}</p><div class="xp" role="img" aria-label="Level progress ${pc} percent"><i style="width:${pc}%"></i></div>`; };
+const WARD = [['Hat', 'wear', 'hat'], ['Neck', 'wear', 'neck'], ['Glasses', 'wear', 'face'], ['Cape', 'wear', 'back'], ['Wall', 'room', 'wall'], ['Floor', 'room', 'floor'], ['Window or picture', 'room', 'deco'], ['Rug', 'room', 'rug'], ['Left', 'room', 'left'], ['Right', 'room', 'right']];
+const optName = (g, k, id) => g === 'wear' ? Sprites.ITEMS[k][id].name : ({ wall: id, floor: id, deco: Sprites.ROOM.wall, rug: Sprites.ROOM.rug, left: Sprites.ROOM.floor, right: Sprites.ROOM.floor }[k][id] || {}).name || id;
+function wardrobeView() {
+  const m = Pet.mood(st), sg = Pet.stage(st, Date.now());
+  return `<h1>Wardrobe</h1><div class="lcd room"><div class="pet ${m}">${roomView(st, m, sg)}</div></div><p class="say">${msg || 'Earn coins by caring for your pet, then spend them here.'}</p>${questBar()}${rollBox()}${dealBox()}` + (Sprites.forms(look(st, sg).sp) ? `<h2 class="grp">Look when grown up</h2><div class="chips">${[['0', 'Grown-up'], ['1', 'Stay a baby']].map(([v, l]) => `<button class="chip${(st.keepBaby ? '1' : '0') === v ? ' sel' : ''}" data-keep="${v}">${l}</button>`).join('')}</div>` : '') + WARD.map(([label, g, k]) => {
+    const ids = (g === 'wear' ? Object.keys(Sprites.ITEMS[k]) : Object.keys(Sprites.RK[k])).filter(i => inSeason(i) || isOwned(g, k, i)), cur = (st[g] || {})[k] || (g === 'room' ? Sprites.DEF[k] : ''), none = g === 'wear' ? '' : (k === 'wall' || k === 'floor' ? null : 'none');
+    return `<h2 class="grp">${label}</h2><div class="chips">${(none === null ? ids : [none, ...ids]).map(id => `<button class="chip${cur === id ? ' sel' : ''}${isOwned(g, k, id) ? '' : ' lock'}${id && id !== 'none' && tierOf(g, k, id) !== 'common' ? ' ' + tierOf(g, k, id) : ''}" data-set="${g}.${k}.${id}">${id && id !== 'none' ? optName(g, k, id) : 'None'}${isOwned(g, k, id) ? '' : lvOk(g, k, id) ? ' · ' + priceOf(g, k, id) : ' · Lv ' + Pet.TIERLV[tierOf(g, k, id)]}</button>`).join('')}</div>`;
+  }).join('') + lvUnlock() + buddyBox();
+}

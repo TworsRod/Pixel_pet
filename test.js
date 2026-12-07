@@ -87,3 +87,20 @@ console.log('wardrobe ok');
   const hg = A.gift(Object.assign({}, s, { fun: 20, hugAsk: n }), 'hug', n); if (hg.fun !== 35 || hg.hugAsk) throw new Error('hug gift');
   console.log('stage8 ok');
 }
+{ // round 2: wild visitors, event, forms, quirks
+  const A = require('./logic.js'), M = require('./micro.js'), n = new Date(2026, 11, 10, 12).getTime();
+  let s = A.fresh('corgi', '#8a63e8', 'Pip', n); s.hatchedAt = n - 20 * 864e5;
+  const w = A.wild(s, n, () => 0, M.likes, ['plant']); if (!w.ok || w.id !== 'deer' && w.id !== 'butterfly' && w.id !== M.visitors.find(v => M.likes[v].indexOf('plant') >= 0) || w.s.album.length !== 1 || !w.first || w.s.coins !== 8) throw new Error('wild ' + w.id);
+  if (A.wild(w.s, n, () => 0, M.likes, ['plant']).ok) throw new Error('one visitor a day');
+  const none = A.wild(s, n, () => 0, M.likes, ['nothing']); if (none.s.vis.id !== '' || (none.s.album || []).length) throw new Error('no match');
+  const w2 = A.wild(Object.assign({}, w.s, { vis: { day: 'old', id: 'x' } }), n, () => 0, M.likes, ['plant']); if (w2.first || w2.s.coins !== 11) throw new Error('repeat visitor pays 3');
+  let e = s; for (let i = 0; i < 19; i++) e = A.earn(e, 'feed', n).s; if (A.claimEvent(e, n).ok) throw new Error('event early');
+  e = A.earn(e, 'play', n).s; const c = A.claimEvent(e, n); if (!c.ok || c.key !== 'room.left.snowman' || c.s.owned.indexOf('room.left.snowman') < 0 || A.claimEvent(c.s, n).ok) throw new Error('event claim');
+  if (A.earn(e, 'feed', n + 40 * 864e5).s.ev.n !== 1) throw new Error('event resets in a new month');
+  let f = Object.assign({}, s, { care: { play: 25, feed: 3 } }); if (A.form(f, n) !== 'play') throw new Error('form'); if (A.form(Object.assign({}, f, { care: { play: 25, feed: 25 } }), n) !== '') throw new Error('tie');
+  if (A.form(Object.assign({}, f, { hatchedAt: n }), n) !== '') throw new Error('babies have no form');
+  const a = A.act(s, 'feed', n + 5 * 36e5); if (a.s.care.feed !== 1) throw new Error('care count');
+  if (A.QUIRKS.indexOf(A.quirkOf({ createdAt: 5 })) < 0 || !/peeking|snacks|yawning|play/.test(A.status(Object.assign({}, s, { quirk: 'greedy' })) + A.status(Object.assign({}, s, { quirk: 'shy' })))) throw new Error('quirk');
+  if (A.gift(Object.assign({}, s, { fun: 20 }), 'play', n).fun !== 32) throw new Error('playdate gift');
+  console.log('round2 ok');
+}

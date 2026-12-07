@@ -55,3 +55,7 @@ button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:3px
 .catch{grid-template-columns:repeat(3,1fr);gap:6px}.catch .cell,.mem .cell{aspect-ratio:auto;height:46px;border-radius:14px;display:grid;place-items:center}.mem{grid-template-columns:repeat(4,1fr);gap:8px}.mem .cell{height:64px}.cell .ic{width:26px;height:26px}
 .cards li{display:flex;gap:10px;align-items:center}.cards .ic{width:26px;height:26px;flex:none}.code{font-family:ui-monospace,monospace;word-break:break-all;user-select:all}.btns .ask{box-shadow:0 0 0 3px var(--peach)}
 .calm *,.calm *::before,.calm *::after{animation:none!important;transition:none!important}
+
+.stks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 14px}.sk{background:var(--card);border-radius:16px;padding:8px 4px;text-align:center;font-size:11px;line-height:1.2;color:var(--soft);display:grid;gap:4px;justify-items:center}.sk .stk,.sk .ic{width:34px;height:34px}.sk:not(.on) .stk,.sk:not(.on) .ic{filter:grayscale(1);opacity:.4}.sk.on{color:var(--ink)}
+.mstrip{display:flex;gap:5px;margin:6px 0}.mstrip i{flex:1;height:26px;border-radius:7px}.xp.ev{width:100%;margin:8px 0}
+.fl{animation:fall 6s linear infinite}@keyframes fall{from{transform:translateY(-2px)}to{transform:translateY(46px)}}.calm .fl{display:none}@media(prefers-reduced-motion:reduce){.fl{display:none}}
