@@ -33,3 +33,8 @@ main{padding-bottom:88px}
 
 .grp{font-size:17px;margin:14px 0 6px}
 .mini{padding:2px}
+
+.lcd.room{aspect-ratio:48/44;border-radius:12px}.lcd.room .pet{width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{background:var(--card);border:3px solid var(--ink);border-radius:10px;padding:6px 10px;min-height:44px;font-size:14px;font-weight:600}.chip.sel{background:#ffd23f}
+.tabs button{font-size:15px}
+@media(prefers-reduced-motion:no-preference){.pet.happy .pb,.pet.sad .pb{animation:bob2 1.2s steps(2) infinite}@keyframes bob2{50%{transform:translateY(-.8px)}}.lcd.room .pet.happy svg,.lcd.room .pet.sad svg{animation:none}}

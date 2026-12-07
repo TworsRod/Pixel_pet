@@ -13,3 +13,9 @@ assert.strictEqual(P.stage(Object.assign({}, s, { hatchedAt: t0 }), t0 + 3 * 864
 assert.strictEqual(P.mood(Object.assign({}, s, { clean: 12 })), 'sad');
 assert.strictEqual(P.gift(s, 'wave', t0).fun, 90); assert.strictEqual(P.gift(s, 'snack', t0).hunger, 100);
 console.log('all good');
+// Wardrobe and room (sprites.js)
+const S = require('./sprites.js');
+assert.deepStrictEqual(S.cleanWear({ hat: 'party', neck: '<b>', x: 1 }), { hat: 'party' });
+assert.deepStrictEqual(S.cleanRoom({ wall: 'mint', rug: 'none', left: 'nope', wall2: 1 }), { wall: 'mint', rug: 'none' });
+S.ids.forEach(id => { const w = { hat: 'crown', neck: 'bow', face: 'shades', back: 'cape' }; assert.ok(S.scene({ rug: 'none', left: 'none' }, S.inner(id, 'happy', 1, w)).includes('<svg'), id); });
+console.log('wardrobe ok');
