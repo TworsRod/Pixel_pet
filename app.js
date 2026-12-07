@@ -60,7 +60,7 @@ function friendsView() {
   const f = visit && friends.find(x => x.id === visit);
   if (f) { const { s, m, room } = pose(f.pet);
     return `<div class="top"><h1>${esc(f.nick)}</h1><span>${nm(s.species)}</span></div><div class="lcd room"><div class="pet ${m}">${room}</div></div><p class="say" aria-live="polite">${msg || esc(Pet.status(s))}</p>
-    <div class="btns two"><button data-a="wave" style="background:#ff8f7a">Wave</button><button data-a="snack" style="background:#ffd23f">Send snack</button></div><button class="link" data-a="back">Back to friends</button>`; }
+    <div class="btns"><button data-a="wave" style="background:#ff8f7a">Wave</button><button data-a="snack" style="background:#ffd23f">Snack</button><button data-a="cheer" style="background:#c4a8ff">Cheer</button><button data-a="coins" style="background:#9be8c5">10 coins</button></div><button class="link" data-a="back">Back to friends</button>`; }
   return `<h1>Friends</h1>${msg ? `<p class="say">${msg}</p>` : ''}<div class="flist">${friends.length ? friends.map(f => { const { s, svg } = pose(f.pet); return `<button class="fr" data-visit="${esc(f.id)}"><div class="mini">${svg}</div><div><b>${esc(f.nick)}</b><br>${esc(Pet.status(s))}</div></button>`; }).join('') : '<p class="say">No friends yet. Ask them to hatch a pet and join with the group code.</p>'}</div><p class="say">${esc(net)}</p>${pushBox()}`;
 }
 async function sync() {
@@ -68,7 +68,7 @@ async function sync() {
   try {
     const j = await Net.sync(pub());
     friends = j.friends.map(f => ({ id: String(f.id), nick: String(f.nick), pet: clean(f.pet) })).filter(f => f.pet.hatchedAt);
-    j.gifts.forEach(g => { st = Pet.gift(st, g.kind, Date.now()); msg = esc(g.from) + (g.kind === 'wave' ? ' waved at you' : ' left you a snack'); });
+    j.gifts.forEach(g => { st = Pet.gift(st, g.kind, Date.now()); msg = esc(g.from) + ({ wave: ' waved at you', snack: ' left you a snack', coins: ' sent you 10 coins', cheer: ' cheered your pet on' }[g.kind] || ' said hi'); });
     net = ''; save(); Push.resume(Net.id());
   } catch (e) { net = 'Offline for now, will retry'; }
   busy = false; if (!document.activeElement || document.activeElement.tagName !== 'INPUT') draw();
@@ -111,7 +111,7 @@ $.addEventListener('click', e => {
   if (d.a === 'push') { Push.enable(Net.id()).then(draw, draw); return; }
   if (d.a === 'back') { visit = null; draw(); return; }
   if (d.a === 'join') { const code = document.getElementById('gc').value; net = 'Joining...'; draw(); Net.join(code, st.name).then(sync).catch(x => { net = x.message; draw(); document.getElementById('gc').value = code; }); return; }
-  if (d.a === 'wave' || d.a === 'snack') { Net.gift(visit, d.a).then(() => { msg = d.a === 'wave' ? 'Waved!' : 'Snack sent!'; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
+  if (['wave', 'snack', 'cheer', 'coins'].indexOf(d.a) >= 0) { if (d.a === 'coins' && (st.coins || 0) < 10) { msg = 'Need 10 coins to send'; draw(); return; } Net.gift(visit, d.a).then(() => { if (d.a === 'coins') { st.coins -= 10; save(); } msg = { wave: 'Waved!', snack: 'Snack sent!', cheer: 'Cheered!', coins: 'Sent 10 coins!' }[d.a]; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
   if (d.sp) { draft.species = d.sp; draft.name = (document.getElementById('nm') || {}).value; draw(); return; }
   if (d.col) { draft.color = d.col; draft.name = (document.getElementById('nm') || {}).value; draw(); return; }
   if (d.a === 'start') { st = Pet.fresh(draft.species, draft.color, (document.getElementById('nm').value.trim() || 'Mochi').slice(0, 12), Date.now()); migrate(); }

@@ -25,3 +25,6 @@ const hungry=Date.now()-10*36e5; call({action:'sync',id:a.id,key:a.key,pet:{name
 HOUR=23; checkPets(); assert.strictEqual(sent.length,1,'quiet hours');
 HOUR=12; checkPets(); assert.strictEqual(sent.length,2); assert.strictEqual(sent[1].contents.en,'Pip is hungry'); checkPets(); assert.strictEqual(sent.length,2,'cool-down');
 console.log('apps script ok');
+
+assert.ok(call({action:'gift',id:a.id,key:a.key,to:b.id,kind:'coins'}).ok,'coins gift ok'); assert.ok(call({action:'gift',id:a.id,key:a.key,to:b.id,kind:'bogus'}).error,'unknown kind');
+console.log('gift kinds ok');

@@ -67,7 +67,7 @@
   }
 
   // A friend's wave or snack, applied when we next sync.
-  const gift = (s, kind, now) => { const n = decay(s, now); if (kind === 'wave') n.fun = clamp(n.fun + 10); else n.hunger = clamp(n.hunger + 20); return n; };
+  const gift = (s, kind, now) => { const n = decay(s, now); if (kind === 'wave') n.fun = clamp(n.fun + 10); else if (kind === 'cheer') n.energy = clamp(n.energy + 10); else if (kind === 'coins') n.coins = (n.coins || 0) + 10; else n.hunger = clamp(n.hunger + 20); return n; };
 
   const stage = (s, now) => !s.hatchedAt ? 'egg' : (d => d < 2 ? 'baby' : d < 7 ? 'child' : d < 14 ? 'teen' : 'adult')((now - s.hatchedAt) / DAY);
   const mood = s => s.asleep ? 'sleep' : Math.min(s.hunger, s.fun, s.energy, s.clean) < 25 ? 'sad' : 'happy';

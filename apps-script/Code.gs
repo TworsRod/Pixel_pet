@@ -1,5 +1,6 @@
 // Pixel Pet backend. Lives inside the "Pixel Pet data" Google Sheet (Extensions > Apps Script).
 // Run setup() once, then Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
+const GIFT_TEXT = { wave: ' waved at you', snack: ' left you a snack', coins: ' sent you 10 coins', cheer: ' cheered your pet on' };
 const TABS = { Players: ['id', 'nick', 'key_hash', 'joined_at', 'pet_json', 'updated_at', 'last_push'], Gifts: ['time', 'from_id', 'to_id', 'kind', 'seen'], Config: ['key', 'value'] };
 const ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
 const rand = n => Array.from({ length: n }, () => ABC[Math.floor(Math.random() * ABC.length)]).join('');
@@ -80,12 +81,12 @@ function handle(r) {
     return { friends, gifts: gifts.slice(0, 10) };
   }
   if (r.action === 'gift') {
-    if (['wave', 'snack'].indexOf(r.kind) < 0) throw new Error('Unknown gift');
+    if (!GIFT_TEXT[r.kind]) throw new Error('Unknown gift');
     if (r.to === r.id || !rows.some((x, n) => n > 0 && x[0] === r.to)) throw new Error('No such friend');
     const gv = G.getDataRange().getValues(), hourAgo = Date.now() - 36e5;
     if (gv.some((g, n) => n > 0 && g[1] === r.id && g[2] === r.to && g[3] === r.kind && new Date(g[0]).getTime() > hourAgo)) throw new Error('Already sent one this hour');
     G.appendRow([new Date(), r.id, r.to, r.kind, false]);
-    if (!quiet(ss.getSheetByName('Config'))) push([r.to], rows[i][1] + (r.kind === 'wave' ? ' waved at you' : ' left you a snack'));
+    if (!quiet(ss.getSheetByName('Config'))) push([r.to], rows[i][1] + GIFT_TEXT[r.kind]);
     return { ok: true };
   }
   throw new Error('Unknown action');
