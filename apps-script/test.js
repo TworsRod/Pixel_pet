@@ -21,7 +21,7 @@ s=call({action:'sync',id:b.id,key:b.key}); assert.deepStrictEqual(s.gifts,[{from
 assert.strictEqual(call({action:'sync',id:b.id,key:b.key}).gifts.length,0,'gift delivered once');
 assert.strictEqual(sent.length,1,'gift pushes'); assert.deepStrictEqual(sent[0].include_aliases.external_id,[b.id]); assert.ok(sent[0].contents.en.startsWith('Ann waved'));
 // hourly check: hungry pet gets one nudge, then a cool-down, and nothing in quiet hours
-const hungry=Date.now()-10*36e5; call({action:'sync',id:a.id,key:a.key,pet:{name:'Pip',hatchedAt:1,t:hungry,hunger:60,fun:90,clean:90,energy:90}});
+const hungry=Date.now()-40*36e5; call({action:'sync',id:a.id,key:a.key,pet:{name:'Pip',hatchedAt:1,t:hungry,hunger:60,fun:90,clean:90,energy:90}});
 HOUR=23; checkPets(); assert.strictEqual(sent.length,1,'quiet hours');
 HOUR=12; checkPets(); assert.strictEqual(sent.length,2); assert.strictEqual(sent[1].contents.en,'Pip is hungry'); checkPets(); assert.strictEqual(sent.length,2,'cool-down');
 console.log('apps script ok');

@@ -2,7 +2,7 @@
 const P = require('./logic.js'), assert = require('assert'), H = 3600000, t0 = 1e12;
 const s = P.fresh('cat', '#8a63e8', 'Mochi', t0);
 let d = P.decay(s, t0 + 5 * H);
-assert.strictEqual(d.hunger, 60); assert.strictEqual(d.energy, 80);
+assert.strictEqual(d.hunger, 74); assert.strictEqual(d.energy, 86);
 assert.strictEqual(P.decay(s, t0 + 1000 * H).hunger, 10, 'never below the floor');
 assert.strictEqual(P.act(s, 'feed', t0).msg, 'Yum!');
 assert.strictEqual(P.act(Object.assign({}, s, { hunger: 100 }), 'feed', t0).msg, 'Not hungry');

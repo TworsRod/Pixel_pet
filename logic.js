@@ -7,9 +7,9 @@
 
   function decay(s, now) {
     const clamp = v => lim(v, s.hardcore), dt = Math.max(0, (now - s.t) / H), n = Object.assign({}, s, { t: now });
-    n.hunger = clamp(s.hunger - 4 * dt); n.fun = clamp(s.fun - 3 * dt); n.clean = clamp(s.clean - 2 * dt);
+    n.hunger = clamp(s.hunger - 1.2 * dt); n.fun = clamp(s.fun - 1 * dt); n.clean = clamp(s.clean - .7 * dt);
     if (s.asleep) { n.energy = clamp(s.energy + 8 * dt); if (n.energy >= 100) n.asleep = false; }
-    else n.energy = clamp(s.energy - 2 * dt);
+    else n.energy = clamp(s.energy - .8 * dt);
     return n;
   }
 

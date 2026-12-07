@@ -45,12 +45,12 @@ function checkPets() {
   if (quiet(ss.getSheetByName('Config'))) return;
   const now = Date.now();
   rows.forEach((x, n) => {
-    if (n < 1 || !x[4] || (x[6] && now - new Date(x[6]).getTime() < 8 * 36e5)) return;
+    if (n < 1 || !x[4] || (x[6] && now - new Date(x[6]).getTime() < 24 * 36e5)) return;
     let p; try { p = JSON.parse(x[4]); } catch (e) { return; }
     if (!p.hatchedAt) return;
-    const h = Math.max(0, (now - (+p.t || now)) / 36e5), v = k => Math.max(10, (+p[k] || 0) - h * { hunger: 4, fun: 3, clean: 2, energy: p.asleep ? -8 : 2 }[k]);
+    const h = Math.max(0, (now - (+p.t || now)) / 36e5), v = k => Math.max(10, (+p[k] || 0) - h * { hunger: 1.2, fun: 1, clean: .7, energy: p.asleep ? -8 : .8 }[k]);
     const name = String(p.name || 'Your pet').slice(0, 12);
-    const msg = v('hunger') <= 30 ? name + ' is hungry' : v('clean') <= 25 ? name + ' needs a wash' : v('fun') <= 25 ? name + ' is bored' : !p.asleep && v('energy') <= 20 ? name + ' is sleepy' : '';
+    const msg = v('hunger') <= 25 ? name + ' is hungry' : v('clean') <= 20 ? name + ' needs a wash' : v('fun') <= 20 ? name + ' is bored' : !p.asleep && v('energy') <= 15 ? name + ' is sleepy' : '';
     if (msg && push([x[0]], msg)) P.getRange(n + 1, 7).setValue(new Date());
   });
 }
