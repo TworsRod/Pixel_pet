@@ -73,3 +73,17 @@ console.log('wardrobe ok');
 }
 { const A = require('./logic.js'); if (A.LVL(599) !== 1 || A.LVL(600) !== 2 || A.LVL(6000) !== 11) throw new Error('flat levels'); if (A.title(1) !== 'Newcomer' || A.title(13) !== 'Newcomer II') throw new Error('titles');
   const s = A.openBox({ xp: 2390, coins: 0, owned: [], tickets: 0 }, Date.now(), () => 0.99, []); if (s.s.levelUp !== 5 || s.s.tickets !== 2) throw new Error('milestone ticket ' + s.s.tickets); console.log('flat ok'); }
+{ // 4 am day, postcards, mini-games, monthly micropet, hugs
+  const A = require('./logic.js'), M = require('./micro.js'), n = new Date(2026, 5, 10, 3, 30).getTime();
+  if (A.dayKey(n) !== A.dayKey(n - 3 * 36e5) || A.dayKey(n) === A.dayKey(n + 36e5)) throw new Error('4am rollover');
+  let s = A.fresh('corgi', '#8a63e8', 'Pip', n); s.hatchedAt = n;
+  const t = A.go(s, 'beach', n).s, c = A.collect(t, n + 61 * 6e4, M.ids, () => 0); if (!c.card || c.card.id !== 'beach' || !/^Pip /.test(c.card.x) || c.s.cards.length !== 1) throw new Error('postcard');
+  let q = c.s; for (let i = 0; i < 25; i++) q.cards = (q.cards || []).concat({ t: i, id: 'garden', x: 'x' }); q = A.collect(A.go(Object.assign({}, q), 'garden', n).s, n + 16 * 6e4, M.ids, () => 0).s; if (q.cards.length !== 20) throw new Error('postcard cap');
+  let g = s; for (let i = 0; i < 4; i++) g = A.gameDone(g, 30, n, 'catch').s; const gm = A.gameDone(g, 5, n, 'memory'); if (g.coins !== 30 || gm.gain !== 9 || gm.s.games.memory !== 1 || gm.s.games.catch !== 3) throw new Error('games per kind');
+  if (A.gameDone(s, 40, n, 'memory').gain !== 2 || A.gameDone(s, 4, n, 'memory').gain !== 10) throw new Error('memory pay');
+  const m = A.monthly(s, n, M.monthly); if (!m.ok || m.id !== 'ladybird' && m.id !== M.monthly[5] || m.s.micro[0] !== M.monthly[5] || A.monthly(m.s, n, M.monthly).ok) throw new Error('monthly');
+  if (A.monthly(Object.assign({}, s, { micro: [M.monthly[5]] }), n, M.monthly).had !== true) throw new Error('monthly dup');
+  const h = A.askHug(s, n); if (!h.ok || A.askHug(h.s, n + 36e5).ok || !A.askHug(h.s, n + 7 * 36e5).ok) throw new Error('hug ask');
+  const hg = A.gift(Object.assign({}, s, { fun: 20, hugAsk: n }), 'hug', n); if (hg.fun !== 35 || hg.hugAsk) throw new Error('hug gift');
+  console.log('stage8 ok');
+}

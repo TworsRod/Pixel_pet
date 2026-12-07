@@ -41,11 +41,12 @@
   }
   // Coins, daily quests and streaks (Finch-style, no punishment: a missed day just restarts the count at 1).
   const QUESTS = ['feed', 'play', 'wash'];
-  const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+  // The day rolls over at 4 am, so late-night play counts for the day before.
+  const dayKey = t => { const d = new Date(t - 4 * H); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
   function earn(s, a, now) {
-    const d = dayKey(now), y = new Date(now); y.setDate(y.getDate() - 1);
+    const d = dayKey(now); // day rolls over at 4 am (dayKey)
     const n = Object.assign({}, s), st = Object.assign({ n: 0, day: '' }, n.streak); let gain = 2;
-    if (st.day !== d) { st.n = st.day === dayKey(y) ? st.n + 1 : 1; st.day = d; gain += Math.min(st.n, 7); }
+    if (st.day !== d) { st.n = st.day === dayKey(now - DAY) ? st.n + 1 : 1; st.day = d; gain += Math.min(st.n, 7); }
     n.streak = st;
     n.quests = n.quests && n.quests.day === d ? { day: d, done: Object.assign({}, n.quests.done) } : { day: d, done: {} };
     if (QUESTS.indexOf(a) >= 0 && !n.quests.done[a]) { n.quests.done[a] = 1; gain += 10; if (QUESTS.every(q => n.quests.done[q])) gain += 15; }
@@ -62,6 +63,12 @@
 
   // Adventures: send the pet out for a while, collect coins and sometimes a micropet. Needs a happy-enough, awake pet.
   const ADV = { garden: { name: 'Garden', mins: 15, coins: [8, 14], chance: .25 }, beach: { name: 'Beach', mins: 60, coins: [20, 32], chance: .4 }, forest: { name: 'Forest', mins: 240, coins: [50, 80], chance: .7 } };
+  // Postcards: a short note from every trip (last 20 kept). {n} is the pet's name.
+  const CARDS = {
+    garden: ['{n} sniffed every flower and sneezed twice.', '{n} found a very good patch of sun.', '{n} watched a snail cross the path. It took ages.', '{n} chased a butterfly and lost, happily.', '{n} dug a tiny hole and forgot why.', '{n} napped under the big leaf.'],
+    beach: ['{n} collected three shells and kept the shiny one.', '{n} met a crab. They agreed to disagree.', '{n} paddled in the waves and came back soggy.', '{n} built a lopsided sandcastle.', '{n} watched the boats go by.', '{n} found a smooth stone and carried it all day.'],
+    forest: ['{n} followed a trail of mushrooms.', '{n} heard an owl and said hello back.', '{n} climbed a log and felt very tall.', '{n} found a quiet spot and just listened.', '{n} met a squirrel who talked too much.', '{n} came home with a leaf in their hair.']
+  };
   function go(s, id, now) {
     if (!ADV[id]) return { s, ok: false, msg: '' };
     if (s.trip) return { s, ok: false, msg: s.name + ' is already out' };
@@ -74,8 +81,9 @@
     const a = ADV[s.trip.id], n = Object.assign({}, s), have = n.micro || [], left = micro.filter(m => have.indexOf(m) < 0);
     const gain = a.coins[0] + Math.floor(rnd() * (a.coins[1] - a.coins[0] + 1)); let found = '';
     if (left.length && rnd() < a.chance) found = left[Math.floor(rnd() * left.length)];
-    delete n.trip; Object.assign(n, grant(n, gain)); if (found) n.micro = have.concat(found);
-    return { s: n, ok: true, gain, found, msg: n.name + ' is back! +' + gain + ' coins' };
+    const card = { t: now, id: s.trip.id, x: CARDS[s.trip.id][Math.floor(rnd() * 6)].replace('{n}', n.name) };
+    delete n.trip; Object.assign(n, grant(n, gain)); n.cards = (n.cards || []).concat(card).slice(-20); if (found) n.micro = have.concat(found);
+    return { s: n, ok: true, gain, found, card, msg: n.name + ' is back! +' + gain + ' coins' };
   }
 
   // Focus timer: stay off the app for a while, earn 1 coin a minute. Cancelling costs nothing.
@@ -86,13 +94,23 @@
     const n = decay(s, now), m = s.focus.mins; delete n.focus; Object.assign(n, grant(n, m)); n.fun = Math.min(MAX, n.fun + 10);
     return { s: n, ok: true, gain: m };
   }
-  // Pop game: score = bubbles popped in 15 s. 1 coin per 2 pops (max 10), 3 paid plays a day.
-  function gameDone(s, score, now) {
-    const d = dayKey(now), g = s.games && s.games.day === d ? s.games.n : 0;
+  // Mini-games (pop, catch, memory): each pays up to 10 coins, 3 paid plays a day per game. score is popped/caught bubbles or memory moves.
+  const PAY = { pop: x => Math.floor(x / 2), catch: x => Math.floor(x / 2), memory: x => Math.max(2, 14 - x) };
+  function gameDone(s, score, now, kind) {
+    kind = PAY[kind] ? kind : 'pop'; const d = dayKey(now), gm = s.games && s.games.day === d ? s.games : { day: d }, g = gm[kind] || 0;
     if (g >= 3) return { s, gain: 0 };
-    const gain = Math.min(10, Math.floor(score / 2));
-    return { s: Object.assign({}, s, grant(s, gain), { games: { day: d, n: g + 1 } }), gain };
+    const gain = Math.min(10, PAY[kind](score));
+    return { s: Object.assign({}, s, grant(s, gain), { games: Object.assign({}, gm, { [kind]: g + 1 }) }), gain };
   }
+  // Monthly micropet: free for everyone, one per calendar month. ids is Micro's monthly order (January first).
+  const monthKey = now => { const d = new Date(now); return d.getFullYear() + '-' + (d.getMonth() + 1); };
+  function monthly(s, now, ids) {
+    const id = ids[new Date(now).getMonth()], k = monthKey(now); if (s.monthly === k) return { s, ok: false };
+    const have = s.micro || [], n = Object.assign({}, s, { monthly: k }); if (have.indexOf(id) < 0) n.micro = have.concat(id);
+    return { s: n, ok: true, id, had: have.indexOf(id) >= 0 };
+  }
+  // Ask friends for a hug: at most once every 6 hours. Friends see hugAsk on your synced pet.
+  const askHug = (s, now) => s.hugAsk && now - s.hugAsk < 6 * H ? { s, ok: false } : { s: Object.assign({}, s, { hugAsk: now }), ok: true };
 
   // Daily gift box and mood check-in. Everything here stays on the phone.
   const MOODS = ['great', 'good', 'okay', 'low', 'rough'];
@@ -129,13 +147,13 @@
   const note = (s, text, now) => Object.assign({}, s, { journal: (s.journal || []).concat({ t: now, x: String(text).slice(0, 80) }).slice(-40) });
 
   // A friend's wave or snack, applied when we next sync.
-  const gift = (s, kind, now) => { const n = decay(s, now), clamp = v => lim(v, n.hardcore); if (kind === 'wave') n.fun = clamp(n.fun + 10); else if (kind === 'cheer') n.energy = clamp(n.energy + 10); else if (kind === 'coins') n.coins = (n.coins || 0) + 10; else n.hunger = clamp(n.hunger + 20); return n; };
+  const gift = (s, kind, now) => { const n = decay(s, now), clamp = v => lim(v, n.hardcore); if (kind === 'wave') n.fun = clamp(n.fun + 10); else if (kind === 'cheer') n.energy = clamp(n.energy + 10); else if (kind === 'hug') { n.fun = clamp(n.fun + 15); n.energy = clamp(n.energy + 5); delete n.hugAsk; } else if (kind === 'coins') n.coins = (n.coins || 0) + 10; else n.hunger = clamp(n.hunger + 20); return n; };
 
   const stage = (s, now) => !s.hatchedAt ? 'egg' : (d => d < 2 ? 'baby' : d < 7 ? 'child' : d < 14 ? 'teen' : 'adult')((now - s.hatchedAt) / DAY);
   const mood = s => s.asleep ? 'sleep' : Math.min(s.hunger, s.fun, s.energy, s.clean) < 25 ? 'sad' : 'happy';
   const NEED = { hunger: 'is hungry', fun: 'is bored', energy: 'is sleepy', clean: 'is a bit grubby' };
   const status = s => { if (s.asleep) return s.name + ' is asleep'; const k = Object.keys(NEED).reduce((a, b) => s[a] <= s[b] ? a : b); return s[k] < 40 ? s.name + ' ' + NEED[k] : s.name + ' is happy'; };
 
-  const api = { PER, title, LVL, TIER, TIERLV, ROLL, roll, MOODS, openBox, checkin, visitor, note, FOCUS, focusStart, focusDone, gameDone, ADV, go, collect, earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
+  const api = { PER, title, LVL, TIER, TIERLV, ROLL, roll, MOODS, openBox, checkin, visitor, note, FOCUS, focusStart, focusDone, gameDone, monthly, monthKey, askHug, CARDS, ADV, go, collect, earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
   if (typeof module !== 'undefined') module.exports = api; else root.Pet = api;
 })(this);

@@ -1,7 +1,7 @@
 @font-face{font-family:Nunito;src:url(fonts/nunito-latin-wght-normal.woff2) format("woff2");font-weight:200 1000;font-display:swap}
 @font-face{font-family:Fredoka;src:url(fonts/fredoka-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:Fredoka;src:url(fonts/fredoka-latin-600-normal.woff2) format("woff2");font-weight:600 800;font-display:swap}
-:root{--bg:#fff4e6;--ink:#4a3a30;--soft:#8a7566;--card:#fff;--line:#f0dcc3;--lcd:#fbe9d2;--lcdink:#4a3a30;--peach:#ffd9b8;--sage:#cfe9d2;--shadow:0 6px 16px #b9824a22;--hd:Fredoka,Nunito,ui-rounded,system-ui,sans-serif}
+:root{--bg:#fff4e6;--ink:#4a3a30;--soft:#7a6455;--card:#fff;--line:#f0dcc3;--lcd:#fbe9d2;--lcdink:#4a3a30;--peach:#ffd9b8;--sage:#cfe9d2;--shadow:0 6px 16px #b9824a22;--hd:Fredoka,Nunito,ui-rounded,system-ui,sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Nunito,ui-rounded,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 body{background:radial-gradient(circle at 15% 0,#ffe8cc 0,#fff4e6 45%) fixed}
@@ -51,3 +51,7 @@ button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:3px
 .big.small{min-height:46px;font-size:16px;margin-top:6px}.daily .chips{justify-content:center}.jr{list-style:none;padding:0;margin:0}.jr li{background:var(--card);border-radius:16px;padding:8px 12px;margin-bottom:6px;font-size:14px;box-shadow:var(--shadow)}.jr b{font-family:var(--hd);color:var(--soft);margin-right:6px}
 .chip.rare{box-shadow:0 3px 0 #8ec5ff}.chip.epic{box-shadow:0 3px 0 #c9a0ff;background:#f6eeff}.xp{height:8px;width:160px;margin:6px auto 0;background:#f3e6d4;border-radius:6px;overflow:hidden}.xp i{display:block;height:100%;background:#ff8a5c}.giftrow{display:flex;gap:8px}.giftrow select{flex:1;min-height:44px;border:3px solid var(--line);border-radius:14px;background:var(--card);font:inherit;color:var(--ink);padding:0 8px}
 .chip.mythic{box-shadow:0 3px 0 #ffb347;background:linear-gradient(90deg,#fff3d6,#ffe6f2)}.giftrow{flex-wrap:wrap}.giftrow select{min-width:30%}
+
+.catch{grid-template-columns:repeat(3,1fr);gap:6px}.catch .cell,.mem .cell{aspect-ratio:auto;height:46px;border-radius:14px;display:grid;place-items:center}.mem{grid-template-columns:repeat(4,1fr);gap:8px}.mem .cell{height:64px}.cell .ic{width:26px;height:26px}
+.cards li{display:flex;gap:10px;align-items:center}.cards .ic{width:26px;height:26px;flex:none}.code{font-family:ui-monospace,monospace;word-break:break-all;user-select:all}.btns .ask{box-shadow:0 0 0 3px var(--peach)}
+.calm *,.calm *::before,.calm *::after{animation:none!important;transition:none!important}

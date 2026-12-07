@@ -1,8 +1,8 @@
 // Pixel Pet backend. Lives inside the "Pixel Pet data" Google Sheet (Extensions > Apps Script).
 // Run setup() once, then Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
 const ITEM_RE = /^item:(wear|room)\.[a-z]+\.[a-z0-9]+$/; // a bought cosmetic, e.g. item:wear.hat.crown
-const GIFT_TEXT = { wave: ' waved at you', snack: ' left you a snack', coins: ' sent you 10 coins', cheer: ' cheered your pet on' };
-const TABS = { Players: ['id', 'nick', 'key_hash', 'joined_at', 'pet_json', 'updated_at', 'last_push'], Gifts: ['time', 'from_id', 'to_id', 'kind', 'seen'], Config: ['key', 'value'] };
+const GIFT_TEXT = { hug: ' sent you a hug', wave: ' waved at you', snack: ' left you a snack', coins: ' sent you 10 coins', cheer: ' cheered your pet on' };
+const TABS = { Players: ['id', 'nick', 'key_hash', 'joined_at', 'pet_json', 'updated_at', 'last_push', 'tz'], Progress: ['id', 'updated_at', 'data_json'], Gifts: ['time', 'from_id', 'to_id', 'kind', 'seen'], Config: ['key', 'value'] };
 const ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
 const rand = n => Array.from({ length: n }, () => ABC[Math.floor(Math.random() * ABC.length)]).join('');
 const hash = k => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(k)).map(b => (b & 255).toString(16).padStart(2, '0')).join('');
@@ -11,7 +11,13 @@ const hash = k => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Str
 function backup() {
   const ss = SpreadsheetApp.getActive(), name = 'Backup ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   if (!ss.getSheetByName(name)) ss.getSheetByName('Players').copyTo(ss).setName(name);
+  trimGifts();
   ss.getSheets().filter(s => /^Backup /.test(s.getName())).sort((a, b) => a.getName() < b.getName() ? 1 : -1).slice(7).forEach(s => ss.deleteSheet(s));
+}
+// Also drops Gifts rows older than 30 days so the tab stays small.
+function trimGifts() {
+  const G = SpreadsheetApp.getActive().getSheetByName('Gifts'), v = G.getDataRange().getValues(), old = Date.now() - 30 * 864e5;
+  for (let n = v.length - 1; n > 0; n--) if (new Date(v[n][0]).getTime() < old) G.deleteRow(n + 1);
 }
 function setup() {
   const ss = SpreadsheetApp.getActive();
@@ -27,8 +33,8 @@ function setup() {
 
 // ---- Push notifications (OneSignal). Needs Script properties ONESIGNAL_APP_ID and ONESIGNAL_KEY; without them push is skipped.
 // OneSignal only ever sees the random player id (as its "external id"), never names or pet data beyond the message text.
-function quiet(cfg) {
-  const h = +Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'H'), a = +cfg.getRange('B3').getValue() || 22, b = +cfg.getRange('B4').getValue() || 8;
+function quiet(cfg, tz) {
+  const h = typeof tz === 'number' && !isNaN(tz) ? (new Date().getUTCHours() - Math.round(tz / 60) + 24) % 24 : +Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'H'), a = +cfg.getRange('B3').getValue() || 22, b = +cfg.getRange('B4').getValue() || 8;
   return a > b ? h >= a || h < b : h >= a && h < b;
 }
 function push(ids, body) {
@@ -43,10 +49,9 @@ function push(ids, body) {
 // Hourly timer: nudge players whose pet needs something. Uses the same slow decay as the app and never pings in quiet hours or more than once per 8 hours.
 function checkPets() {
   const ss = SpreadsheetApp.getActive(), P = ss.getSheetByName('Players'), rows = P.getDataRange().getValues();
-  if (quiet(ss.getSheetByName('Config'))) return;
-  const now = Date.now();
+  const cfg = ss.getSheetByName('Config'), now = Date.now();
   rows.forEach((x, n) => {
-    if (n < 1 || !x[4] || (x[6] && now - new Date(x[6]).getTime() < 24 * 36e5)) return;
+    if (n < 1 || !x[4] || quiet(cfg, x[7] === '' ? undefined : +x[7]) || (x[6] && now - new Date(x[6]).getTime() < 24 * 36e5)) return;
     let p; try { p = JSON.parse(x[4]); } catch (e) { return; }
     if (!p.hatchedAt) return;
     const h = Math.max(0, (now - (+p.t || now)) / 36e5), v = k => Math.max(10, (+p[k] || 0) - h * { hunger: 1.2, fun: 1, clean: .7, energy: p.asleep ? -8 : .8 }[k]);
@@ -75,18 +80,37 @@ function handle(r) {
     if (rows.length > 20) throw new Error('The group is full');
     if (rows.slice(1).some(x => String(x[1]).toLowerCase() === nick.toLowerCase())) throw new Error('Someone already has that name');
     const id = rand(10), key = rand(24);
-    P.appendRow([id, nick, hash(key), new Date(), '', '']);
+    P.appendRow([id, nick, hash(key), new Date(), '', '', '', '']);
     return { id, key };
   }
   const i = rows.findIndex((x, n) => n > 0 && x[0] === r.id && x[2] === hash(r.key));
   if (i < 1) throw new Error('Not signed in');
   if (r.action === 'sync') {
-    if (r.pet) { const j = JSON.stringify(r.pet); if (j.length > 2000) throw new Error('Pet data too big'); P.getRange(i + 1, 5, 1, 2).setValues([[j, new Date()]]); }
+    if (typeof r.tz === 'number' && r.tz >= -840 && r.tz <= 840) P.getRange(i + 1, 8).setValue(r.tz);
+    if (r.pet) {
+      const j = JSON.stringify(r.pet); if (j.length > 2000) throw new Error('Pet data too big');
+      let was = 0; try { was = +JSON.parse(rows[i][4]).hugAsk || 0; } catch (e) {}
+      P.getRange(i + 1, 5, 1, 2).setValues([[j, new Date()]]);
+      // A new hug request pings the other players (respecting each one's quiet hours).
+      if (+r.pet.hugAsk > was && +r.pet.hugAsk > Date.now() - 36e5) { const cfg = ss.getSheetByName('Config'); rows.forEach((x, n) => { if (n > 0 && x[0] !== r.id && !quiet(cfg, x[7] === '' ? undefined : +x[7])) push([x[0]], rows[i][1] + ' could use a hug'); }); }
+    }
+    if (typeof r.prog === 'string') {
+      if (r.prog.length > 20000) throw new Error('Progress too big');
+      JSON.parse(r.prog); const B = ss.getSheetByName('Progress') || ss.insertSheet('Progress'), bv = B.getDataRange().getValues(), at = bv.findIndex((x, n) => n > 0 && x[0] === r.id);
+      if (!bv.length) B.appendRow(TABS.Progress);
+      if (at > 0) B.getRange(at + 1, 2, 1, 2).setValues([[new Date(), r.prog]]); else B.appendRow([r.id, new Date(), r.prog]);
+    }
     const nick = id => (rows.find(x => x[0] === id) || [])[1] || 'A friend';
     const friends = rows.slice(1).filter(x => x[0] !== r.id && x[4]).map(x => ({ id: x[0], nick: x[1], pet: JSON.parse(x[4]) }));
     const gifts = [], gv = G.getDataRange().getValues();
     gv.forEach((g, n) => { if (n > 0 && g[2] === r.id && g[4] !== true && gifts.length < 10) { gifts.push({ from: nick(g[1]), kind: g[3] }); G.getRange(n + 1, 5).setValue(true); } });
     return { friends, gifts: gifts.slice(0, 10) };
+  }
+  if (r.action === 'restore') {
+    // Signing in with the recovery code (id.key) already passed the check above; hand back the saved pet and progress.
+    const B = ss.getSheetByName('Progress'), bv = B ? B.getDataRange().getValues() : [], at = bv.find((x, n) => n > 0 && x[0] === r.id);
+    let pet = null; try { pet = JSON.parse(rows[i][4]); } catch (e) {}
+    return { pet, prog: at ? String(at[2]) : '' };
   }
   if (r.action === 'gift') {
     if (!GIFT_TEXT[r.kind] && !ITEM_RE.test(r.kind)) throw new Error('Unknown gift');
@@ -94,8 +118,10 @@ function handle(r) {
     const gv = G.getDataRange().getValues(), hourAgo = Date.now() - 36e5;
     if (gv.some((g, n) => n > 0 && g[1] === r.id && g[2] === r.to && g[3] === r.kind && new Date(g[0]).getTime() > hourAgo)) throw new Error('Already sent one this hour');
     if (ITEM_RE.test(r.kind) && gv.some((g, n) => n > 0 && g[1] === r.id && g[2] === r.to && String(g[3]).indexOf('item:') === 0 && new Date(g[0]).getTime() > Date.now() - 864e5)) throw new Error('One gift item per friend per day');
+    if (r.kind === 'coins' && gv.filter((g, n) => n > 0 && g[1] === r.id && g[3] === 'coins' && new Date(g[0]).getTime() > Date.now() - 864e5).length >= 5) throw new Error('That is plenty of coins for today');
     G.appendRow([new Date(), r.id, r.to, r.kind, false]);
-    if (!quiet(ss.getSheetByName('Config'))) push([r.to], rows[i][1] + GIFT_TEXT[r.kind] || ' sent you a gift');
+    const to = rows.find(x => x[0] === r.to);
+    if (!quiet(ss.getSheetByName('Config'), to[7] === '' ? undefined : +to[7])) push([r.to], rows[i][1] + GIFT_TEXT[r.kind] || ' sent you a gift');
     return { ok: true };
   }
   throw new Error('Unknown action');

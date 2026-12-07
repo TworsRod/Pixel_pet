@@ -1,7 +1,7 @@
 // Run: node apps-script/test.js  (checks the backend rules against an in-memory fake of Google Sheets)
 const fs=require('fs'),crypto=require('crypto'),assert=require('assert');
 const mk=(h)=>{const d=[h.slice()];return{d,getDataRange:()=>({getValues:()=>d.map(r=>r.slice())}),appendRow:r=>d.push(r),getRange:(a,b,c,e)=>typeof a==='string'?{getValue:()=>(d[+a.slice(1)-1]||[])[a[0]==='A'?0:1],setValues:v=>{const [A,B]=a.split(':');d[+A.slice(1)-1]=v[0]}}:({setValues:v=>{v[0].forEach((x,k)=>d[a-1][b-1+k]=x)},setValue:v=>{d[a-1][b-1]=v}})}};
-const sheets={Players:mk(['id','nick','key_hash','joined_at','pet_json','updated_at','last_push']),Gifts:mk(['time','from_id','to_id','kind','seen']),Config:mk(['key','value'])};sheets.Config.d[1]=['group_code','ABC234'];sheets.Config.d[2]=['quiet_start',22];sheets.Config.d[3]=['quiet_end',8];
+const sheets={Players:mk(['id','nick','key_hash','joined_at','pet_json','updated_at','last_push','tz']),Progress:mk(['id','updated_at','data_json']),Gifts:mk(['time','from_id','to_id','kind','seen']),Config:mk(['key','value'])};sheets.Config.d[1]=['group_code','ABC234'];sheets.Config.d[2]=['quiet_start',22];sheets.Config.d[3]=['quiet_end',8];
 global.SpreadsheetApp={getActive:()=>({getSheetByName:n=>sheets[n]})};
 global.Utilities={DigestAlgorithm:{SHA_256:1},computeDigest:(a,s)=>[...crypto.createHash('sha256').update(s).digest()].map(b=>b>127?b-256:b)};
 const sent=[];global.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='ONESIGNAL_APP_ID'?'app':'key'})};global.UrlFetchApp={fetch:(u,o)=>sent.push(JSON.parse(o.payload))};global.Session={getScriptTimeZone:()=>'UTC'};let HOUR=12;global.Utilities.formatDate=()=>String(HOUR);global.Utilities.getUuid=()=>'u';
@@ -31,3 +31,21 @@ assert.ok(call({action:'gift',id:a.id,key:a.key,to:b.id,kind:'item:wear.hat.crow
 assert.ok(call({action:'gift',id:a.id,key:a.key,to:b.id,kind:'item:room.left.tree'}).error,'one item a day');
 assert.ok(call({action:'gift',id:b.id,key:b.key,to:a.id,kind:'item:../../x'}).error,'bad item key');
 console.log('gift kinds ok');
+
+{ // backup, restore, hug ask, time zones, coin cap
+  const c = call({ action: 'join', code: 'ABC234', nick: 'Cy' });
+  call({ action: 'sync', id: c.id, key: c.key, pet: { name: 'Cy', hatchedAt: 1 }, prog: JSON.stringify({ coins: 77, owned: ['wear.hat.crown'] }) });
+  call({ action: 'sync', id: c.id, key: c.key, pet: { name: 'Cy', hatchedAt: 1 }, prog: JSON.stringify({ coins: 80 }) });
+  assert.strictEqual(sheets.Progress.d.length, 2, 'one progress row per player, updated in place');
+  const r = call({ action: 'restore', id: c.id, key: c.key }); assert.strictEqual(JSON.parse(r.prog).coins, 80); assert.strictEqual(r.pet.name, 'Cy');
+  assert.ok(call({ action: 'restore', id: c.id, key: 'nope' }).error, 'wrong code');
+  assert.ok(call({ action: 'sync', id: c.id, key: c.key, prog: 'x'.repeat(20001) }).error, 'big progress refused');
+  const n = sent.length; HOUR = 12;
+  call({ action: 'sync', id: c.id, key: c.key, pet: { name: 'Cy', hatchedAt: 1, hugAsk: Date.now() } });
+  assert.ok(sent.length > n && sent[sent.length - 1].contents.en === 'Cy could use a hug', 'hug ask pings friends');
+  const m = sent.length; call({ action: 'sync', id: c.id, key: c.key, pet: { name: 'Cy', hatchedAt: 1, hugAsk: Date.now() } }); assert.strictEqual(sent.length, m, 'same ask does not ping twice');
+  assert.ok(call({ action: 'gift', id: b.id, key: b.key, to: c.id, kind: 'hug' }).ok, 'hug gift');
+  for (let i = 0; i < 6; i++) { const g = sheets.Gifts.d; g.push([new Date(), c.id, a.id, 'coins', true]); }
+  assert.ok(call({ action: 'gift', id: c.id, key: c.key, to: a.id, kind: 'coins' }).error, 'coin gift cap');
+  console.log('backup and hugs ok');
+}
