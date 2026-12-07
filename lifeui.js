@@ -74,7 +74,7 @@ function lifeClick(d) {
   }
   if (d.ing) { const i = cookSel.indexOf(d.ing); if (i >= 0) cookSel.splice(i, 1); else if (cookSel.length < 2) cookSel.push(d.ing); else cookSel = [d.ing]; draw(); return true; }
   if (d.a === 'cook') { const r = Life.cook(st, cookSel[0], cookSel[1], Date.now()); msg = r.msg; if (r.ok) { st = r.s; jot('Cooked ' + r.dish.toLowerCase()); Sfx.play('fanfare'); cookSel = []; save(); queueSync(); } else Sfx.play('err'); draw(); return true; }
-  if (d.story) { const r = Life.startStory(st, d.story, Date.now()); if (r.ok) { st = r.s; jot('Started a story: ' + Life.story(d.story).title); save(); } draw(); return true; }
+  if (d.story) { const r = Life.startStory(st, d.story, Date.now()); if (r.ok) { st = r.s; jot('Started a story: ' + Life.story(d.story).title); save(); } else msg = r.msg || ''; draw(); return true; }
   if (d.choose) { const r = Life.choose(st, d.choose, Date.now()); if (r.ok) { st = r.s; msg = r.out.replace(/\{n\}/g, st.name) + (r.done ? ' ' + r.end.replace(/\{n\}/g, st.name) + ' +' + r.reward.c + ' coins' : ' Next step in 8 hours.'); if (r.done) { jot('Finished a story'); Sfx.play('fanfare'); } save(); queueSync(); } draw(); return true; }
   if (d.prac) { const r = Life.practice(st, d.prac, Date.now()); msg = r.msg; if (r.ok) { st = r.s; Sfx.play(r.learned ? 'fanfare' : 'ok'); if (r.learned) jot('Learned ' + Life.TRICKS[d.prac].toLowerCase()); save(); queueSync(); } else Sfx.play('err'); draw(); return true; }
   if (d.show) { showT = d.show; msg = st.name + TMSG[d.show]; Sfx.play('ok'); draw(); return true; }

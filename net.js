@@ -1,4 +1,12 @@
 // Talks to the Apps Script backend. text/plain keeps the request "simple" so the browser skips a CORS preflight.
+// Clock guard: the game never trusts the phone's clock alone. Time never runs backwards, and when we hear from the server
+// and the phone is more than 2 minutes off, we use the server's time. (Offline, nothing can be checked, so cheating there only hurts yourself.)
+(function () {
+  const REAL = Date.now.bind(Date), ls = k => { try { return +localStorage.getItem(k) || 0; } catch (e) { return 0; } }, put = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} };
+  let skew = ls('pixelpet.skew'), hi = ls('pixelpet.hi'), saved = hi;
+  Date.now = () => { const t = Math.max(REAL() - skew, hi); if (t > hi) { hi = t; if (t - saved > 15000) { saved = t; put('pixelpet.hi', t); } } return t; };
+  window.Clock = { raw: REAL, check(serverNow, t0) { if (!serverNow) return; const d = (t0 + REAL()) / 2 - serverNow; skew = Math.abs(d) > 12e4 ? d : 0; hi = REAL() - skew; saved = hi; put('pixelpet.skew', skew); put('pixelpet.hi', hi); } };
+})();
 (function () {
   const K = 'pixelpet.net'; let c = null;
   try { c = JSON.parse(localStorage.getItem(K)); } catch (e) {}
@@ -9,7 +17,7 @@
   window.Net = {
     enabled: () => !!window.PET_API, joined: () => !!c, id: () => c && c.id,
     async join(code, nick) { const j = await call({ action: 'join', code, nick }); c = { id: j.id, key: j.key }; try { localStorage.setItem(K, JSON.stringify(c)); } catch (e) {} },
-    sync: (pet, prog) => call({ action: 'sync', id: c.id, key: c.key, pet, prog, tz: new Date().getTimezoneOffset() }),
+    sync: async (pet, prog) => { const t0 = Clock.raw(); const j = await call({ action: 'sync', id: c.id, key: c.key, pet, prog, tz: new Date().getTimezoneOffset() }); Clock.check(j.now, t0); return j; },
     code: () => c ? c.id + '.' + c.key : '',
     async recover(code) { const [id, key] = String(code || '').trim().split('.'); if (!id || !key) throw new Error('That code does not look right'); const j = await call({ action: 'restore', id, key }); c = { id, key }; try { localStorage.setItem(K, JSON.stringify(c)); } catch (e) {} return j; },
     gift: (to, kind) => call({ action: 'gift', id: c.id, key: c.key, to, kind })

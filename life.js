@@ -40,7 +40,8 @@
     const k = rkey(a, b), pan = s.pantry || {};
     if (!ING[a] || !ING[b] || (pan[a] || 0) < 1 || (pan[b] || 0) < (a === b ? 2 : 1)) return { s, ok: false, msg: 'You need both ingredients first' };
     if (!R[k]) return { s, ok: false, msg: 'Hmm, that mix did not work. Nothing was used.' };
-    let n = P.decay(s, now); n.pantry = add(add(pan, a, -1), b, -1); const clamp = v => Math.max(n.hardcore ? 0 : 10, Math.min(100, v));
+    const d0 = P.decay(s, now); if (!Object.keys(R[k][1]).some(x => d0[x] < 90)) return { s, ok: false, msg: s.name + ' is not hungry or bored enough for that right now. Nothing was used.' };
+    let n = d0; n.pantry = add(add(pan, a, -1), b, -1); const clamp = v => Math.max(n.hardcore ? 0 : 10, Math.min(100, v));
     Object.keys(R[k][1]).forEach(x => { n[x] = clamp(n[x] + R[k][1][x]); });
     const first = (s.recipes || []).indexOf(k) < 0; n.recipes = first ? (s.recipes || []).concat(k) : s.recipes; n = give(n, first ? 12 : 4);
     return { s: n, ok: true, dish: R[k][0], first, msg: s.name + ' enjoyed the ' + R[k][0].toLowerCase() + (first ? '! New recipe, +12 coins' : '. +4 coins') };
@@ -81,13 +82,13 @@
       ends: ['The sea sends back a shiny coin purse.', 'The shell turns out to be lucky: it holds a few seeds and some coins.'], rewards: [{ c: 40, ing: { fish: 1, seaweed: 1 } }, { c: 30, seeds: { berry: 1, carrot: 1 } }] }
   ];
   const story = id => STORIES.find(x => x.id === id);
-  function startStory(s, id, now) { if (s.story || !story(id)) return { s, ok: false }; return { s: cp(s, { story: { id, step: 0, picks: '', ready: now } }), ok: true }; }
+  function startStory(s, id, now) { if (s.story || !story(id)) return { s, ok: false }; if (((s.storyAt || {})[id] || 0) > now - 7 * DAY) return { s, ok: false, msg: 'That story needs a week to feel fresh again' }; return { s: cp(s, { story: { id, step: 0, picks: '', ready: now } }), ok: true }; }
   const storyNow = (s, now) => s.story && s.story.ready <= now ? story(s.story.id).steps[s.story.step] : null;
   function choose(s, c, now) {
     if (!storyNow(s, now) || (c !== 'a' && c !== 'b')) return { s, ok: false };
     const st = story(s.story.id), step = st.steps[s.story.step], picks = s.story.picks + c, out = c === 'a' ? step.ra : step.rb;
     if (picks.length < 3) return { s: cp(s, { story: { id: st.id, step: s.story.step + 1, picks, ready: now + GAP } }), ok: true, out };
-    const e = (picks.match(/a/g) || []).length >= 2 ? 0 : 1, r = st.rewards[e]; let n = cp(s, { stories: (s.stories || []).concat(st.id) }); delete n.story; n = give(n, r.c);
+    const e = (picks.match(/a/g) || []).length >= 2 ? 0 : 1, r = st.rewards[e]; let n = cp(s, { stories: (s.stories || []).indexOf(st.id) < 0 ? (s.stories || []).concat(st.id) : s.stories, storyAt: cp(s.storyAt, { [st.id]: now }) }); delete n.story; n = give(n, r.c);
     Object.keys(r.ing || {}).forEach(k => { n.pantry = add(n.pantry, k, r.ing[k]); }); Object.keys(r.seeds || {}).forEach(k => { n.seeds = add(n.seeds, k, r.seeds[k]); });
     return { s: n, ok: true, out, done: true, end: st.ends[e], reward: r };
   }

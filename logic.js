@@ -76,7 +76,9 @@
   }
 
   // Adventures: send the pet out for a while, collect coins and sometimes a micropet. Needs a happy-enough, awake pet.
-  const ADV = { garden: { name: 'Garden', mins: 15, coins: [8, 14], chance: .25 }, beach: { name: 'Beach', mins: 60, coins: [20, 32], chance: .4 }, forest: { name: 'Forest', mins: 240, coins: [50, 80], chance: .7 } };
+  const ADV = { garden: { name: 'Garden', mins: 15, coins: [8, 14], chance: .25, cap: 2 }, beach: { name: 'Beach', mins: 60, coins: [20, 32], chance: .4, cap: 2 }, forest: { name: 'Forest', mins: 240, coins: [50, 80], chance: .7, cap: 1 } };
+  // Trips per day: pets need rest between outings, so a place can only be visited a few times a day. Needs a fed, rested pet.
+  const tripsLeft = (s, id, now) => ADV[id].cap - (s.advDay && s.advDay.day === dayKey(now) ? s.advDay[id] || 0 : 0);
   // Postcards: a short note from every trip (last 20 kept). {n} is the pet's name.
   const CARDS = {
     garden: ['{n} sniffed every flower and sneezed twice.', '{n} found a very good patch of sun.', '{n} watched a snail cross the path. It took ages.', '{n} chased a butterfly and lost, happily.', '{n} dug a tiny hole and forgot why.', '{n} napped under the big leaf.'],
@@ -87,7 +89,10 @@
     if (!ADV[id]) return { s, ok: false, msg: '' };
     if (s.trip) return { s, ok: false, msg: s.name + ' is already out' };
     if (s.asleep) return { s, ok: false, msg: s.name + ' is asleep' };
-    return { s: Object.assign({}, s, { trip: { id, end: now + ADV[id].mins * 60000 } }), ok: true, msg: s.name + ' set off to the ' + ADV[id].name.toLowerCase() };
+    if (s.hunger < 30 || s.energy < 30) return { s, ok: false, msg: s.name + ' needs a snack or a rest before going out' };
+    if (tripsLeft(s, id, now) < 1) return { s, ok: false, msg: s.name + ' has been to the ' + ADV[id].name.toLowerCase() + ' enough today, try tomorrow' };
+    const d = dayKey(now), ad = Object.assign({ day: d }, s.advDay && s.advDay.day === d ? s.advDay : {}); ad[id] = (ad[id] || 0) + 1;
+    return { s: Object.assign({}, s, { advDay: ad, trip: { id, end: now + ADV[id].mins * 60000 } }), ok: true, msg: s.name + ' set off to the ' + ADV[id].name.toLowerCase() };
   }
   // rnd is a 0..1 function so tests can fix the dice.
   function collect(s, now, micro, rnd) {
@@ -186,6 +191,6 @@
   const NEED = { hunger: 'is hungry', fun: 'is bored', energy: 'is sleepy', clean: 'is a bit grubby' };
   const status = s => { if (s.asleep) return s.name + ' is asleep'; const k = Object.keys(NEED).reduce((a, b) => s[a] <= s[b] ? a : b); return s[k] < 40 ? s.name + ' ' + NEED[k] : s.name + ' ' + { greedy: 'is dreaming about snacks', sleepy: 'is yawning happily', playful: 'wants to play', shy: 'is peeking out from behind the plant' }[quirkOf(s)]; };
 
-  const api = { why, PER, title, LVL, TIER, TIERLV, ROLL, roll, MOODS, openBox, checkin, visitor, note, FOCUS, focusStart, focusDone, gameDone, grantCoins, monthly, monthKey, askHug, QUIRKS, quirkOf, FORMS, form, EVGOAL, EVENTS, eventNow, claimEvent, wild, CARDS, ADV, go, collect, earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
+  const api = { tripsLeft, why, PER, title, LVL, TIER, TIERLV, ROLL, roll, MOODS, openBox, checkin, visitor, note, FOCUS, focusStart, focusDone, gameDone, grantCoins, monthly, monthKey, askHug, QUIRKS, quirkOf, FORMS, form, EVGOAL, EVENTS, eventNow, claimEvent, wild, CARDS, ADV, go, collect, earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
   if (typeof module !== 'undefined') module.exports = api; else root.Pet = api;
 })(this);

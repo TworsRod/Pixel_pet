@@ -15,5 +15,9 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   await p.click('[data-tab="friends"]'); assert.ok(await p.$('svg.map'), 'map');
   await p.click('[data-visit="f1"]'); await p.waitForTimeout(150);
   await p.click('[data-tab="play"]'); await p.click('[data-tour="replay"]'); assert.ok(await p.$('.tour'), 'replay'); await p.click('[data-tour="skip"]'); await p.click('[data-tab="play"]'); for (const g of ['pop', 'catch', 'memory', 'fish']) { await p.click(`[data-g="${g}"]`); await p.waitForTimeout(300); assert.ok(await p.$(g === 'fish' ? '.fishbtn' : '.pop'), g); await p.reload(); await p.waitForTimeout(600); await p.click('[data-tab="play"]'); }
+  const sw = await p.evaluate(() => { st.owned = ['wear.hat.crown']; st.esc = []; const r = receiveSwap('Bo', 'swapok:wear.hat.crown:room.left.sofa'); const out = { r, owned: st.owned.slice() }; st.esc = [{ to: 'Bo', give: 'wear.hat.crown', want: 'room.left.sofa', t: Date.now() }]; st.owned = []; const r2 = receiveSwap('Bo', 'swapok:wear.hat.crown:room.left.sofa'); out.r2 = r2; out.owned2 = st.owned.slice(); out.esc2 = st.esc.length; return out; });
+  assert.strictEqual(sw.r, '', 'unsolicited swapok ignored'); assert.deepStrictEqual(sw.owned, ['wear.hat.crown']); assert.ok(sw.r2.length && sw.owned2.indexOf('room.left.sofa') >= 0 && sw.esc2 === 0, 'matching swapok pays out');
+  const ck = await p.evaluate(() => { const raw = Clock.raw; Clock.check(raw() - 3 * 864e5, raw()); const a = raw() - Date.now(); Clock.check(raw(), raw()); return [a, raw() - Date.now()]; });
+  assert.ok(Math.abs(ck[0] - 3 * 864e5) < 5e3 && Math.abs(ck[1]) < 5e3, 'clock follows server time ' + ck);
   assert.deepStrictEqual(errs, []); console.log('ui ok'); await b.close(); srv.kill();
 })().catch(e => { console.error(e); process.exit(1); });

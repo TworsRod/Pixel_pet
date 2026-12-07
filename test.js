@@ -131,3 +131,15 @@ console.log('wardrobe ok');
   if (P.act(Object.assign({}, z.s, { energy: 92 }), 'sleep', t).s.asleep) throw new Error('cannot wake when rested');
   console.log('limits ok');
 }
+{ // audit: adventures, cooking, stories can't be farmed
+  const P = require('./logic.js'), L = require('./life.js'), n = new Date(2026, 5, 10, 12).getTime(), H = 36e5;
+  let s = Object.assign(P.fresh('corgi', '#fff', 'Pip', n), { hatchedAt: n - 9e8 });
+  const run = (s, id, t) => { const g = P.go(s, id, t); return g.ok ? P.collect(g.s, t + 5 * H, ['bee'], () => 0).s : null; };
+  let a = run(s, 'forest', n); if (!a || P.go(a, 'forest', n + 6 * H).ok) throw new Error('forest cap');
+  if (P.go(Object.assign({}, s, { hunger: 20 }), 'garden', n).ok || P.go(Object.assign({}, s, { energy: 20 }), 'garden', n).ok) throw new Error('needs fed and rested');
+  let g = s; for (let i = 0; i < 2; i++) g = run(g, 'garden', n + i * H); if (!g || P.go(g, 'garden', n + 3 * H).ok) throw new Error('garden cap'); if (!P.go(g, 'garden', n + 24 * H).ok) throw new Error('new day resets cap');
+  const f = Object.assign(L.init(s), { hunger: 100, fun: 100, clean: 100, energy: 100, pantry: { honey: 2, berry: 2 } }); if (L.cook(f, 'berry', 'honey', n).ok || L.cook(f, 'berry', 'honey', n).s.pantry.honey !== 2) throw new Error('cooks when not needed');
+  let t = L.startStory(L.init(s), 'lantern', n).s; for (let i = 0; i < 3; i++) t = L.choose(t, 'a', n + (i + 1) * 9 * H * 1).s || t;
+  const d = L.startStory(L.init(s), 'lantern', n).s; let q = d; for (let i = 0; i < 3; i++) q = L.choose(q, 'a', n + i * 9 * H).s; if (q.story) throw new Error('story did not finish'); if (L.startStory(q, 'lantern', n + 30 * H).ok || !L.startStory(q, 'lantern', n + 8 * 24 * H).ok) throw new Error('story repeat limit');
+  console.log('audit logic ok');
+}

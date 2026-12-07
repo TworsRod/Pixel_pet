@@ -67,5 +67,7 @@ console.log('gift kinds ok');
   const hb = new Date(Date.now() - 4 * 36e5); hb.setFullYear(hb.getFullYear() - 1);
   call({ action: 'sync', id: e.id, key: e.key, pet: { name: 'Eli', hatchedAt: hb.getTime() + 4 * 36e5 } });
   const m = sent.length; birthdays(); assert.ok(sent.length > m && /Eli's pet's birthday today/.test(sent[m].contents.en), 'birthday push');
+  assert.ok(typeof call({ action: 'sync', id: d.id, key: d.key }).now === 'number', 'server time returned');
+  for (let i = 0; i < 45; i++) sheets.Gifts.d.push([new Date(), e.id, d.id, 'wave', true]); assert.ok(/plenty of gifts/.test(call({ action: 'gift', id: e.id, key: e.key, to: d.id, kind: 'snack' }).error), 'daily gift cap');
   console.log('round 2 script ok');
 }

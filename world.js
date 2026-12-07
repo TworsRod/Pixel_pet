@@ -49,11 +49,15 @@ const wanted = f => { const o = [], add = key => { if (validKey(key) && !(st.own
   Object.keys(f.pet.wear || {}).forEach(k => add('wear.' + k + '.' + f.pet.wear[k])); ['deco', 'rug', 'left', 'right'].forEach(k => r[k] && add('room.' + k + '.' + r[k])); (r.pcs || []).forEach(p => add('room.left.' + p.id)); return o; };
 const swapBox = f => { const a = spare(), b = wanted(f); if (!a.length || !b.length) return `<h2 class="grp">Swap items</h2><p class="say">${!a.length ? 'You need a spare item (owned but not in use) to offer a swap.' : esc(f.nick) + ' is not using anything you could swap for.'}</p>`;
   return `<h2 class="grp">Swap items</h2><div class="giftrow"><select id="sw-give" aria-label="Item you give">${a.map(k => `<option value="${k}">Give: ${esc(itemName(k))}</option>`).join('')}</select><select id="sw-want" aria-label="Item you want">${b.map(k => `<option value="${k}">Want: ${esc(itemName(k))}</option>`).join('')}</select></div><button class="link" data-a="swap">Offer this swap</button>`; };
+// Gaining an item you already have pays half its price back instead.
+const gainItem = key => { if ((st.owned || []).indexOf(key) < 0) st.owned = (st.owned || []).concat(key); else st.coins = (st.coins || 0) + Math.floor(priceOf(...key.split('.')) / 2); };
+// Offers nobody answered in 4 days come back to you.
+const escBack = () => { const now = Date.now(), old = (st.esc || []).filter(x => now - x.t >= 4 * 864e5); if (old.length) { old.forEach(x => gainItem(x.give)); st.esc = st.esc.filter(x => now - x.t < 4 * 864e5); save(); } };
 const takeOut = key => { st.owned = (st.owned || []).filter(k => k !== key); const [g, k, id] = key.split('.'); if (g === 'wear' && (st.wear || {})[k] === id) { st.wear = Object.assign({}, st.wear); delete st.wear[k]; } };
 const inboxBox = () => { const now = Date.now(), l = (st.inbox || []).filter(x => now - x.t < 2592e5); return l.length ? `<h2 class="grp">Swap offers</h2>${l.map((o, i) => `<div class="offer"><span>${esc(o.from)} offers <b>${esc(itemName(o.give))}</b> for your <b>${esc(itemName(o.want))}</b></span><button class="chip" data-acc="${i}">Accept</button><button class="chip" data-dec="${i}">No thanks</button></div>`).join('')}` : ''; };
 function receiveSwap(from, kind) {
   const [, a, b] = kind.split(':'); if (!validKey(a) || !validKey(b)) return '';
-  if (/^swapok:/.test(kind)) { takeOut(a); if ((st.owned || []).indexOf(b) < 0) st.owned = (st.owned || []).concat(b); jot(from + ' accepted the swap'); return esc(from) + ' accepted your swap! You now have the ' + esc(itemName(b)).toLowerCase(); }
+  if (/^swapok:/.test(kind)) { const e = (st.esc || []).findIndex(x => x.to === from && x.give === a && x.want === b); if (e < 0) return ''; st.esc = st.esc.filter((_, i) => i !== e); gainItem(b); jot(from + ' accepted the swap'); return esc(from) + ' accepted your swap! You now have the ' + esc(itemName(b)).toLowerCase(); }
   st.inbox = (st.inbox || []).filter(x => Date.now() - x.t < 2592e5).concat({ from, give: a, want: b, t: Date.now() }).slice(-5); return esc(from) + ' offered you a swap (see the Friends tab)';
 }
 function worldClick(d) {
@@ -61,13 +65,13 @@ function worldClick(d) {
   if (d.pc) { const o = (getRoom().pcs || []).concat({ id: d.pc, x: 24, y: 38 }); setPcs(o); selPc = Math.min(o.length, 6) - 1; save(); queueSync(); draw(); return true; }
   if (d.a === 'pcdel') { const o = (getRoom().pcs || []).slice(); o.splice(selPc >= 0 && o[selPc] ? selPc : o.length - 1, 1); selPc = -1; setPcs(o); save(); queueSync(); draw(); return true; }
   if (d.a === 'pcclear') { setPcs([]); selPc = -1; save(); queueSync(); draw(); return true; }
-  if (d.a === 'swap') { const a = (document.getElementById('sw-give') || {}).value, b = (document.getElementById('sw-want') || {}).value; if (!a || !b) return true; Net.gift(visit, 'swap:' + a + ':' + b).then(() => { msg = 'Swap offered. If they accept, it happens next time you open the app.'; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return true; }
+  if (d.a === 'swap') { const a = (document.getElementById('sw-give') || {}).value, b = (document.getElementById('sw-want') || {}).value; const f = friends.find(x => x.id === visit); if (!a || !b || !f) return true; if (spare().indexOf(a) < 0 || !validKey(b)) { msg = 'That item is not free to swap'; draw(); return true; } if ((st.esc || []).length >= 3) { msg = 'You already have 3 offers waiting. Give them a few days.'; draw(); return true; }
+    Net.gift(visit, 'swap:' + a + ':' + b).then(() => { st.owned = (st.owned || []).filter(k => k !== a); st.esc = (st.esc || []).concat({ to: f.nick, give: a, want: b, t: Date.now() }); save(); msg = 'Swap offered. Your ' + itemName(a).toLowerCase() + ' is set aside until they answer (it comes back after 4 days).'; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return true; }
   if (d.dec !== undefined) { const l = (st.inbox || []).filter(x => Date.now() - x.t < 2592e5); l.splice(+d.dec, 1); st.inbox = l; save(); draw(); return true; }
   if (d.acc !== undefined) {
     const l = (st.inbox || []).filter(x => Date.now() - x.t < 2592e5), o = l[+d.acc]; if (!o) return true; l.splice(+d.acc, 1); st.inbox = l; const f = friends.find(x => x.nick === o.from);
-    if ((st.owned || []).indexOf(o.want) < 0 || !f) { msg = !f ? 'That friend is not in your list right now' : 'You no longer have that item'; draw(); return true; }
-    takeOut(o.want); if ((st.owned || []).indexOf(o.give) < 0) st.owned = (st.owned || []).concat(o.give); else st.coins = (st.coins || 0) + Math.floor(priceOf(...o.give.split('.')) / 2);
-    jot('Swapped with ' + o.from); save(); msg = 'Swapped! You now have the ' + itemName(o.give).toLowerCase(); Net.gift(f.id, 'swapok:' + o.give + ':' + o.want).catch(() => {}); draw(); return true;
+    if (!f || spare().indexOf(o.want) < 0) { st.inbox = (st.inbox || []).concat(o); msg = !f ? 'That friend is not in your list right now' : 'You do not have that item free (it may be in use)'; draw(); return true; }
+    Net.gift(f.id, 'swapok:' + o.give + ':' + o.want).then(() => { takeOut(o.want); gainItem(o.give); jot('Swapped with ' + o.from); save(); msg = 'Swapped! You now have the ' + itemName(o.give).toLowerCase(); draw(); }).catch(x => { st.inbox = (st.inbox || []).concat(o); msg = esc(x.message); draw(); }); draw(); return true;
   }
   return false;
 }

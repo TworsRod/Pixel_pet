@@ -121,7 +121,7 @@ function handle(r) {
       let was = 0; try { was = +JSON.parse(rows[i][4]).hugAsk || 0; } catch (e) {}
       P.getRange(i + 1, 5, 1, 2).setValues([[j, new Date()]]);
       // A new hug request pings the other players (respecting each one's quiet hours).
-      if (+r.pet.hugAsk > was && +r.pet.hugAsk > Date.now() - 36e5) { const cfg = ss.getSheetByName('Config'); rows.forEach((x, n) => { if (n > 0 && x[0] !== r.id && !quiet(cfg, x[7] === '' ? undefined : +x[7])) push([x[0]], rows[i][1] + ' could use a hug'); }); }
+      if (+r.pet.hugAsk > was + 6 * 36e5 && +r.pet.hugAsk > Date.now() - 36e5 && +r.pet.hugAsk <= Date.now() + 6e4) { const cfg = ss.getSheetByName('Config'); rows.forEach((x, n) => { if (n > 0 && x[0] !== r.id && !quiet(cfg, x[7] === '' ? undefined : +x[7])) push([x[0]], rows[i][1] + ' could use a hug'); }); }
     }
     if (typeof r.prog === 'string') {
       if (r.prog.length > 20000) throw new Error('Progress too big');
@@ -133,7 +133,7 @@ function handle(r) {
     const friends = rows.slice(1).filter(x => x[0] !== r.id && x[4]).map(x => ({ id: x[0], nick: x[1], pet: JSON.parse(x[4]) }));
     const gifts = [], gv = G.getDataRange().getValues();
     gv.forEach((g, n) => { if (n > 0 && g[2] === r.id && g[4] !== true && gifts.length < 10) { gifts.push({ from: nick(g[1]), kind: g[3] }); G.getRange(n + 1, 5).setValue(true); } });
-    return { friends, gifts: gifts.slice(0, 10) };
+    return { friends, gifts: gifts.slice(0, 10), now: Date.now() };
   }
   if (r.action === 'restore') {
     // Signing in with the recovery code (id.key) already passed the check above; hand back the saved pet and progress.
@@ -147,6 +147,7 @@ function handle(r) {
     const gv = G.getDataRange().getValues(), hourAgo = Date.now() - 36e5;
     if (gv.some((g, n) => n > 0 && g[1] === r.id && g[2] === r.to && g[3] === r.kind && new Date(g[0]).getTime() > hourAgo)) throw new Error('Already sent one this hour');
     if (ITEM_RE.test(r.kind) && gv.some((g, n) => n > 0 && g[1] === r.id && g[2] === r.to && String(g[3]).indexOf('item:') === 0 && new Date(g[0]).getTime() > Date.now() - 864e5)) throw new Error('One gift item per friend per day');
+    if (gv.filter((g, n) => n > 0 && g[1] === r.id && new Date(g[0]).getTime() > Date.now() - 864e5).length >= 40) throw new Error('That is plenty of gifts for today');
     if (r.kind === 'coins' && gv.filter((g, n) => n > 0 && g[1] === r.id && g[3] === 'coins' && new Date(g[0]).getTime() > Date.now() - 864e5).length >= 5) throw new Error('That is plenty of coins for today');
     G.appendRow([new Date(), r.id, r.to, r.kind, false]);
     const to = rows.find(x => x[0] === r.to);
