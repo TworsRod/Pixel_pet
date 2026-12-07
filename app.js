@@ -15,7 +15,19 @@ const egg = c => `<svg viewBox="0 0 120 140" shape-rendering="crispEdges" role="
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 // Friends' pets come from other people's phones, so never trust their fields.
 const clean = p => ({ species: Sprites.has(p.species) ? p.species : (LEGACY[p.species] || 'corgi'), color: /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : COLORS[0], name: String(p.name || '?').slice(0, 12), hatchedAt: +p.hatchedAt || 0, t: +p.t || Date.now(), hunger: +p.hunger || 10, fun: +p.fun || 10, energy: +p.energy || 10, clean: +p.clean || 10, asleep: !!p.asleep, keepBaby: !!p.keepBaby, buddy: Micro.has(p.buddy) ? p.buddy : '', trip: p.trip && Pet.ADV[p.trip.id] ? { id: p.trip.id, end: +p.trip.end || 0 } : undefined, wear: Sprites.cleanWear(p.wear), room: Sprites.cleanRoom(p.room) });
-const tabs = () => `<nav class="tabs">${[['pet', 'My pet'], ['play', 'Play'], ['wardrobe', 'Wardrobe'], ['friends', 'Friends']].map(([k, l]) => `<button data-tab="${k}"${tab === k ? ' class="on"' : ''}>${l}</button>`).join('')}</nav>`;
+const IP = { k: '#6b4a3a', r: '#f0645a', g: '#6fbf73', w: '#fff', b: '#5aa9e6', d: '#3f7fb8', c: '#a8def5', y: '#ffc94d', p: '#f59ab8', n: '#c98a5a', o: '#ffb27a' };
+const IC = {
+  feed: ['....g...', '...gg...', '.rrrrrr.', 'rrrwrrrr', 'rrwrrrrr', 'rrrrrrrr', '.rrrrrr.', '..rr.rr.'],
+  play: ['..bbbb..', '.bwbbbb.', 'bwbbbbbb', 'bbbbbbbb', 'bbbbbbbb', 'bbbbbbdb', '.bbbbdb.', '..bbbb..'],
+  wash: ['..cccc..', '.cwcccc.', 'cwcccbcc', 'cccccccc', 'cccccccc', 'cbcccccc', '.cbbcccc'.slice(0, 8), '..cccc..'],
+  sleep: ['..yyyy..', '.yyy....', 'yyy.....', 'yyy.....', 'yyy.....', 'yyyy...y', '.yyyyyy.', '..yyyy..'],
+  home: ['...rr...', '..rrrr..', '.rrrrrr.', 'rrrrrrrr', '.wwwwww.', '.wwnnww.', '.wwnnww.', '.wwnnww.'],
+  star: ['...yy...', '...yy...', 'yyyyyyyy', '.yyyyyy.', '..yyyy..', '.yyyyyy.', '.yy..yy.', 'yy....yy'],
+  hat: ['..pppp..', '..pppp..', '..pwwp..', '..pppp..', '.pppppp.', 'pppppppp', 'oooooooo', '........'],
+  heart: ['.rr..rr.', 'rrrrrrrr', 'rrrrrrrr', 'rrrrrrrr', '.rrrrrr.', '..rrrr..', '...rr...', '........']
+};
+const ic = k => `<svg class="ic" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">${IC[k].map((r, y) => [...r].map((c, x) => IP[c] ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${IP[c]}"/>` : '').join('')).join('')}</svg>`;
+const tabs = () => `<nav class="tabs">${[['pet', 'Home', 'home'], ['play', 'Play', 'star'], ['wardrobe', 'Wardrobe', 'hat'], ['friends', 'Friends', 'heart']].map(([k, l, i]) => `<button data-tab="${k}"${tab === k ? ' class="on"' : ''}>${ic(i)}<span>${l}</span></button>`).join('')}</nav>`;
 function pose(p) {
   const now = Date.now(), s = Pet.decay(p, now), m = Pet.mood(s);
   const g = Pet.stage(s, now), l = look(s, g); return { s, m, svg: sprite(s.species, s.color, m, l.k, s.wear, l.form), room: roomView(s, m, g) };
@@ -81,7 +93,7 @@ function friendsView() {
   const f = visit && friends.find(x => x.id === visit);
   if (f) { const { s, m, room } = pose(f.pet);
     return `<div class="top"><h1>${esc(f.nick)}</h1><span>${nm(s.species)}</span></div><div class="lcd room"><div class="pet ${m}">${room}</div></div><p class="say" aria-live="polite">${msg || esc(Pet.status(s))}</p>
-    <div class="btns"><button data-a="wave" style="background:#ff8f7a">Wave</button><button data-a="snack" style="background:#ffd23f">Snack</button><button data-a="cheer" style="background:#c4a8ff">Cheer</button><button data-a="coins" style="background:#9be8c5">10 coins</button></div><button class="link" data-a="back">Back to friends</button>`; }
+    <div class="btns"><button data-a="wave">Wave</button><button data-a="snack">Snack</button><button data-a="cheer">Cheer</button><button data-a="coins">10 coins</button></div><button class="link" data-a="back">Back to friends</button>`; }
   return `<h1>Friends</h1>${msg ? `<p class="say">${msg}</p>` : ''}<div class="flist">${friends.length ? friends.map(f => { const { s, svg } = pose(f.pet); return `<button class="fr" data-visit="${esc(f.id)}"><div class="mini">${svg}</div><div><b>${esc(f.nick)}</b><br>${esc(Pet.status(s))}</div></button>`; }).join('') : '<p class="say">No friends yet. Ask them to hatch a pet and join with the group code.</p>'}</div><p class="say">${esc(net)}</p>${pushBox()}`;
 }
 async function sync() {
@@ -98,7 +110,7 @@ const queueSync = () => { clearTimeout(timer); timer = setTimeout(sync, 2500); }
 
 function bars(s) {
   return [['Hunger', 'hunger'], ['Fun', 'fun'], ['Energy', 'energy'], ['Clean', 'clean']].map(([l, k]) =>
-    `<div class="row"><span>${l}</span><div class="pips" role="img" aria-label="${l} ${Math.round(s[k])} out of 100">${Array.from({ length: 10 }, (_, i) => `<i${i < Math.round(s[k] / 10) ? ' class="on"' : ''}></i>`).join('')}</div></div>`).join('');
+    `<div class="row"><span>${l}</span><div class="trk ${k}" role="img" aria-label="${l} ${Math.round(s[k])} out of 100"><i style="width:${Math.round(s[k])}%"></i></div></div>`).join('');
 }
 function view() { const v = view0(); return st && st.hatchedAt ? v + tabs() : v; }
 function view0() {
@@ -116,8 +128,9 @@ function view0() {
   const m = Pet.mood(st), sg = Pet.stage(st, now);
   return `<div class="top"><h1>${esc(st.name)}</h1><span>${nm(st.species)} · ${sg}</span></div>
   <div class="lcd room"><div class="pet ${m}">${roomView(st, m, sg)}${m === 'sleep' ? '<b class="z">z z</b>' : ''}</div></div>
-  <p class="say" aria-live="polite">${msg || esc(Pet.status(st))}</p>${questBar()}${advBox()}<div class="bars">${bars(st)}</div>
-  <div class="btns">${[['feed', 'Feed', '#ffd23f'], ['play', 'Play', '#4db6ff'], ['wash', 'Wash', '#9be8c5'], ['sleep', st.asleep ? 'Wake' : 'Sleep', '#c4a8ff']].map(([a, l, c]) => `<button data-a="${a}" style="background:${c}">${l}</button>`).join('')}</div>
+  <p class="say" aria-live="polite">${msg || esc(Pet.status(st))}</p>
+  <div class="btns">${[['feed', 'Feed'], ['play', 'Play'], ['wash', 'Wash'], ['sleep', st.asleep ? 'Wake' : 'Sleep']].map(([a, l]) => `<button data-a="${a}">${ic(a)}<span>${l}</span></button>`).join('')}</div>
+  ${questBar()}<div class="bars">${bars(st)}</div>${advBox()}
   <button class="link" data-a="reset">${confirmReset ? 'Tap again to start over' : 'Start over'}</button>`;
 }
 function draw() { $.innerHTML = view(); }
