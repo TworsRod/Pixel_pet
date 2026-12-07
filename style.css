@@ -25,3 +25,8 @@ button{font:inherit;color:var(--ink);cursor:pointer}
 .nm{display:block;font-weight:600}.nm input{display:block;width:100%;margin-top:4px;font:inherit;padding:12px;border:3px solid var(--ink);border-radius:10px;background:var(--card)}
 button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:4px solid #ff6b5e;outline-offset:2px}
 @media(prefers-reduced-motion:no-preference){.pet.happy svg,.pet.sad svg{animation:bob 1.2s steps(2) infinite}@keyframes bob{50%{transform:translateY(-4%)}}.wob{animation:wob .4s steps(4)}@keyframes wob{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}}
+main{padding-bottom:88px}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;justify-content:center;padding:10px 16px max(10px,env(safe-area-inset-bottom));background:var(--bg);border-top:3px solid var(--ink)}
+.tabs button{flex:1;max-width:200px;min-height:48px;border:3px solid var(--ink);border-radius:12px;background:var(--card);font-weight:700}.tabs button.on{background:#ffd23f}
+.btns.two{grid-template-columns:1fr 1fr}
+.flist{display:grid;gap:10px}.fr{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center;text-align:left;background:var(--card);border:3px solid var(--ink);border-radius:12px;padding:8px}

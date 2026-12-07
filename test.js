@@ -11,4 +11,5 @@ assert.strictEqual(P.act(r.s, 'play', t0).msg, 'Shh, sleeping');
 assert.strictEqual(P.decay(r.s, t0 + 10 * H).asleep, false, 'wakes when rested');
 assert.strictEqual(P.stage(Object.assign({}, s, { hatchedAt: t0 }), t0 + 3 * 864e5), 'child');
 assert.strictEqual(P.mood(Object.assign({}, s, { clean: 12 })), 'sad');
+assert.strictEqual(P.gift(s, 'wave', t0).fun, 90); assert.strictEqual(P.gift(s, 'snack', t0).hunger, 100);
 console.log('all good');

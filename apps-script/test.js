@@ -1,0 +1,21 @@
+// Run: node apps-script/test.js  (checks the backend rules against an in-memory fake of Google Sheets)
+const fs=require('fs'),crypto=require('crypto'),assert=require('assert');
+const mk=(h)=>{const d=[h.slice()];return{d,getDataRange:()=>({getValues:()=>d.map(r=>r.slice())}),appendRow:r=>d.push(r),getRange:(a,b,c,e)=>typeof a==='string'?{getValue:()=>(d[+a.slice(1)-1]||[])[a[0]==='A'?0:1],setValues:v=>{const [A,B]=a.split(':');d[+A.slice(1)-1]=v[0]}}:({setValues:v=>{v[0].forEach((x,k)=>d[a-1][b-1+k]=x)},setValue:v=>{d[a-1][b-1]=v}})}};
+const sheets={Players:mk(['id','nick','key_hash','joined_at','pet_json','updated_at']),Gifts:mk(['time','from_id','to_id','kind','seen']),Config:mk(['key','value'])};sheets.Config.d[1]=['group_code','ABC234'];
+global.SpreadsheetApp={getActive:()=>({getSheetByName:n=>sheets[n]})};
+global.Utilities={DigestAlgorithm:{SHA_256:1},computeDigest:(a,s)=>[...crypto.createHash('sha256').update(s).digest()].map(b=>b>127?b-256:b)};
+global.LockService={getScriptLock:()=>({waitLock(){},releaseLock(){}})};
+global.ContentService={createTextOutput:t=>({t,setMimeType(){return this}}),MimeType:{JSON:1}};
+eval(fs.readFileSync(__dirname+'/Code.gs','utf8')+';global.doPost=doPost');
+const call=b=>JSON.parse(doPost({postData:{contents:JSON.stringify(b)}}).t);
+assert.ok(call({action:'join',code:'zzz',nick:'A'}).error);
+const a=call({action:'join',code:'abc234',nick:'Ann'}), b=call({action:'join',code:'ABC234',nick:'Bo'});
+assert.ok(a.id&&b.key); assert.ok(call({action:'join',code:'ABC234',nick:'ann'}).error,'dup nick');
+assert.ok(call({action:'sync',id:a.id,key:'bad'}).error);
+call({action:'sync',id:b.id,key:b.key,pet:{name:'Bo'}});
+let s=call({action:'sync',id:a.id,key:a.key,pet:{name:'Ann'}}); assert.strictEqual(s.friends.length,1);
+assert.ok(call({action:'gift',id:a.id,key:a.key,to:b.id,kind:'wave'}).ok);
+assert.ok(call({action:'gift',id:a.id,key:a.key,to:b.id,kind:'wave'}).error,'rate limit');
+s=call({action:'sync',id:b.id,key:b.key}); assert.deepStrictEqual(s.gifts,[{from:'Ann',kind:'wave'}]);
+assert.strictEqual(call({action:'sync',id:b.id,key:b.key}).gifts.length,0,'gift delivered once');
+console.log('apps script ok');
