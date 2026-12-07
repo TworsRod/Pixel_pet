@@ -30,3 +30,6 @@ main{padding-bottom:88px}
 .tabs button{flex:1;max-width:200px;min-height:48px;border:3px solid var(--ink);border-radius:12px;background:var(--card);font-weight:700}.tabs button.on{background:#ffd23f}
 .btns.two{grid-template-columns:1fr 1fr}
 .flist{display:grid;gap:10px}.fr{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center;text-align:left;background:var(--card);border:3px solid var(--ink);border-radius:12px;padding:8px}
+
+.grp{font-size:17px;margin:14px 0 6px}
+.mini{padding:2px}

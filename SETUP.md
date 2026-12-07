@@ -2,11 +2,11 @@
 
 This is the one guide for everything you need to do yourself. It gets updated with every stage, so check the "Last updated" line.
 
-**Last updated:** Stage 2 (friends) plus cuter pets
+**Last updated:** Stage 2 (friends) plus 16 breeds
 
 ## What's new
 
-- **Cuter pets:** all five species redrawn with bigger heads, shiny eyes, blush, cream bellies and blinking. Nothing for you to do. Close and reopen the app to see them. Pets you already hatched keep their stats and just look cuter.
+- **16 breeds with proper pixel art:** Dogs (corgi, husky, dalmatian), cats (tabby, Siamese, black), birds (budgie, cockatiel, owl, duckling), reptiles (leopard gecko, turtle, bearded dragon) and small pets (hamster, rabbit, fox). Each has its own markings and shading, and they blink, nap and get teary. Nothing for you to do: close and reopen the app. Pets you already hatched switch to the closest breed (dog to corgi, cat to tabby, bird to budgie, reptile to gecko, mammal to hamster), keeping their stats. The colour picker is gone because each breed has its own colours.
 
 ## Where things stand
 
