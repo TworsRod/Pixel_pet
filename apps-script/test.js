@@ -40,10 +40,10 @@ console.log('gift kinds ok');
   const r = call({ action: 'restore', id: c.id, key: c.key }); assert.strictEqual(JSON.parse(r.prog).coins, 80); assert.strictEqual(r.pet.name, 'Cy');
   assert.ok(call({ action: 'restore', id: c.id, key: 'nope' }).error, 'wrong code');
   assert.ok(call({ action: 'sync', id: c.id, key: c.key, prog: 'x'.repeat(20001) }).error, 'big progress refused');
-  const n = sent.length; HOUR = 12;
-  call({ action: 'sync', id: c.id, key: c.key, pet: { name: 'Cy', hatchedAt: 1, hugAsk: Date.now() } });
+  const n = sent.length, HUG = Date.now(); HOUR = 12;
+  call({ action: 'sync', id: c.id, key: c.key, pet: { name: 'Cy', hatchedAt: 1, hugAsk: HUG } });
   assert.ok(sent.length > n && sent[sent.length - 1].contents.en === 'Cy could use a hug', 'hug ask pings friends');
-  const m = sent.length; call({ action: 'sync', id: c.id, key: c.key, pet: { name: 'Cy', hatchedAt: 1, hugAsk: Date.now() } }); assert.strictEqual(sent.length, m, 'same ask does not ping twice');
+  const m = sent.length; call({ action: 'sync', id: c.id, key: c.key, pet: { name: 'Cy', hatchedAt: 1, hugAsk: HUG } }); assert.strictEqual(sent.length, m, 'same ask does not ping twice');
   assert.ok(call({ action: 'gift', id: b.id, key: b.key, to: c.id, kind: 'hug' }).ok, 'hug gift');
   for (let i = 0; i < 6; i++) { const g = sheets.Gifts.d; g.push([new Date(), c.id, a.id, 'coins', true]); }
   assert.ok(call({ action: 'gift', id: c.id, key: c.key, to: a.id, kind: 'coins' }).error, 'coin gift cap');
