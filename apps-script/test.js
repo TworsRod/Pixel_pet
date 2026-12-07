@@ -2,7 +2,7 @@
 const fs=require('fs'),crypto=require('crypto'),assert=require('assert');
 const mk=(h)=>{const d=[h.slice()];return{d,getDataRange:()=>({getValues:()=>d.map(r=>r.slice())}),appendRow:r=>d.push(r),getRange:(a,b,c,e)=>typeof a==='string'?{getValue:()=>(d[+a.slice(1)-1]||[])[a[0]==='A'?0:1],setValues:v=>{const [A,B]=a.split(':');d[+A.slice(1)-1]=v[0]}}:({setValues:v=>{v[0].forEach((x,k)=>d[a-1][b-1+k]=x)},setValue:v=>{d[a-1][b-1]=v}})}};
 const sheets={Players:mk(['id','nick','key_hash','joined_at','pet_json','updated_at','last_push','tz','trip_pushed']),Progress:mk(['id','updated_at','data_json']),Gifts:mk(['time','from_id','to_id','kind','seen']),Config:mk(['key','value'])};sheets.Config.d[1]=['group_code','ABC234'];sheets.Config.d[2]=['quiet_start',22];sheets.Config.d[3]=['quiet_end',8];
-global.SpreadsheetApp={getActive:()=>({getSheetByName:n=>sheets[n]})};
+global.SpreadsheetApp={getActiveSpreadsheet:()=>({getSheetByName:n=>sheets[n]})};
 global.Utilities={DigestAlgorithm:{SHA_256:1},computeDigest:(a,s)=>[...crypto.createHash('sha256').update(s).digest()].map(b=>b>127?b-256:b)};
 const sent=[];global.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='ONESIGNAL_APP_ID'?'app':'key'})};global.UrlFetchApp={fetch:(u,o)=>sent.push(JSON.parse(o.payload))};global.Session={getScriptTimeZone:()=>'UTC'};let HOUR=12;global.Utilities.formatDate=()=>String(HOUR);global.Utilities.getUuid=()=>'u';
 global.LockService={getScriptLock:()=>({waitLock(){},releaseLock(){}})};
