@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pixel Pet Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE playful but practical: a plan a friend could follow
+   IDEA the plastic egg-shaped keychain pet itself, LCD screen and three buttons
+   PICTURE one big egg device with a live pixel pet; three phone mock-ups lower down
+   COLOUR mint shell ground, LCD olive-green screens, coral accent, ink green text
+   TYPE Pixelify Sans for headings, Inter for reading
+   LAYOUT hero: title + egg; then full-width bands, each with its own small graphic; phones stack under 600px */
+:root{color-scheme:light dark;--bg:light-dark(#bfeadf,#0f2f2a);--ink:light-dark(#10302a,#e6fff6);--card:light-dark(#f4fffa,#16413a);--edge:light-dark(#10302a,#6fd1bb);--acc:#ff6b5e;--soft:light-dark(#a3dccd,#1c4f46);--lcd:#c9d9a3;--lcdink:#2c3a1e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Pixelify Sans',monospace;line-height:1.05;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(34px,6vw,52px);margin-bottom:16px}svg rect{shape-rendering:crispEdges}h2{font-size:clamp(26px,4vw,36px);margin-bottom:14px}h3{font-size:20px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}a{color:inherit}
+.band{padding-block:clamp(32px,5vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.w{max-width:1160px;margin:0 auto}
+.alt{background:var(--soft)}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:32px;align-items:center}
+.hero p{font-size:18px}
+.egg{width:100%;max-width:340px;justify-self:center}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--ink);scrollbar-width:none}
+.nav a{flex:none;color:var(--bg);text-decoration:none;font-weight:600;font-size:14px;padding:8px 12px;border-radius:99px;min-height:36px}
+.nav a:hover,.nav a:focus-visible{background:var(--acc);color:#fff;outline:none}
+.decided{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0;list-style:none}
+.decided li{background:var(--card);border:2px solid var(--edge);border-radius:8px;padding:6px 12px;font-size:14px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.card{background:var(--card);border:2px solid var(--edge);border-radius:12px;padding:16px 18px}
+.card p{margin:0;font-size:15px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--card);border:2px solid var(--edge)}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid color-mix(in srgb,var(--edge) 30%,transparent);vertical-align:top;font-size:15px}
+th{font-family:'Pixelify Sans',monospace;font-weight:700;background:var(--soft)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}
+.flow .card{position:relative}
+.flow .card b{display:block;font-family:'Pixelify Sans',monospace;font-size:18px}
+.flow .card small{display:block;color:color-mix(in srgb,var(--ink) 70%,transparent);font-size:13px;margin-top:4px}
+.flow .hot{background:var(--acc);color:#fff;border-color:var(--ink)}.flow .hot small{color:#fff}
+.stage{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:6px 16px;padding:14px 0;border-top:2px dashed var(--edge)}
+.stage:first-of-type{border-top:0}
+.stage .num{font-family:'Pixelify Sans',monospace;font-size:28px;color:var(--acc);font-weight:700;line-height:1}
+.stage .eff{font-weight:600;white-space:nowrap;background:var(--card);border:2px solid var(--edge);border-radius:8px;padding:2px 10px;height:fit-content}
+.stage ul{margin:6px 0 0;padding-left:18px;font-size:15px}
+.bars{display:grid;gap:6px;margin:10px 0 0}
+.bar{display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;background:var(--lcd);border:2px solid var(--lcdink);position:relative}
+.bar i::after{content:"";position:absolute;inset:0;width:var(--w);background:var(--lcdink)}
+.phones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.phones figure{margin:0}.phones svg{width:100%;max-width:260px;height:auto;display:block;margin:0 auto}
+.phones figcaption{text-align:center;font-size:14px;margin-top:8px}
+.note{font-size:13px;opacity:.8}
+.q li{margin-bottom:8px}
+@media(max-width:900px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.hero{grid-template-columns:1fr}.phones{grid-template-columns:1fr}.stage{grid-template-columns:1fr}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--edge)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-7.5em;font-weight:600}.stack td.n{text-align:start}.flow{grid-template-columns:1fr}}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+@media(prefers-reduced-motion:no-preference){.hop{animation:hop 1.2s steps(2) infinite}@keyframes hop{50%{transform:translateY(-8px)}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<header class="band"><div class="w hero">
+<div>
+<h1>A pocket pet for you and your friends</h1>
+<p>A Tamagotchi-style pixel pet that lives on everyone's phone home screen. Feed it, play with it, and pop round to see your friends' pets. This is the plan, with screens, a staged roadmap and a free-to-run setup that keeps your data in your own Google Drive.</p>
+<ul class="decided"><li>Web app, no app store</li><li>Friends can visit each other</li><li>Pet doesn't die (hardcore mode optional)</li><li>Push alerts</li><li>Cute pixel art</li><li>Costs £0</li></ul>
+</div>
+<svg class="egg" id="egg" viewBox="0 0 300 360" role="img" aria-label="Egg-shaped pet device with a pixel pet on its screen"></svg>
+</div></header>
+
+<nav class="nav" aria-label="Sections"><a href="#concept">Concept</a><a href="#loop">Core loop</a><a href="#social">Friends</a><a href="#stack">Tech</a><a href="#data">Data</a><a href="#roadmap">Roadmap</a><a href="#screens">Screens</a><a href="#costs">Costs</a><a href="#risks">Risks</a><a href="#next">Decided</a></nav>
+
+<section class="band" id="concept"><div class="w">
+<h2>The idea in one minute</h2>
+<p>Each friend hatches an egg and raises one pet. The pet's needs slowly drop in real time, even when the app is closed, and a quiet nudge on your lock screen tells you when it's hungry. Open the app, tap a few buttons, done in 30 seconds.</p>
+<div class="grid">
+<div class="card"><h3>It's a web app</h3><p>Friends open a link, tap "Add to Home Screen" and it sits next to their other apps with its own icon. Works on iPhone and Android, and updates itself when you change the code.</p></div>
+<div class="card"><h3>It's friendly, not stressful</h3><p>The pet gets sulky when neglected, never dead. A "hardcore" switch in settings lets brave friends turn on running away if a pet is ignored for two days.</p></div>
+<div class="card"><h3>It's social</h3><p>A friends list shows everyone's pet and mood. You can visit, wave, and send a snack, which also triggers a nudge to the other person.</p></div>
+</div></div></section>
+
+<section class="band alt" id="loop"><div class="w">
+<h2>How the pet works</h2>
+<p>Every pet has four needs from 0 to 100. Rather than a server ticking all day, the app stores the time you last cared for the pet and works out the drop when you next open it. That keeps the free setup tiny and makes the "real-time" feeling free.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Need</th><th class="n">Drops per hour</th><th class="n">Full to empty</th><th>How you refill it</th></tr></thead><tbody>
+<tr><td>Hunger</td><td class="n">4</td><td class="n">about 25 h</td><td>Feed a meal or snack</td></tr>
+<tr><td>Fun</td><td class="n">3</td><td class="n">about 33 h</td><td>Play a mini-game, or get a wave from a friend</td></tr>
+<tr><td>Energy</td><td class="n">2 awake</td><td class="n">about 50 h</td><td>Lights off. Sleeping refills about 8 per hour</td></tr>
+<tr><td>Cleanliness</td><td class="n">2</td><td class="n">about 50 h</td><td>Wash, and tidy up after meals</td></tr>
+</tbody></table></div>
+<p class="note">These numbers are a starting point to tweak with friends. They're meant to need a check-in two or three times a day.</p>
+<div class="grid" style="margin-top:18px">
+<div class="card"><h3>Never dies by default</h3><p>When a need hits zero the pet turns sulky, slows down and stops growing. Care brings it back. Needs never fall below 10 in normal mode.</p></div>
+<div class="card"><h3>Hardcore switch</h3><p>If on, a pet with any need at zero for 48 hours runs away to a little cloud in your memory page. You can hatch a new egg. Off by default, per player.</p></div>
+<div class="card"><h3>Growing up</h3><p>Egg, baby (day 0 to 2), child (3 to 7), teen, adult. The adult form depends on how well you cared for it, so friends' pets end up looking different.</p>
+<div class="bars" aria-label="Example care score"><div class="bar">Hunger<i style="--w:80%"></i></div><div class="bar">Fun<i style="--w:55%"></i></div><div class="bar">Energy<i style="--w:90%"></i></div><div class="bar">Clean<i style="--w:35%"></i></div></div></div>
+</div></div></section>
+
+<section class="band" id="social"><div class="w">
+<h2>Friends and visiting</h2>
+<div class="grid">
+<div class="card"><h3>Join by invite code</h3><p>No email or password. You send a friend a short code, they pick a nickname, and the app keeps a secret key on their phone to prove it's them.</p></div>
+<div class="card"><h3>Visit a friend</h3><p>Tap a friend to see their pet's room and mood. You can wave (gives them a little fun boost) or leave a snack.</p></div>
+<div class="card"><h3>Little shared goals</h3><p>Later on: a group streak for everyone caring for their pet today, and a wall of adult pets (a "hall of fame").</p></div>
+</div>
+<p class="note" style="margin-top:12px">Visits are asynchronous. You see a friend's pet as they left it, not live, which keeps everything cheap and simple.</p>
+</div></section>
+
+<section class="band alt" id="stack"><div class="w">
+<h2>The tech, in plain English</h2>
+<p>You said no Supabase and you'd like it in your Drive. Google shut down website hosting from Drive years ago, so Drive can't serve the app itself. It can hold all the data, though, and that's where friends' pets live.</p>
+<div class="flow" role="group" aria-label="How the pieces connect">
+<div class="card"><b>1. Friends' phones</b><small>The app, installed from a link</small></div>
+<div class="card"><b>2. GitHub Pages</b><small>Free home for the app's files: pictures, screens, code</small></div>
+<div class="card hot"><b>3. Apps Script</b><small>A small Google program that answers "what's my pet doing?" and runs the hunger timer</small></div>
+<div class="card"><b>4. Google Sheet in your Drive</b><small>The notebook: one tab per kind of thing</small></div>
+</div>
+<div class="scroll"><table class="stack"><thead><tr><th>Part</th><th>What it does</th><th>Why this one</th></tr></thead><tbody>
+<tr><td>Installable web app (PWA)</td><td>A normal website with an icon file and a small "install me" description, so it opens full screen like an app.</td><td>No App Store fee, no review wait. Friends only need a link.</td></tr>
+<tr><td>GitHub Pages</td><td>Hosts the app's files for free.</td><td>Free, always on, and you can update the app by saving a change. The code is public, the data isn't.</td></tr>
+<tr><td>Google Apps Script</td><td>Sits between the app and your Sheet. Checks the secret key, reads and writes pets, and every 15 minutes checks who needs a nudge.</td><td>Runs inside your Google account, so no extra service and no database to set up.</td></tr>
+<tr><td>Google Sheet</td><td>Stores players, pets and a care log. You can open it and see everything.</td><td>It's in your Drive, as you wanted, and you can fix any data by hand.</td></tr>
+<tr><td>OneSignal</td><td>Delivers the push notifications to phones.</td><td>Sending push yourself is fiddly encryption work. OneSignal's free tier handles it.</td></tr>
+</tbody></table></div>
+<h3 style="margin-top:22px">Push notifications: what to expect</h3>
+<p>On iPhone, push only works once the app has been added to the Home Screen (iOS 16.4 or later), and the permission pop-up only appears after the player taps a button inside the app (<a href="https://documentation.onesignal.com/docs/en/web-push-for-ios">OneSignal's iOS guide</a>). So the first-run screen needs a friendly "Add to Home Screen, then switch on alerts" walkthrough. Android is simpler.</p>
+<p>Apps Script on a gmail.com account allows about 90 minutes of timer runtime and 20,000 outside calls a day (<a href="https://developers.google.com/apps-script/guides/services/quotas?hl=en">Google's quota table</a>). A 15-minute timer that takes a few seconds each run uses a small fraction of that for a friend group.</p>
+</div></section>
+
+<section class="band" id="data"><div class="w">
+<h2>What's stored, and where</h2>
+<p>Everything sits in one Google Sheet in your Drive, with a tab for each of these. No emails, real names or phone numbers: just a nickname the friend chooses.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Tab</th><th>Columns</th><th>Notes</th></tr></thead><tbody>
+<tr><td>Players</td><td>player_id, nickname, secret_hash, push_id, hardcore_on, joined_at</td><td>The secret key is stored scrambled (hashed), not in plain text</td></tr>
+<tr><td>Pets</td><td>pet_id, player_id, name, species, stage, hunger, fun, energy, clean, asleep_since, last_cared_at, care_score</td><td>One row per pet; stats are "as of last_cared_at"</td></tr>
+<tr><td>Care log</td><td>time, pet_id, action, change</td><td>Used for the care score and for debugging</td></tr>
+<tr><td>Friends</td><td>player_id, friend_id, status</td><td>Two rows per friendship</td></tr>
+<tr><td>Gifts and waves</td><td>time, from_id, to_id, kind, seen</td><td>Drives the "Boba waved at you" nudge</td></tr>
+<tr><td>Memories</td><td>pet_id, name, adult_form, left_on, reason</td><td>Hall of fame, plus runaways in hardcore mode</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:10px">I haven't stored anything yet. Before the build starts I'll confirm with you that this Sheet in your Drive is where friends' nicknames and pet data should live.</p>
+</div></section>
+
+<section class="band alt" id="roadmap"><div class="w">
+<h2>Staged roadmap</h2>
+<p>Each stage ends with something you can show a friend. Effort is a rough guess in evenings of 2 to 3 hours, building with Claude.</p>
+<div class="stage"><div class="num">0</div><div><h3>Set-up</h3><ul><li>Create the Sheet, the Apps Script and the GitHub Pages site</li><li>A "hello" page that installs to your Home Screen</li></ul></div><div class="eff">1 evening</div></div>
+<div class="stage"><div class="num">1</div><div><h3>MVP: your own pet</h3><ul><li>Hatch an egg, pick a species (dog, cat, bird, reptile, other mammal), name it, pixel sprite with a few moods</li><li>Four needs, feed / play / wash / sleep, time-based decay</li><li>Saves to the Sheet so your pet follows you between phones</li></ul></div><div class="eff">3 to 4 evenings</div></div>
+<div class="stage"><div class="num">2</div><div><h3>Friends</h3><ul><li>Invite codes, nicknames, friends list with moods</li><li>Visit screen, wave, send a snack</li></ul></div><div class="eff">3 to 4 evenings</div></div>
+<div class="stage"><div class="num">3</div><div><h3>Notifications</h3><ul><li>OneSignal set-up, Add to Home Screen walkthrough</li><li>"Hungry", "sleepy" and "a friend waved" alerts, with quiet hours (no pings at night)</li></ul></div><div class="eff">2 to 3 evenings</div></div>
+<div class="stage"><div class="num">4</div><div><h3>Depth</h3><ul><li>Growth stages and adult forms, two or three mini-games</li><li>Hats and food unlocked by care streaks, hall of fame</li><li>Hardcore toggle with runaway and memory page</li></ul></div><div class="eff">4 to 6 evenings</div></div>
+<div class="stage"><div class="num">5</div><div><h3>Polish</h3><ul><li>Sound effects, smoother animation, works offline for viewing</li><li>Accessibility (text size, reduced motion), nightly Sheet backup, friend-proofing</li></ul></div><div class="eff">2 to 3 evenings</div></div>
+<p class="note">Total: about 15 to 21 evenings. Stages 0 to 2 give you a version friends can play.</p>
+</div></section>
+
+<section class="band" id="screens"><div class="w">
+<h2>Screen ideas</h2>
+<p>Pixel pets on LCD-green screens, chunky buttons and big text that's easy to tap. Pets, friend names and messages are made-up samples.</p>
+<div class="phones" id="phones"></div>
+</div></section>
+
+<section class="band alt" id="costs"><div class="w">
+<h2>Costs</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Item</th><th class="n">Cost</th><th>Catch</th></tr></thead><tbody>
+<tr><td>GitHub Pages</td><td class="n">£0</td><td>The app's code is public. Friends' data stays in your private Sheet</td></tr>
+<tr><td>Google Sheet and Apps Script</td><td class="n">£0</td><td>Daily Apps Script limits (see Tech). Plenty for a friend group</td></tr>
+<tr><td>OneSignal push</td><td class="n">£0</td><td>OneSignal changed its free plan in 2026. The new 1,000-user cap is for mobile push and in-app messages, and web push stays under the existing limits (<a href="https://onesignal.com/blog/whats-changing-on-onesignals-free-plan/">OneSignal</a>). I'd recheck the exact web push cap before launch</td></tr>
+<tr><td>Own web address (optional)</td><td class="n">about £10 a year</td><td>The free GitHub address works fine</td></tr>
+<tr><td>App Store (not needed)</td><td class="n">£0</td><td>Skipped on purpose, a web app doesn't need it</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="risks"><div class="w">
+<h2>Risks and how to handle them</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Risk</th><th>What could happen</th><th>What we'd do</th></tr></thead><tbody>
+<tr><td>Apps Script is slowish</td><td>Each tap can take a second or two to save</td><td>Update the screen instantly, save in the background</td></tr>
+<tr><td>iPhone push set-up</td><td>Friends skip Add to Home Screen, so alerts never arrive</td><td>Clear walkthrough on first run, and explain why</td></tr>
+<tr><td>Two taps at once</td><td>A saved change gets overwritten</td><td>Apps Script locking, one change at a time</td></tr>
+<tr><td>Your Google account is the host</td><td>If it's locked or quotas run out, everyone's pets pause</td><td>Nightly backup tab, and an exit route to Cloudflare's free plan if you outgrow this</td></tr>
+<tr><td>Friends' data</td><td>Nicknames and pet data sit in your Drive</td><td>Collect the minimum, tell friends what's stored, let them delete their pet</td></tr>
+<tr><td>Notification fatigue</td><td>Too many pings and friends mute the app</td><td>At most a few a day, quiet hours, per-type switches</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band alt" id="next"><div class="w">
+<h2>Decided</h2>
+<ul class="q">
+<li><b>Species:</b> a few to choose from at hatching: dogs, cats, birds, reptiles and other mammals. Each grows into its own adult forms.</li>
+<li><b>Data:</b> friends' nicknames and pet data live in a Google Sheet in your Drive.</li>
+<li><b>Code:</b> public on GitHub, at TworsRod/Pixel_pet. Data stays private.</li>
+<li><b>Friend group:</b> about 5 people, which is far inside every free limit here.</li>
+</ul>
+<p class="note">Stage 0 (an installable hello page) is in the repo. Stage 1 is next.</p>
+</div></section>
+
+<script>{
+const S={pet:["..##......##..",".####....####.",".############.","##############","###ee####ee###","###ee####ee###","##cc######cc##","##############","#####mmmm#####",".############.","..##########..","..###....###.."]};
+const pet=S.pet.map(r=>r.slice(0,14));
+const px=(grid,x,y,s,pal)=>grid.map((r,j)=>[...r].map((c,i)=>pal[c]?`<rect x="${x+i*s}" y="${y+j*s}" width="${s}" height="${s}" fill="${pal[c]}"/>`:'').join('')).join('');
+const icons={food:[".#.#.","#####","#####",".###.","..#.."],ball:[".###.","#.#.#","#####","#.#.#",".###."],wash:["..#..",".###.","#####","#####",".###."],moon:[".###.","##...","##...","##...",".###."]};
+const lcdPal={'#':'#2c3a1e',e:'#c9d9a3',c:'#2c3a1e',m:'#c9d9a3'};
+const col=(b)=>({'#':b,e:'#1d1b2e',c:'#ff9fb5',m:'#1d1b2e'});
+document.getElementById('egg').innerHTML=`<path d="M150 8C70 8 14 130 14 220c0 80 60 134 136 134s136-54 136-134C286 130 230 8 150 8Z" fill="#ff8fa3" stroke="#10302a" stroke-width="6"/><path d="M60 110c20-50 50-82 90-92" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="8" stroke-linecap="round"/><rect x="62" y="82" width="176" height="150" rx="14" fill="#c9d9a3" stroke="#10302a" stroke-width="6"/><g class="hop">${px(pet,82,112,10,lcdPal).replace('<rect','<rect')}</g><g fill="#2c3a1e"><rect x="76" y="94" width="6" height="6"/><rect x="88" y="94" width="6" height="6"/><rect x="100" y="94" width="6" height="6"/></g>${[90,150,210].map((x,i)=>`<circle cx="${x}" cy="284" r="19" fill="${['#ffd23f','#4db6ff','#fff'][i]}" stroke="#10302a" stroke-width="5"/>`).join('')}<rect x="132" y="323" width="36" height="6" fill="#10302a" opacity=".3"/>`;
+const phone=(inner,dark)=>`<svg viewBox="0 0 240 440" role="img"><rect x="2" y="2" width="236" height="436" rx="28" fill="#1b1b2b"/><rect x="10" y="10" width="220" height="420" rx="22" fill="${dark||'#e8f6ef'}"/>${inner}</svg>`;
+const T=(x,y,t,s=12,f='#10302a',w=600,a='start')=>`<text x="${x}" y="${y}" font-size="${s}" fill="${f}" font-weight="${w}" text-anchor="${a}" font-family="Inter,sans-serif">${t}</text>`;
+const stat=(y,l,n)=>T(24,y+9,l,11)+Array.from({length:10},(_,i)=>`<rect x="${86+i*13}" y="${y}" width="11" height="11" fill="${i<n?'#2c3a1e':'#c9d9a3'}" stroke="#2c3a1e"/>`).join('');
+const btn=(x,k,l,c)=>`<rect x="${x}" y="334" width="46" height="46" rx="10" fill="${c}" stroke="#10302a" stroke-width="3"/>${px(icons[k],x+10.5,344.5,5,{'#':'#10302a'})}${T(x+23,396,l,11,'#10302a',600,'middle')}`;
+const home=T(24,44,'Mochi',20)+T(216,44,'Day 4 · Child',11,'#10302a',500,'end')+`<rect x="20" y="58" width="200" height="150" rx="10" fill="#c9d9a3" stroke="#10302a" stroke-width="4"/>${px(pet,64,86,8,col('#8a63e8'))}`+stat(224,'Hunger',4)+stat(244,'Fun',7)+stat(264,'Energy',9)+stat(284,'Clean',6)+T(120,322,'Mochi is feeling peckish',12,'#10302a',500,'middle')+btn(20,'food','Feed','#ffd23f')+btn(70,'ball','Play','#4db6ff')+btn(120,'wash','Wash','#9be8c5')+btn(170,'moon','Sleep','#c4a8ff');
+const row=(y,b,n,m)=>`<rect x="20" y="${y}" width="200" height="50" rx="10" fill="#fff" stroke="#10302a" stroke-width="2"/>${px(pet,32,y+14,2.5,col(b))}${T(76,y+23,n,14)}${T(76,y+41,m,12,'#10302a',400)}`;
+const visit=T(24,44,'Friends',20)+`<rect x="20" y="58" width="200" height="120" rx="10" fill="#c9d9a3" stroke="#10302a" stroke-width="4"/><rect x="24" y="148" width="192" height="26" fill="#a9c27a"/>${px(pet,78,86,6,col('#ff9f43'))}`+T(120,196,'Visiting Pip',13,'#10302a',600,'middle')+`<rect x="20" y="206" width="96" height="40" rx="10" fill="#ff6b5e" stroke="#10302a" stroke-width="3"/><rect x="124" y="206" width="96" height="40" rx="10" fill="#ffd23f" stroke="#10302a" stroke-width="3"/>${T(68,231,'Wave',14,'#fff',700,'middle')}${T(172,231,'Send snack',14,'#10302a',700,'middle')}`+row(254,'#4db6ff','Boba','Happy')+row(310,'#9be8c5','Nori','Asleep')+row(366,'#ff9f43','Pip','Hungry');
+const note=(y,t1,t2)=>`<rect x="20" y="${y}" width="200" height="76" rx="14" fill="#ffffff" fill-opacity=".16"/><rect x="30" y="${y+12}" width="28" height="28" rx="7" fill="#c9d9a3"/>${px(pet,34,y+17,1.5,lcdPal)}${T(68,y+24,'PIXEL PET',10,'#fff',600)}${T(212,y+24,'now',10,'#fff',400,'end')}${T(68,y+43,t1,12,'#fff',600)}${T(68,y+60,t2,12,'#fff',400)}`;
+const lock=T(120,92,'9:41',44,'#fff',500,'middle')+T(120,116,'Monday 7 December',13,'#fff',400,'middle')+note(160,'Mochi is hungry','Come and feed them.')+note(246,'Boba waved at you','Wave back?')+T(120,380,'Alerts only reach iPhones once the',11,'#fff',400,'middle')+T(120,396,'app is on the Home Screen.',11,'#fff',400,'middle');
+document.getElementById('phones').innerHTML=[[home,'','Home: care for your pet'],[visit,'','Friends: visit, wave, send a snack'],[lock,'#2a2352','Lock screen nudges']].map(([s,d,c])=>`<figure>${phone(s,d)}<figcaption>${c}</figcaption></figure>`).join('');
+}</script>
+</body></html>
