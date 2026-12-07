@@ -33,6 +33,10 @@ function migrate() {
 }
 migrate();
 const pub = () => { const o = Object.assign({}, st); ['coins', 'owned', 'streak', 'quests', 'micro', 'focus', 'games'].forEach(k => delete o[k]); return o; };
+const PK = 'pixelpet.prefs';
+let prefs = { sound: true, big: false }; try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(PK))); } catch (e) {}
+const applyPrefs = () => { Sfx.set(prefs.sound); document.documentElement.classList.toggle('big', prefs.big); try { localStorage.setItem(PK, JSON.stringify(prefs)); } catch (e) {} };
+applyPrefs();
 let game = null, gtick = 0;
 const gameLeft = () => st.games && st.games.day === Pet.dayKey(Date.now()) ? 3 - st.games.n : 3;
 function endGame() {
@@ -47,6 +51,7 @@ const playView = () => {
   h += `<h2 class="grp">Pop the bubbles</h2>`;
   if (game) h += `<p class="say">${Math.max(0, Math.ceil((game.end - Date.now()) / 1000))}s · ${game.score} popped</p><div class="pop">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<button class="cell${game.cell === i ? ' on' : ''}" data-hit="${i}" aria-label="${game.cell === i ? 'Bubble' : 'Empty'}"></button>`).join('')}</div>`;
   else h += `<button class="big" data-a="gstart">Play (${gameLeft()} paid plays left today)</button>`;
+  h += `<h2 class="grp">Settings</h2><div class="chips"><button class="chip${prefs.sound ? ' sel' : ''}" data-pref="sound">Sound ${prefs.sound ? 'on' : 'off'}</button><button class="chip${prefs.big ? ' sel' : ''}" data-pref="big">${prefs.big ? 'Bigger text on' : 'Bigger text off'}</button></div>`;
   return h + `<h2 class="grp">Hardcore mode</h2><div class="chips"><button class="chip${st.hardcore ? ' sel' : ''}" data-hc="${st.hardcore ? 0 : 1}">${st.hardcore ? 'On, tap to turn off' : 'Off, tap to turn on'}</button></div><p class="say">Stats can fall all the way to 0 instead of stopping at 10. ${esc(st.name)} still never dies.</p>`;
 };
 const buddyBox = () => { const have = st.micro || []; return `<h2 class="grp">Micropet in the room</h2>` + (have.length ? `<div class="chips">${['', ...have].map(id => `<button class="chip${(st.buddy || '') === id ? ' sel' : ''}" data-buddy="${id}">${id ? Micro.name(id) : 'None'}</button>`).join('')}</div>` : '<p class="say">Find micropets on adventures.</p>'); };
@@ -103,8 +108,8 @@ function view0() {
   const now = Date.now();
   if (!st.hatchedAt) return `<h1>${esc(st.name)}'s egg</h1><div class="lcd"><div class="egg ${taps ? 'wob' : ''}" data-a="tap" role="button" tabindex="0" aria-label="Tap the egg">${egg(Sprites.main(LEGACY[st.species] || st.species))}</div></div><p class="say">${taps ? 'Something is moving... ' + taps + '/5' : 'Tap the egg to help it hatch'}</p>`;
   st = Pet.decay(st, now);
-  { const f = Pet.focusDone(st, now); if (f.ok) { st = f.s; msg = 'Focus done! +' + f.gain + ' coins'; save(); queueSync(); } }
-  { const r = Pet.collect(st, now, Micro.ids, Math.random); if (r.ok) { st = r.s; msg = r.msg + (r.found ? ' and found a ' + Micro.name(r.found) + '!' : ''); if (r.found && !st.buddy) st.buddy = r.found; save(); queueSync(); } }
+  { const f = Pet.focusDone(st, now); if (f.ok) { st = f.s; msg = 'Focus done! +' + f.gain + ' coins'; Sfx.play('fanfare'); save(); queueSync(); } }
+  { const r = Pet.collect(st, now, Micro.ids, Math.random); if (r.ok) { st = r.s; Sfx.play('fanfare'); msg = r.msg + (r.found ? ' and found a ' + Micro.name(r.found) + '!' : ''); if (r.found && !st.buddy) st.buddy = r.found; save(); queueSync(); } }
   if (tab === 'friends') return friendsView();
   if (tab === 'play') return playView();
   if (tab === 'wardrobe') return wardrobeView();
@@ -118,18 +123,19 @@ function view0() {
 function draw() { $.innerHTML = view(); }
 $.addEventListener('input', e => { if (e.target.id === 'nm') draft.name = e.target.value; });
 $.addEventListener('click', e => {
-  const b = e.target.closest('[data-a],[data-sp],[data-col],[data-tab],[data-visit],[data-set],[data-keep],[data-adv],[data-buddy],[data-focus],[data-hit],[data-hc]'); if (!b) return;
+  const b = e.target.closest('[data-a],[data-sp],[data-col],[data-tab],[data-visit],[data-set],[data-keep],[data-adv],[data-buddy],[data-focus],[data-hit],[data-hc],[data-pref]'); if (!b) return;
   const d = b.dataset; msg = '';
   if (d.tab) { tab = d.tab; visit = null; draw(); if (tab === 'friends') sync(); return; }
+  if (d.pref) { prefs[d.pref] = !prefs[d.pref]; applyPrefs(); Sfx.play('ok'); draw(); return; }
   if (d.focus) { const r = Pet.focusStart(st, +d.focus, Date.now()); if (r.ok) st = r.s; save(); draw(); return; }
   if (d.hc !== undefined) { st.hardcore = d.hc === '1'; st = Pet.decay(st, Date.now()); save(); queueSync(); draw(); return; }
-  if (d.hit !== undefined) { if (game && +d.hit === game.cell) { game.score++; game.cell = Math.floor(Math.random() * 9); draw(); } return; }
+  if (d.hit !== undefined) { if (game && +d.hit === game.cell) { game.score++; Sfx.play('pop'); game.cell = Math.floor(Math.random() * 9); draw(); } return; }
   if (d.a === 'fstop') { delete st.focus; save(); draw(); return; }
   if (d.a === 'gstart') { if (game) return; game = { end: Date.now() + 15000, score: 0, cell: 4 }; clearInterval(gtick); gtick = setInterval(() => { if (Date.now() >= game.end) { endGame(); return; } game.cell = Math.floor(Math.random() * 9); draw(); }, 800); draw(); return; }
   if (d.adv) { const r = Pet.go(Pet.decay(st, Date.now()), d.adv, Date.now()); st = r.s; msg = r.msg; save(); queueSync(); draw(); return; }
   if (d.buddy !== undefined) { st.buddy = d.buddy; save(); queueSync(); draw(); return; }
   if (d.keep !== undefined) { st.keepBaby = d.keep === '1'; save(); queueSync(); draw(); return; }
-  if (d.set) { const [g, k, id] = d.set.split('.'); if (!isOwned(g, k, id)) { const r = Pet.buy(st, keyOf(g, k, id), priceOf(g, k, id)); st = r.s; msg = r.msg; if (!r.ok) { draw(); return; } } st[g] = Object.assign({}, st[g]); if (id) st[g][k] = id; else delete st[g][k]; st[g] = g === 'wear' ? Sprites.cleanWear(st[g]) : Sprites.cleanRoom(st[g]); save(); queueSync(); draw(); return; }
+  if (d.set) { const [g, k, id] = d.set.split('.'); if (!isOwned(g, k, id)) { const r = Pet.buy(st, keyOf(g, k, id), priceOf(g, k, id)); st = r.s; msg = r.msg; Sfx.play(r.ok ? 'buy' : 'err'); if (!r.ok) { draw(); return; } } st[g] = Object.assign({}, st[g]); if (id) st[g][k] = id; else delete st[g][k]; st[g] = g === 'wear' ? Sprites.cleanWear(st[g]) : Sprites.cleanRoom(st[g]); save(); queueSync(); draw(); return; }
   if (d.visit) { visit = d.visit; draw(); return; }
   if (d.a === 'push') { Push.enable(Net.id()).then(draw, draw); return; }
   if (d.a === 'back') { visit = null; draw(); return; }
@@ -140,7 +146,7 @@ $.addEventListener('click', e => {
   if (d.a === 'start') { st = Pet.fresh(draft.species, draft.color, (document.getElementById('nm').value.trim() || 'Mochi').slice(0, 12), Date.now()); migrate(); }
   else if (d.a === 'tap') { if (++taps >= 5) { st.hatchedAt = Date.now(); st.t = Date.now(); taps = 0; msg = 'It hatched!'; } }
   else if (d.a === 'reset') { if (!confirmReset) { confirmReset = true; draw(); return; } st = null; draft = { species: 'corgi', color: COLORS[0] }; try { localStorage.removeItem(KEY); } catch (e) {} confirmReset = false; draw(); return; }
-  else { const r = Pet.act(st, d.a, Date.now()); st = r.s; msg = r.msg; if (r.ok) { const e = Pet.earn(st, d.a, Date.now()); st = e.s; msg += ' +' + e.gain + ' coins'; } }
+  else { const r = Pet.act(st, d.a, Date.now()); st = r.s; msg = r.msg; Sfx.play(r.ok ? 'ok' : 'err'); if (r.ok) { const e = Pet.earn(st, d.a, Date.now()); st = e.s; msg += ' +' + e.gain + ' coins'; } }
   confirmReset = false; if (st) { save(); queueSync(); } draw();
 });
 setInterval(() => { if (st && st.hatchedAt && !document.hidden) { msg = ''; if (!document.activeElement || document.activeElement.tagName !== 'INPUT') { draw(); save(); } } }, 30000);

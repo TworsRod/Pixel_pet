@@ -6,6 +6,12 @@ const ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
 const rand = n => Array.from({ length: n }, () => ABC[Math.floor(Math.random() * ABC.length)]).join('');
 const hash = k => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(k)).map(b => (b & 255).toString(16).padStart(2, '0')).join('');
 
+// Nightly copy of the Players tab as "Backup yyyy-mm-dd"; the newest 7 are kept.
+function backup() {
+  const ss = SpreadsheetApp.getActive(), name = 'Backup ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  if (!ss.getSheetByName(name)) ss.getSheetByName('Players').copyTo(ss).setName(name);
+  ss.getSheets().filter(s => /^Backup /.test(s.getName())).sort((a, b) => a.getName() < b.getName() ? 1 : -1).slice(7).forEach(s => ss.deleteSheet(s));
+}
 function setup() {
   const ss = SpreadsheetApp.getActive();
   Object.keys(TABS).forEach(n => { const sh = ss.getSheetByName(n) || ss.insertSheet(n); sh.getRange(1, 1, 1, TABS[n].length).setValues([TABS[n]]); });
@@ -13,6 +19,7 @@ function setup() {
   if (!cfg.getRange('B2').getValue()) cfg.getRange('A2:B2').setValues([['group_code', rand(6).toUpperCase()]]);
   [['quiet_start', 22], ['quiet_end', 8]].forEach(([k, v], n) => { if (!cfg.getRange('A' + (n + 3)).getValue()) cfg.getRange('A' + (n + 3) + ':B' + (n + 3)).setValues([[k, v]]); });
   if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'checkPets')) ScriptApp.newTrigger('checkPets').timeBased().everyHours(1).create();
+  if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'backup')) ScriptApp.newTrigger('backup').timeBased().atHour(3).everyDays(1).create();
   const d = ss.getSheetByName('Sheet1'); if (d && ss.getSheets().length > 1) ss.deleteSheet(d);
   Logger.log('Group code: ' + cfg.getRange('B2').getValue());
 }
