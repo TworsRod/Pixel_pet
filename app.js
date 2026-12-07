@@ -1,11 +1,13 @@
 {
 const SPR = {
-  dog: ["............",".dd......dd.","dd########dd","dd########dd","dd#ee##ee#dd",".d#ee##ee#d.","..########..","..###dd###..","...######...","..########..","..##....##.."],
-  cat: ["#..........#","##........##","############","############","##ee####ee##","##ee####ee##","#c########c#","#####dd#####",".##########.","..########..",".###....###."],
-  bird: ["....####....","..########..",".##########.",".##ee##ee##.",".##ee##ee##.",".####oo####.","..###oo###..",".##########.",".##########.","..########..","...oo..oo..."],
-  reptile: ["...d.dd.d...","..########..",".##########.",".#ee####ee#.",".#ee####ee#.",".##########.",".#d######d#.",".##########.","..########..","..##....##..",".###....###."],
-  mammal: ["..##....##..",".####..####.",".##########.","############","##ee####ee##","##ee####ee##","############","####dddd####",".####dd####.",".##########.","..##....##.."]
+  // 16x16, fills only. '#' body, b belly/snout, d shade, a accent, c blush, n nose, m mouth, w/e eye shine/eye. Outline is drawn automatically.
+  cat: ["................","..##........##..","..#a#......#a#..",".##############.",".##############.","################","###we######we###","###ee######ee###","###ee######ee###","##cc###nn###cc##",".#####m##m#####.","..############..","...#bbbbbbbb#...","...#bbbbbbbb#...","...####..####...","................"],
+  dog: ["................","....########....","..############..",".##############.","dd############dd","dd############dd","dd##we####we##dd","dd##ee####ee##dd","dd##ee####ee##dd",".d#cbbbbbbbbc#d.",".d##bbbnnbbb##d.","..###bbmmbb###..","...#bbbbbbbb#...","...#bbbbbbbb#...","...####..####...","................"],
+  bird: [".......##.......","....########....","..############..",".##############.",".##############.","################","###we######we###","###ee######ee###","###ee##aa##ee###","##cc###aa###cc##",".##############.",".d#bbbbbbbbbb#d.","..#bbbbbbbbbb#..","...##########...","....aa....aa....","................"],
+  reptile: ["...d..d..d..d...","..############..",".##############.",".##############.","###we######we###","###ee######ee###","###ee######ee###","##cc########cc##","#####m####m#####",".#####mmmm#####.","..############..","...#bbbbbbbb#...","...#bbbbbbbb#...","...####..####...","................","................"],
+  mammal: [".###........###.",".#a#........#a#.",".##############.","################","################","###we######we###","###ee######ee###","###ee######ee###","##cc##bbbb##cc##",".#####bnnb#####.","..####bbbb####..","...#bbbbbbbb#...","...#bbbbbbbb#...","...####..####...","................","................"]
 };
+const NOSE = { cat: '#ff7a90' }, ACC = { bird: '#ffb02e' };
 const NAMES = { dog: 'Dog', cat: 'Cat', bird: 'Bird', reptile: 'Reptile', mammal: 'Other mammal' };
 const COLORS = ['#8a63e8', '#ff9f43', '#4db6ff', '#5fcf9a', '#ff7a90'];
 const SCALE = { baby: .6, child: .8, teen: .9, adult: 1 };
@@ -13,21 +15,23 @@ const KEY = 'pixelpet.v1', $ = document.getElementById('app');
 let st = null, draft = { species: 'cat', color: COLORS[0] }, msg = '', taps = 0, confirmReset = false, tab = 'pet', visit = null, friends = [], net = '', busy = false, timer = 0;
 try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
-const dark = h => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.substr(i, 2), 16) * .55).toString(16).padStart(2, '0')).join('');
-
+const mix = (h, t, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.substr(i, 2), 16) * (1 - k) + parseInt(t.substr(i, 2), 16) * k).toString(16).padStart(2, '0')).join('');
 function sprite(sp, col, mood, size) {
-  const g = SPR[sp], P = { '#': col, d: dark(col), e: '#1d1b2e', c: '#ff9fb5', o: '#ffb347' }; let o = '', tear = false;
-  g.forEach((r, j) => [...r.padEnd(12, '.')].forEach((ch, i) => {
-    if (ch === '.') return;
-    const below = (g[j + 1] || '')[i] === 'e', eyeBottom = ch === 'e' && !below;
-    let f = P[ch];
-    if (ch === 'e' && mood === 'sleep') f = P['#'];
-    o += `<rect x="${i}" y="${j}" width="1" height="1" fill="${f}"/>`;
-    if (eyeBottom && mood === 'sleep') o += `<rect x="${i}" y="${j + .55}" width="1" height=".3" fill="${P.e}"/>`;
-    if (eyeBottom && mood === 'sad' && !tear) { tear = true; o += `<rect x="${i}" y="${j + 1}" width="1" height="1" fill="#7fd4ff"/>`; }
-  }));
+  const g = SPR[sp], ol = mix(col, '#000000', .6), P = { '#': col, b: mix(col, '#fff6e6', .8), d: mix(col, '#000000', .25), c: '#ff9fb5', e: '#2b2140', w: '#ffffff', m: ol, n: NOSE[sp] || ol, a: ACC[sp] || '#ffb0c0' };
+  const at = (i, j) => (g[j] || '')[i] || '.', R = (i, j, f, h = 1, y = 0) => `<rect x="${i + 1}" y="${j + 1 + y}" width="1" height="${h}" fill="${f}"/>`;
+  let line = '', fill = '', eyes = '', tear = false;
+  for (let j = -1; j <= 16; j++) for (let i = -1; i <= 16; i++) {
+    const ch = at(i, j);
+    if (ch === '.') { if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([x, y]) => at(i + x, j + y) !== '.')) line += R(i, j, ol); continue; }
+    if (ch === 'e' || ch === 'w') {
+      fill += R(i, j, P['#']);
+      const bottom = at(i, j + 1) !== 'e';
+      if (mood === 'sleep') { if (bottom) eyes += R(i, j, P.e, .3, .5); }
+      else { eyes += R(i, j, P[ch]); if (bottom && mood === 'sad' && !tear) { tear = true; eyes += R(i, j + 1, '#7fd4ff'); } }
+    } else fill += R(i, j, P[ch]);
+  }
   const k = size || 1;
-  return `<svg viewBox="0 0 12 12" shape-rendering="crispEdges" role="img" aria-label="${NAMES[sp]}"><g transform="translate(${6 - 6 * k} ${12 - 12 * k}) scale(${k})">${o}</g></svg>`;
+  return `<svg viewBox="0 0 18 18" shape-rendering="crispEdges" role="img" aria-label="${NAMES[sp]}"><g transform="translate(${9 - 9 * k} ${18 - 18 * k}) scale(${k})">${line}${fill}<g class="eyes">${eyes}</g></g></svg>`;
 }
 const egg = c => `<svg viewBox="0 0 120 140" shape-rendering="crispEdges" role="img" aria-label="Egg"><path d="M60 6C28 6 10 56 10 90c0 30 22 46 50 46s50-16 50-46C110 56 92 6 60 6Z" fill="#fff" stroke="#10302a" stroke-width="5"/><g fill="${c}"><rect x="34" y="52" width="14" height="14"/><rect x="70" y="40" width="14" height="14"/><rect x="58" y="86" width="14" height="14"/><rect x="30" y="100" width="10" height="10"/><rect x="84" y="92" width="10" height="10"/></g></svg>`;
 

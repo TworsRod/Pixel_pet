@@ -2,7 +2,11 @@
 
 This is the one guide for everything you need to do yourself. It gets updated with every stage, so check the "Last updated" line.
 
-**Last updated:** Stage 2 (friends)
+**Last updated:** Stage 2 (friends) plus cuter pets
+
+## What's new
+
+- **Cuter pets:** all five species redrawn with bigger heads, shiny eyes, blush, cream bellies and blinking. Nothing for you to do. Close and reopen the app to see them. Pets you already hatched keep their stats and just look cuter.
 
 ## Where things stand
 
