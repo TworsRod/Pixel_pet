@@ -32,7 +32,7 @@ function pose(p) {
   const now = Date.now(), s = Pet.decay(p, now), m = Pet.mood(s);
   const g = Pet.stage(s, now), l = look(s, g); return { s, m, svg: sprite(s.species, s.color, m, l.k, s.wear, l.form), room: roomView(s, m, g) };
 }
-const PRICE = { hat: 30, neck: 20, face: 25, back: 50, wall: 15, floor: 15, deco: 20, rug: 20, left: 25, right: 25 }, PRICE_ID = { crown: 60, tophat: 40, shades: 35 };
+const PRICE = { hat: 30, neck: 20, face: 25, back: 50, wall: 15, floor: 15, deco: 20, rug: 20, left: 25, right: 25 }, PRICE_ID = { crown: 60, tophat: 40, shades: 35, armchair: 45, bookcase: 40, toybox: 35, fishbowl: 30, teddy: 30, tree: 40, shelf: 30, clock: 25, stars: 25, meadow: 25, heart: 30 };
 const keyOf = (g, k, id) => g + '.' + k + '.' + id;
 const priceOf = (g, k, id) => !id || id === 'none' || (g === 'room' && Sprites.DEF[k] === id) ? 0 : PRICE_ID[id] || PRICE[k];
 const isOwned = (g, k, id) => priceOf(g, k, id) === 0 || (st.owned || []).indexOf(keyOf(g, k, id)) >= 0;
@@ -163,6 +163,6 @@ $.addEventListener('click', e => {
   confirmReset = false; if (st) { save(); queueSync(); } draw();
 });
 setInterval(() => { if (st && st.hatchedAt && !document.hidden) { msg = ''; if (!document.activeElement || document.activeElement.tagName !== 'INPUT') { draw(); save(); } } }, 30000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { msg = ''; draw(); } });
-draw(); sync(); setInterval(sync, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { msg = ''; draw(); sync(); } });
+draw(); sync(); setInterval(() => { if (!document.hidden) sync(); }, 60000);
 }
