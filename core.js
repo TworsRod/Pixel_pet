@@ -16,8 +16,9 @@ const filt = (d, f) => [Sprites.cleanDye(d) ? `hue-rotate(${(d.slice(1) * 37) % 
 const tint = (markup, p) => filt(p.dye, p.finish) ? `<g style="filter:${filt(p.dye, p.finish)}">${markup}</g>` : markup;
 const roomView = (p, mood, stage, own) => {
   const l = look(p, stage), me = own === true || own === 'snap', b = (Micro.has(p.buddy) ? `<g class="mb">${Micro.svg(p.buddy, 36, 34, 1)}</g>` : '') + (me ? visitMarkup() + wildMarkup() : '') + formMarkup(l.fm);
-  return Sprites.scene(p.room, p.trip ? '' : tint(Sprites.inner(l.sp, mood, l.k, p.wear, l.form), p), b).replace(/<\/svg>$/, skyMarkup(own === 'snap') + '</svg>');
+  return Sprites.scene(roomFor(p), p.trip ? '' : tint(Sprites.inner(l.sp, mood, l.k, p.wear, l.form), p), b).replace(/<\/svg>$/, skyMarkup(own === 'snap') + (Life.bday(p, Date.now()) ? confetti() : '') + '</svg>');
 };
+const confetti = () => ['#ff6fa5,6,3', '#ffe14d,14,9', '#6fbf6a,22,4', '#4a9bd9,31,8', '#a77be0,40,3', '#ff9a4d,9,15', '#ffe14d,36,14', '#ff6fa5,26,12'].map(c => { const [f, x, y] = c.split(','); return `<rect x="${x}" y="${y}" width="2" height="1" fill="${f}"/>`; }).join('');
 // Little marks that show a pet's growth form around it.
 const formMarkup = f => ({ wash: '<rect x="11" y="17" width="1" height="1" fill="#fff6a0"/><rect x="37" y="20" width="1" height="1" fill="#fff6a0"/><rect x="34" y="14" width="2" height="1" fill="#fff"/>', play: '<rect x="3" y="27" width="4" height="1" fill="#fff" fill-opacity=".8"/><rect x="5" y="30" width="3" height="1" fill="#fff" fill-opacity=".8"/>', sleep: '<rect x="35" y="15" width="1" height="1" fill="#f59ab8"/><rect x="37" y="15" width="1" height="1" fill="#f59ab8"/><rect x="35" y="16" width="3" height="1" fill="#f59ab8"/><rect x="36" y="17" width="1" height="1" fill="#f59ab8"/>', feed: '<rect x="9" y="41" width="1" height="1" fill="#e9b872"/><rect x="38" y="40" width="1" height="1" fill="#e9b872"/>' })[f] || '';
 // The room follows the clock (night, dusk) and the season (snow, leaves, petals). Drawn on top, never saved.
@@ -32,7 +33,7 @@ const egg = c => `<svg viewBox="0 0 120 140" shape-rendering="crispEdges" role="
 
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 // Friends' pets come from other people's phones, so never trust their fields.
-const clean = p => ({ species: Sprites.has(p.species) ? p.species : (LEGACY[p.species] || 'corgi'), color: /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : COLORS[0], name: String(p.name || '?').slice(0, 12), hatchedAt: +p.hatchedAt || 0, t: +p.t || Date.now(), hunger: +p.hunger || 10, fun: +p.fun || 10, energy: +p.energy || 10, clean: +p.clean || 10, asleep: !!p.asleep, keepBaby: !!p.keepBaby, dye: Sprites.cleanDye(p.dye), buddy: Micro.has(p.buddy) ? p.buddy : '', trip: p.trip && Pet.ADV[p.trip.id] ? { id: p.trip.id, end: +p.trip.end || 0 } : undefined, wear: Sprites.cleanWear(p.wear), room: Sprites.cleanRoom(p.room), hugAsk: +p.hugAsk || 0, quirk: Pet.QUIRKS.indexOf(p.quirk) >= 0 ? p.quirk : '', finish: cleanFin(p.finish), care: ['feed', 'play', 'wash', 'sleep'].reduce((o, k) => (o[k] = Math.min(9999, +((p.care || {})[k]) || 0), o), {}), createdAt: +p.createdAt || 0 });
+const clean = p => ({ species: Sprites.has(p.species) ? p.species : (LEGACY[p.species] || 'corgi'), color: /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : COLORS[0], name: String(p.name || '?').slice(0, 12), hatchedAt: +p.hatchedAt || 0, t: +p.t || Date.now(), hunger: +p.hunger || 10, fun: +p.fun || 10, energy: +p.energy || 10, clean: +p.clean || 10, asleep: !!p.asleep, keepBaby: !!p.keepBaby, dye: Sprites.cleanDye(p.dye), buddy: Micro.has(p.buddy) ? p.buddy : '', trip: p.trip && Pet.ADV[p.trip.id] ? { id: p.trip.id, end: +p.trip.end || 0 } : undefined, wear: Sprites.cleanWear(p.wear), room: Sprites.cleanRoom(p.room), hugAsk: +p.hugAsk || 0, quirk: Pet.QUIRKS.indexOf(p.quirk) >= 0 ? p.quirk : '', finish: cleanFin(p.finish), care: ['feed', 'play', 'wash', 'sleep'].reduce((o, k) => (o[k] = Math.min(9999, +((p.care || {})[k]) || 0), o), {}), createdAt: +p.createdAt || 0, tricks: Array.isArray(p.tricks) ? p.tricks.filter(t => Life.TRICKS[t]).slice(0, 5) : [], qa: p.qa && typeof p.qa.d === 'string' && p.qa.a >= 0 && p.qa.a < 4 ? { d: p.qa.d.slice(0, 12), a: +p.qa.a } : undefined });
 const IP = { k: '#6b4a3a', r: '#f0645a', g: '#6fbf73', w: '#fff', b: '#5aa9e6', d: '#3f7fb8', c: '#a8def5', y: '#ffc94d', p: '#f59ab8', n: '#c98a5a', o: '#ffb27a' };
 const IC = {
   feed: ['....g...', '...gg...', '.rrrrrr.', 'rrrwrrrr', 'rrwrrrrr', 'rrrrrrrr', '.rrrrrr.', '..rr.rr.'],
@@ -48,7 +49,7 @@ const IC = {
   heart: ['.rr..rr.', 'rrrrrrrr', 'rrrrrrrr', 'rrrrrrrr', '.rrrrrr.', '..rrrr..', '...rr...', '........']
 };
 const ic = k => `<svg class="ic" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">${IC[k].map((r, y) => [...r].map((c, x) => IP[c] ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${IP[c]}"/>` : '').join('')).join('')}</svg>`;
-const tabs = () => `<nav class="tabs">${[['pet', 'Home', 'home'], ['play', 'Play', 'star'], ['wardrobe', 'Wardrobe', 'hat'], ['friends', 'Friends', 'heart']].map(([k, l, i]) => `<button data-tab="${k}"${tab === k ? ' class="on"' : ''}>${ic(i)}<span>${l}</span></button>`).join('')}</nav>`;
+const tabs = () => `<nav class="tabs">${[['pet', 'Home', 'home'], ['garden', 'Garden', 'sprout'], ['play', 'Play', 'star'], ['wardrobe', 'Wardrobe', 'hat'], ['friends', 'Friends', 'heart']].map(([k, l, i]) => `<button data-tab="${k}"${tab === k ? ' class="on"' : ''}>${ic(i)}<span>${l}</span></button>`).join('')}</nav>`;
 const dyeSvg = (svg, p) => filt(p.dye, p.finish) ? svg.replace('<svg ', `<svg style="filter:${filt(p.dye, p.finish)}" `) : svg;
 function pose(p) {
   const now = Date.now(), s = Pet.decay(p, now), m = Pet.mood(s);
@@ -56,7 +57,7 @@ function pose(p) {
 }
 const PRICE = { hat: 30, neck: 20, face: 25, back: 50, wall: 15, floor: 15, deco: 20, rug: 20, left: 25, right: 25 }, PRICE_ID = { crown: 60, tophat: 40, shades: 35, wizard: 60, chef: 30, flower: 25, bell: 20, medal: 35, rosy: 30, starry: 45, wings: 65, fairy: 45, sofa: 50, vase: 25, globe: 35, snowman: 30, moon: 25, santa: 40, antlers: 35, pumpkin: 35, xmastree: 40, armchair: 45, bookcase: 40, toybox: 35, fishbowl: 30, teddy: 30, tree: 40, shelf: 30, clock: 25, stars: 25, meadow: 25, heart: 30 };
 const keyOf = (g, k, id) => g + '.' + k + '.' + id;
-const priceOf = (g, k, id) => !id || id === 'none' || (g === 'room' && Sprites.DEF[k] === id) ? 0 : PRICE_ID[id] || PRICE[k];
+const priceOf = (g, k, id) => !id || id === 'none' || (g === 'room' && (Sprites.DEF[k] === id || defOf(k) === id)) ? 0 : PRICE_ID[id] || PRICE[k];
 const isOwned = (g, k, id) => priceOf(g, k, id) === 0 || (st.owned || []).indexOf(keyOf(g, k, id)) >= 0;
 // Old saves: everything already worn counts as owned, and a one-time starter purse lets you try the shop.
 function migrate() {
@@ -66,7 +67,7 @@ function migrate() {
   save();
 }
 migrate();
-const pub = () => { const o = Object.assign({}, st); ['coins', 'owned', 'streak', 'quests', 'micro', 'focus', 'games', 'box', 'moods', 'journal', 'visitDay', 'xp', 'tickets', 'levelUp', 'pity', 'cards', 'monthly', 'vis', 'album', 'ev', 'best', 'play', 'recap'].forEach(k => delete o[k]); return o; };
+const pub = () => { const o = Object.assign({}, st); ['coins', 'owned', 'streak', 'quests', 'micro', 'focus', 'games', 'box', 'moods', 'journal', 'visitDay', 'xp', 'tickets', 'levelUp', 'pity', 'cards', 'monthly', 'vis', 'album', 'ev', 'best', 'play', 'recap', 'seeds', 'pantry', 'garden', 'recipes', 'museum', 'trick', 'prac', 'story', 'stories', 'letters', 'letterWeek', 'unread', 'qaPaid', 'bday', 'rooms', 'place', 'inbox'].forEach(k => delete o[k]); return o; };
 const PK = 'pixelpet.prefs';
 let prefs = { sound: true, big: false, calm: false, a2hs: false, amb: '' }; try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(PK))); } catch (e) {}
 const applyPrefs = () => { Sfx.set(prefs.sound); document.documentElement.classList.toggle('big', prefs.big); document.documentElement.classList.toggle('calm', prefs.calm); try { localStorage.setItem(PK, JSON.stringify(prefs)); } catch (e) {} };

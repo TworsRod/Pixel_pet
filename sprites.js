@@ -150,8 +150,8 @@
   }
 
   // ---- Room. 48x44 grid: wall above y=30, floor below. Slots: wall, rug, left, right (floor furniture). The pet stands in the middle.
-  const WALLS = { cream: ['#fde7c8', '#f5d3a3'], mint: ['#c9f0dc', '#a8dfc4'], lilac: ['#e4d6fb', '#cdb8f3'], night: ['#3b3f7a', '#2d3063'] };
-  const FLOORS = { wood: ['#d9a066', '#c48a50'], plank: ['#e8c48e', '#d3ab72'], tile: ['#e9edf2', '#cdd6e0'] };
+  const WALLS = { cream: ['#fde7c8', '#f5d3a3'], mint: ['#c9f0dc', '#a8dfc4'], lilac: ['#e4d6fb', '#cdb8f3'], night: ['#3b3f7a', '#2d3063'], sky: ['#bfe6ff', '#9ad0f5'], dusk: ['#f6b9a0', '#e99a84'], blush: ['#fbd5e2', '#f2b8cd'] };
+  const FLOORS = { wood: ['#d9a066', '#c48a50'], plank: ['#e8c48e', '#d3ab72'], tile: ['#e9edf2', '#cdd6e0'], grass: ['#8fcf7a', '#6fb85d'], slate: ['#8e97ab', '#737c91'] };
   const ROOM = {
     wall: {
       window: { name: 'Window', pal: { f: '#fff7ea', s: '#8fd3ff', c: '#ffffff', t: '#ffd34d' }, ops: [['r', 31, 5, 12, 13, 'f', 'o'], ['r', 32, 6, 10, 11, 's'], ['r', 36, 6, 2, 11, 'f'], ['r', 32, 11, 10, 2, 'f'], ['e', 34, 9, 1.6, 1, 'c'], ['x', [[40, 8], [41, 8]], 't']] },
@@ -207,12 +207,16 @@
     const Rg = ROOM.rug[room.rug]; if (Rg) s += rlayer('r' + room.rug, Rg);
     const fl = (k, x) => { const d = ROOM.floor[k]; return d ? rlayer('f' + k, d, x, 38) : ''; };
     s += fl(room.left, 7) + fl(room.right, 41);
+    (room.pcs || []).slice().sort((a, b) => a.y - b.y).forEach(p => { if (ROOM.floor[p.id]) s += rlayer('f' + p.id, ROOM.floor[p.id], p.x, p.y); });
     return `<svg viewBox="0 0 48 44" shape-rendering="crispEdges" role="img" aria-label="Room">${s}<svg x="10" y="14" width="28" height="28" viewBox="0 0 34 34" overflow="visible"><g class="pb">${pet}</g></svg>${buddy || ''}</svg>`;
   }
   const WEAR = ['hat', 'neck', 'face', 'back'], RK = { wall: WALLS, floor: FLOORS, deco: ROOM.wall, rug: ROOM.rug, left: ROOM.floor, right: ROOM.floor };
   // Keep only ids that exist, so a friend's pet data can never smuggle anything else into the page.
   const cleanWear = w => WEAR.reduce((o, s) => ((w && ITEMS[s][w[s]]) && (o[s] = w[s]), o), {});
-  const cleanRoom = r => Object.keys(RK).reduce((o, k) => ((r && (RK[k][r[k]] || (k === 'wall' && genRoom(r[k], 'g')) || (k === 'floor' && genRoom(r[k], 'h')) || (r[k] === 'none' && k !== 'wall' && k !== 'floor'))) && (o[k] = r[k]), o), {});
+  const cleanRoom0 = r => Object.keys(RK).reduce((o, k) => ((r && (RK[k][r[k]] || (k === 'wall' && genRoom(r[k], 'g')) || (k === 'floor' && genRoom(r[k], 'h')) || (r[k] === 'none' && k !== 'wall' && k !== 'floor'))) && (o[k] = r[k]), o), {});
+  // Free-placed floor pieces: up to 6, each an item id with a spot, clamped to the room.
+  const cleanPcs = p => Array.isArray(p) ? p.slice(0, 6).filter(x => x && ROOM.floor[x.id]).map(x => ({ id: x.id, x: Math.max(4, Math.min(44, Math.round(+x.x) || 24)), y: Math.max(30, Math.min(42, Math.round(+x.y) || 38)) })) : [];
+  const cleanRoom = r => { const o = cleanRoom0(r), p = cleanPcs(r && r.pcs); if (p.length) o.pcs = p; return o; };
   const DEF = { wall: 'cream', floor: 'wood', deco: 'window', rug: 'round', left: 'plant', right: 'lamp' };
   const api = { dye, cleanDye, forms: id => !!(B[id] && B[id].px), DEF, cleanWear, cleanRoom, RK, WEAR, render, inner, scene, ITEMS, ROOM, WALLS, FLOORS, wardrobe, roomWardrobe, ids: Object.keys(B), name: id => (B[id] || B.corgi).name, has: id => !!B[id], main: id => (B[id] || B.corgi).pal.m, groups: () => ['Dogs', 'Cats', 'Birds'].reduce((o, g) => (o[g] = Object.keys(B).filter(id => B[id].group === g), o), {}), LEGACY: { dog: 'corgi', cat: 'tabby', bird: 'budgie', reptile: 'corgi', mammal: 'corgi', gecko: 'corgi', turtle: 'corgi', dragon: 'corgi', hamster: 'corgi', rabbit: 'corgi', fox: 'corgi' } };
   if (typeof module !== 'undefined') module.exports = api; else root.Sprites = api;

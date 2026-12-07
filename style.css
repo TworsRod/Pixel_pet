@@ -59,3 +59,21 @@ button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:3px
 .stks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 14px}.sk{background:var(--card);border-radius:16px;padding:8px 4px;text-align:center;font-size:11px;line-height:1.2;color:var(--soft);display:grid;gap:4px;justify-items:center}.sk .stk,.sk .ic{width:34px;height:34px}.sk:not(.on) .stk,.sk:not(.on) .ic{filter:grayscale(1);opacity:.4}.sk.on{color:var(--ink)}
 .mstrip{display:flex;gap:5px;margin:6px 0}.mstrip i{flex:1;height:26px;border-radius:7px}.xp.ev{width:100%;margin:8px 0}
 .fl{animation:fall 6s linear infinite}@keyframes fall{from{transform:translateY(-2px)}to{transform:translateY(46px)}}.calm .fl{display:none}@media(prefers-reduced-motion:reduce){.fl{display:none}}
+/* round 3: garden, stories, map, swaps, tour */
+.bigic{display:block;width:44px;height:44px;margin:0 auto}.bigic .ic{width:44px;height:44px}.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;border:1px solid #0002}
+.plots{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:8px 0}.plot{background:var(--card);border:0;border-radius:20px;padding:12px 8px;box-shadow:0 4px 0 var(--line);display:grid;gap:2px;justify-items:center;font-family:var(--hd);color:var(--ink);min-height:44px}
+.plot small{font-family:Nunito,sans-serif;color:var(--soft);font-size:12px}.plot.ripe{background:#fff2c2;box-shadow:0 4px 0 #f0cf6a}
+.chips.pl{margin:10px 0 0;justify-content:center}.chip:disabled{opacity:.55}
+.map{display:block;width:100%;height:auto;margin:6px 0 14px}.map text{font:600 7px Fredoka,sans-serif;fill:#4a3a30}.map .hs{cursor:pointer}
+.letter{white-space:pre-line;background:var(--card);border-radius:16px;padding:12px 14px;font-weight:500;margin:6px 0}details{background:var(--card);border-radius:16px;padding:8px 12px;margin-bottom:6px}summary{font-weight:700;min-height:32px;display:flex;align-items:center}
+.offer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border-radius:16px;padding:10px 12px;margin-bottom:6px;font-size:14px}.offer span{flex:1 1 100%}
+.say.story{text-align:left;background:var(--card);border-radius:16px;padding:12px 14px;font-weight:500}
+.fishbtn{margin-top:8px}.fishbtn.bite{background:#4a9bd9;box-shadow:0 5px 0 #2f78b0;animation:none}
+.rb li.dim{color:var(--soft)}.lcd.room.edit{touch-action:none;cursor:grab}
+.tour{position:fixed;inset:0;z-index:50;background:#4a3a30cc;display:grid;place-items:center;padding:20px}
+.tcard{background:var(--bg);border-radius:28px;padding:22px 20px;max-width:380px;width:100%;text-align:center;box-shadow:var(--shadow)}.tcard h1{margin:10px 0 6px}.tcard p{margin:0 0 14px;font-weight:500}
+.tdots{display:flex;gap:6px;justify-content:center;margin-bottom:14px}.tdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.tdots i.on{background:#ff8a5c}
+.trow{display:flex;gap:10px;justify-content:space-between;align-items:center}.trow .big{width:auto;flex:1;margin:0}.trow .chip{min-width:84px}
+.tabs button{padding:6px 2px;font-size:11.5px}
+@media(prefers-reduced-motion:no-preference){html:not(.calm) .pet.t-spin .pb{transform-box:fill-box;transform-origin:center;animation:tspin .9s steps(6) 1}html:not(.calm) .pet.t-wave .pb,html:not(.calm) .pet.t-sing .pb{animation:twave .35s steps(2) 4}html:not(.calm) .pet.t-roll .pb{transform-box:fill-box;transform-origin:center;animation:troll 1.2s steps(8) 1}html:not(.calm) .pet.t-bow .pb{transform-box:fill-box;transform-origin:50% 100%;animation:tbow 1s steps(4) 1}
+@keyframes tspin{to{transform:rotate(360deg)}}@keyframes twave{50%{transform:translateY(-2px)}}@keyframes troll{50%{transform:rotate(180deg)}to{transform:rotate(360deg)}}@keyframes tbow{50%{transform:rotate(18deg)}}}

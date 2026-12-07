@@ -93,7 +93,7 @@
     if (left.length && rnd() < a.chance) found = left[Math.floor(rnd() * left.length)];
     const card = { t: now, id: s.trip.id, x: CARDS[s.trip.id][Math.floor(rnd() * 6)].replace('{n}', n.name) };
     delete n.trip; Object.assign(n, grant(n, gain)); n.cards = (n.cards || []).concat(card).slice(-20); if (found) n.micro = have.concat(found);
-    return { s: n, ok: true, gain, found, card, msg: n.name + ' is back! +' + gain + ' coins' };
+    return { s: n, ok: true, gain, found, card, place: s.trip.id, msg: n.name + ' is back! +' + gain + ' coins' };
   }
 
   // Focus timer: stay off the app for a while, earn 1 coin a minute. Cancelling costs nothing.
@@ -123,7 +123,7 @@
     return { s: n, ok: true, id, first };
   }
   // Mini-games (pop, catch, memory): each pays up to 10 coins, 3 paid plays a day per game. score is popped/caught bubbles or memory moves.
-  const PAY = { pop: x => Math.floor(x / 2), catch: x => Math.floor(x / 2), memory: x => Math.max(2, 14 - x) };
+  const PAY = { pop: x => Math.floor(x / 2), catch: x => Math.floor(x / 2), fish: x => x * 2, memory: x => Math.max(2, 14 - x) };
   function gameDone(s, score, now, kind) {
     kind = PAY[kind] ? kind : 'pop'; const d = dayKey(now), gm = s.games && s.games.day === d ? s.games : { day: d }, g = gm[kind] || 0;
     if (g >= 3) return { s, gain: 0 };
@@ -175,7 +175,7 @@
   const note = (s, text, now) => Object.assign({}, s, { journal: (s.journal || []).concat({ t: now, x: String(text).slice(0, 80) }).slice(-40) });
 
   // A friend's wave or snack, applied when we next sync.
-  const gift = (s, kind, now) => { const n = decay(s, now), clamp = v => lim(v, n.hardcore); if (kind === 'wave') n.fun = clamp(n.fun + 10); else if (kind === 'cheer') n.energy = clamp(n.energy + 10); else if (kind === 'play') n.fun = clamp(n.fun + 12); else if (kind === 'hug') { n.fun = clamp(n.fun + 15); n.energy = clamp(n.energy + 5); delete n.hugAsk; } else if (kind === 'coins') n.coins = (n.coins || 0) + 10; else n.hunger = clamp(n.hunger + 20); return n; };
+  const gift = (s, kind, now) => { const n = decay(s, now), clamp = v => lim(v, n.hardcore); if (kind === 'wave') n.fun = clamp(n.fun + 10); else if (kind === 'cheer') n.energy = clamp(n.energy + 10); else if (kind === 'cake') { n.fun = clamp(n.fun + 15); n.hunger = clamp(n.hunger + 10); } else if (kind === 'play') n.fun = clamp(n.fun + 12); else if (kind === 'hug') { n.fun = clamp(n.fun + 15); n.energy = clamp(n.energy + 5); delete n.hugAsk; } else if (kind === 'coins') n.coins = (n.coins || 0) + 10; else n.hunger = clamp(n.hunger + 20); return n; };
 
   const stage = (s, now) => !s.hatchedAt ? 'egg' : (d => d < 2 ? 'baby' : d < 7 ? 'child' : d < 14 ? 'teen' : 'adult')((now - s.hatchedAt) / DAY);
   const mood = s => s.asleep ? 'sleep' : Math.min(s.hunger, s.fun, s.energy, s.clean) < 25 ? 'sad' : 'happy';

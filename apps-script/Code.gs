@@ -2,8 +2,9 @@
 // Run setup() once, then Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
 const ITEM_RE = /^item:(wear|room)\.[a-z]+\.[a-z0-9]+$/; // a bought cosmetic, e.g. item:wear.hat.crown
 const NOTE_RE = /^note:[0-5]$/; // a preset friendly note, text lives in the app
+const SWAP_RE = /^swap(ok)?:(wear|room)\.[a-z]+\.[a-z0-9]+:(wear|room)\.[a-z]+\.[a-z0-9]+$/; // swap offer / accepted, e.g. swap:wear.hat.crown:room.left.sofa
 const PLACES = { garden: 'garden', beach: 'beach', forest: 'forest' };
-const GIFT_TEXT = { play: ' came over to play', hug: ' sent you a hug', wave: ' waved at you', snack: ' left you a snack', coins: ' sent you 10 coins', cheer: ' cheered your pet on' };
+const GIFT_TEXT = { play: ' came over to play', hug: ' sent you a hug', wave: ' waved at you', snack: ' left you a snack', coins: ' sent you 10 coins', cheer: ' cheered your pet on', cake: ' sent you a slice of birthday cake' };
 const TABS = { Players: ['id', 'nick', 'key_hash', 'joined_at', 'pet_json', 'updated_at', 'last_push', 'tz', 'trip_pushed'], Progress: ['id', 'updated_at', 'data_json'], Gifts: ['time', 'from_id', 'to_id', 'kind', 'seen'], Config: ['key', 'value'] };
 const ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
 const rand = n => Array.from({ length: n }, () => ABC[Math.floor(Math.random() * ABC.length)]).join('');
@@ -29,6 +30,7 @@ function setup() {
   [['quiet_start', 22], ['quiet_end', 8]].forEach(([k, v], n) => { if (!cfg.getRange('A' + (n + 3)).getValue()) cfg.getRange('A' + (n + 3) + ':B' + (n + 3)).setValues([[k, v]]); });
   if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'checkPets')) ScriptApp.newTrigger('checkPets').timeBased().everyHours(1).create();
   if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'tripCheck')) ScriptApp.newTrigger('tripCheck').timeBased().everyMinutes(10).create();
+  if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'birthdays')) ScriptApp.newTrigger('birthdays').timeBased().atHour(9).everyDays(1).create();
   if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'backup')) ScriptApp.newTrigger('backup').timeBased().atHour(3).everyDays(1).create();
   const d = ss.getSheetByName('Sheet1'); if (d && ss.getSheets().length > 1) ss.deleteSheet(d);
   Logger.log('Group code: ' + cfg.getRange('B2').getValue());
@@ -61,6 +63,19 @@ function checkPets() {
     const name = String(p.name || 'Your pet').slice(0, 12);
     const msg = v('hunger') <= 25 ? name + ' is hungry' : v('clean') <= 20 ? name + ' needs a wash' : v('fun') <= 20 ? name + ' is bored' : !p.asleep && v('energy') <= 15 ? name + ' is sleepy' : '';
     if (msg && push([x[0]], msg)) P.getRange(n + 1, 7).setValue(new Date());
+  });
+}
+
+// Daily: tell everyone else when someone's pet has its monthly hatch-day birthday (same rule as the app: 4 am day change, from month 1).
+function birthdays() {
+  const ss = SpreadsheetApp.getActive(), rows = ss.getSheetByName('Players').getDataRange().getValues(), cfg = ss.getSheetByName('Config'), now = Date.now(), H = 36e5, t = new Date(now - 4 * H);
+  rows.forEach((x, n) => {
+    if (n < 1 || !x[4]) return;
+    let p; try { p = JSON.parse(x[4]); } catch (e) { return; }
+    if (!p.hatchedAt) return; const h = new Date(+p.hatchedAt - 4 * H), months = (t.getFullYear() - h.getFullYear()) * 12 + t.getMonth() - h.getMonth();
+    if (months < 1 || t.getDate() !== Math.min(h.getDate(), new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate())) return;
+    const ids = rows.filter((y, m) => m > 0 && y[0] !== x[0] && !quiet(cfg, y[7] === '' ? undefined : +y[7])).map(y => y[0]);
+    push(ids, 'It is ' + String(p.name || 'a friend').slice(0, 12) + '\'s pet\'s birthday today. Send a cake!');
   });
 }
 
@@ -102,7 +117,7 @@ function handle(r) {
   if (r.action === 'sync') {
     if (typeof r.tz === 'number' && r.tz >= -840 && r.tz <= 840) P.getRange(i + 1, 8).setValue(r.tz);
     if (r.pet) {
-      const j = JSON.stringify(r.pet); if (j.length > 2000) throw new Error('Pet data too big');
+      const j = JSON.stringify(r.pet); if (j.length > 4000) throw new Error('Pet data too big');
       let was = 0; try { was = +JSON.parse(rows[i][4]).hugAsk || 0; } catch (e) {}
       P.getRange(i + 1, 5, 1, 2).setValues([[j, new Date()]]);
       // A new hug request pings the other players (respecting each one's quiet hours).
@@ -127,7 +142,7 @@ function handle(r) {
     return { pet, prog: at ? String(at[2]) : '' };
   }
   if (r.action === 'gift') {
-    if (!GIFT_TEXT[r.kind] && !ITEM_RE.test(r.kind) && !NOTE_RE.test(r.kind)) throw new Error('Unknown gift');
+    if (!GIFT_TEXT[r.kind] && !ITEM_RE.test(r.kind) && !NOTE_RE.test(r.kind) && !SWAP_RE.test(r.kind)) throw new Error('Unknown gift');
     if (r.to === r.id || !rows.some((x, n) => n > 0 && x[0] === r.to)) throw new Error('No such friend');
     const gv = G.getDataRange().getValues(), hourAgo = Date.now() - 36e5;
     if (gv.some((g, n) => n > 0 && g[1] === r.id && g[2] === r.to && g[3] === r.kind && new Date(g[0]).getTime() > hourAgo)) throw new Error('Already sent one this hour');
@@ -135,7 +150,7 @@ function handle(r) {
     if (r.kind === 'coins' && gv.filter((g, n) => n > 0 && g[1] === r.id && g[3] === 'coins' && new Date(g[0]).getTime() > Date.now() - 864e5).length >= 5) throw new Error('That is plenty of coins for today');
     G.appendRow([new Date(), r.id, r.to, r.kind, false]);
     const to = rows.find(x => x[0] === r.to);
-    if (!quiet(ss.getSheetByName('Config'), to[7] === '' ? undefined : +to[7])) push([r.to], rows[i][1] + (GIFT_TEXT[r.kind] || (NOTE_RE.test(r.kind) ? ' sent you a postcard' : ' sent you a gift')));
+    if (!quiet(ss.getSheetByName('Config'), to[7] === '' ? undefined : +to[7])) push([r.to], rows[i][1] + (GIFT_TEXT[r.kind] || (NOTE_RE.test(r.kind) ? ' sent you a postcard' : /^swap:/.test(r.kind) ? ' offered you a swap' : /^swapok:/.test(r.kind) ? ' accepted your swap' : ' sent you a gift')));
     return { ok: true };
   }
   throw new Error('Unknown action');

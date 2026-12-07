@@ -7,7 +7,7 @@ global.Utilities={DigestAlgorithm:{SHA_256:1},computeDigest:(a,s)=>[...crypto.cr
 const sent=[];global.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='ONESIGNAL_APP_ID'?'app':'key'})};global.UrlFetchApp={fetch:(u,o)=>sent.push(JSON.parse(o.payload))};global.Session={getScriptTimeZone:()=>'UTC'};let HOUR=12;global.Utilities.formatDate=()=>String(HOUR);global.Utilities.getUuid=()=>'u';
 global.LockService={getScriptLock:()=>({waitLock(){},releaseLock(){}})};
 global.ContentService={createTextOutput:t=>({t,setMimeType(){return this}}),MimeType:{JSON:1}};
-eval(fs.readFileSync(__dirname+'/Code.gs','utf8')+';global.doPost=doPost;global.checkPets=checkPets;global.tripCheck=tripCheck');
+eval(fs.readFileSync(__dirname+'/Code.gs','utf8')+';global.doPost=doPost;global.checkPets=checkPets;global.tripCheck=tripCheck;global.birthdays=birthdays');
 const call=b=>JSON.parse(doPost({postData:{contents:JSON.stringify(b)}}).t);
 assert.ok(call({action:'join',code:'zzz',nick:'A'}).error);
 const a=call({action:'join',code:'abc234',nick:'Ann'}), b=call({action:'join',code:'ABC234',nick:'Bo'});
@@ -59,5 +59,13 @@ console.log('gift kinds ok');
   assert.ok(sent[sent.length - 1].contents.en.indexOf('undefined') < 0);
   call({ action: 'sync', id: e.id, key: e.key, pet: { name: 'Eli', hatchedAt: 1, trip: { id: 'beach', end: Date.now() - 6e4 } } });
   const n = sent.length; tripCheck(); assert.strictEqual(sent.length, n + 1, 'trip push'); assert.strictEqual(sent[n].contents.en, 'Eli is back from the beach'); tripCheck(); assert.strictEqual(sent.length, n + 1, 'once per trip');
+  // round 3: cake, swaps, birthday push
+  assert.ok(call({ action: 'gift', id: e.id, key: e.key, to: d.id, kind: 'cake' }).ok, 'cake gift'); assert.strictEqual(sent[sent.length - 1].contents.en, 'Eli sent you a slice of birthday cake');
+  const sw = 'swap:wear.hat.crown:room.left.sofa'; assert.ok(call({ action: 'gift', id: e.id, key: e.key, to: d.id, kind: sw }).ok, 'swap offer'); assert.strictEqual(sent[sent.length - 1].contents.en, 'Eli offered you a swap');
+  assert.ok(call({ action: 'gift', id: d.id, key: d.key, to: e.id, kind: 'swapok:room.left.sofa:wear.hat.crown' }).ok, 'swap ok'); assert.strictEqual(sent[sent.length - 1].contents.en, 'Dee accepted your swap');
+  ['swap:wear.hat.crown', 'swap:x.y.z:wear.hat.a', 'swap:wear.hat.crown:room.left.sofa;'].forEach(k => assert.ok(call({ action: 'gift', id: d.id, key: d.key, to: e.id, kind: k }).error, 'bad swap ' + k));
+  const hb = new Date(Date.now() - 4 * 36e5); hb.setFullYear(hb.getFullYear() - 1);
+  call({ action: 'sync', id: e.id, key: e.key, pet: { name: 'Eli', hatchedAt: hb.getTime() + 4 * 36e5 } });
+  const m = sent.length; birthdays(); assert.ok(sent.length > m && /Eli's pet's birthday today/.test(sent[m].contents.en), 'birthday push');
   console.log('round 2 script ok');
 }

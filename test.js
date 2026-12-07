@@ -104,3 +104,22 @@ console.log('wardrobe ok');
   if (A.gift(Object.assign({}, s, { fun: 20 }), 'play', n).fun !== 32) throw new Error('playdate gift');
   console.log('round2 ok');
 }
+{ // life.js: garden, cooking, tricks, fishing, stories, letters, birthday, question
+  const L = require('./life.js'), A = require('./logic.js'), n = new Date(2026, 5, 10, 12).getTime(), H = 36e5;
+  let s = L.init(A.fresh('corgi', '#8a63e8', 'Pip', n)); s.hatchedAt = n - 40 * 864e5;
+  let p = L.plant(s, 0, 'daisy', n, 1); if (!p.ok || p.s.seeds.daisy !== 1 || L.plant(p.s, 0, 'daisy', n, 1).ok || L.plant(p.s, 3, 'daisy', n, 1).ok || L.plant(p.s, 1, 'tulip', n, 1).ok) throw new Error('plant');
+  if (L.harvest(p.s, 0, n + 5 * H, () => 0).ok) throw new Error('too early'); const h = L.harvest(p.s, 0, n + 7 * H, () => 0); if (!h.ok || h.s.pantry.daisy !== 3 || h.s.garden[0] !== null) throw new Error('harvest');
+  const lt = L.loot(s, 'forest', () => 0); if (lt.s.seeds.daisy !== 4 || lt.s.pantry.mushroom !== 1) throw new Error('loot');
+  let c = Object.assign({}, s, { pantry: { berry: 1, honey: 1, fish: 1 }, hunger: 40 }); const k = L.cook(c, 'honey', 'berry', n); if (!k.ok || !k.first || k.s.hunger !== 75 || k.s.pantry.berry !== 0 || k.s.recipes[0] !== 'berry+honey') throw new Error('cook');
+  const bad = L.cook(c, 'fish', 'honey', n); if (bad.ok || bad.s !== c) throw new Error('bad mix uses nothing'); if (L.cook({ pantry: { berry: 1 } }, 'berry', 'berry', n).ok) throw new Error('needs two');
+  let t = s; for (let i = 0; i < 3; i++) t = L.practice(t, 'spin', n).s; if (L.practice(t, 'spin', n).ok) throw new Error('daily practice cap');
+  for (let d = 1; d < 3; d++) for (let i = 0; i < 3; i++) t = L.practice(t, 'spin', n + d * 864e5).s; if (t.tricks[0] !== 'spin' || t.trick.spin !== 8 || L.practice(t, 'spin', n + 4 * 864e5).ok) throw new Error('learn trick ' + JSON.stringify(t.trick));
+  if (L.reel(() => 0) !== 'minnow' || L.reel(() => .999) !== 'gem') throw new Error('reel'); const f = L.shelve(s, 'gem'); if (!f.first || f.s.coins !== 5 || L.shelve(f.s, 'gem').first) throw new Error('museum');
+  let st = L.startStory(s, 'lantern', n).s; if (L.startStory(st, 'market', n).ok || !L.storyNow(st, n)) throw new Error('story start');
+  let r = L.choose(st, 'a', n); if (L.storyNow(r.s, n + H) || !L.storyNow(r.s, n + 9 * H)) throw new Error('8h gap'); r = L.choose(r.s, 'a', n + 9 * H); r = L.choose(r.s, 'b', n + 20 * H); if (!r.done || r.s.story || r.s.coins !== 40 || r.s.pantry.honey !== 2 || r.s.stories[0] !== 'lantern') throw new Error('story end A');
+  let q = L.choose(L.choose(L.choose(L.startStory(s, 'lantern', n).s, 'b', n).s, 'b', n + 9 * H).s, 'a', n + 20 * H); if (q.s.coins !== 30 || q.s.seeds.tulip !== 2) throw new Error('story end B');
+  const j = Object.assign({}, s, { journal: [{ t: n - H, x: 'Back from an adventure' }, { t: n - 2 * H, x: 'Finished 10 minutes of focus time' }], best: 5 }); if (!L.letterDue(j, n)) throw new Error('letter due'); const lt2 = L.letter(j, n); if (!/1 adventure/.test(lt2.text) || /undefined/.test(lt2.text) || L.letterDue(lt2.s, n + 864e5) || !L.letterDue(lt2.s, n + 8 * 864e5)) throw new Error('letter');
+  const hb = Object.assign({}, s, { hatchedAt: new Date(2026, 4, 10, 12).getTime() }); if (!L.bday(hb, n) || L.bday(hb, n + 864e5) || L.bday(Object.assign({}, hb, { hatchedAt: n - 864e5 * 3 }), n)) throw new Error('bday'); const cb = L.claimBday(hb, n); if (!cb.ok || cb.s.coins !== 30 || cb.s.tickets !== 1 || L.claimBday(cb.s, n).ok) throw new Error('claim bday');
+  const qq = L.qToday(n); if (qq !== L.qToday(n + 1000) || qq[1].length !== 4) throw new Error('question'); const an = L.answer(s, 2, n); if (an.s.qa.a !== 2 || an.s.coins !== 3 || L.answer(an.s, 1, n).s.coins !== 3) throw new Error('answer');
+  console.log('life ok');
+}
