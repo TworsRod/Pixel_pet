@@ -132,11 +132,12 @@ function handle(r) {
       if (!bv.length) B.appendRow(TABS.Progress);
       if (at > 0) B.getRange(at + 1, 2, 1, 2).setValues([[new Date(), r.prog]]); else B.appendRow([r.id, new Date(), r.prog]);
     }
+    if (r.quiet) return { ok: true, v: 2 }; // final save when the app closes: skip friends and gifts so nothing is marked seen without being read
     const nick = id => (rows.find(x => x[0] === id) || [])[1] || 'A friend';
     const friends = rows.slice(1).filter(x => x[0] !== r.id && x[4]).map(x => ({ id: x[0], nick: x[1], pet: JSON.parse(x[4]) }));
     const gifts = [], gv = G.getDataRange().getValues();
     gv.forEach((g, n) => { if (n > 0 && g[2] === r.id && g[4] !== true && gifts.length < 10) { gifts.push({ from: nick(g[1]), kind: g[3] }); G.getRange(n + 1, 5).setValue(true); } });
-    return { friends, gifts: gifts.slice(0, 10), now: Date.now() };
+    return { friends, gifts: gifts.slice(0, 10), now: Date.now(), v: 2 };
   }
   if (r.action === 'restore') {
     // Signing in with the recovery code (id.key) already passed the check above; hand back the saved pet and progress.

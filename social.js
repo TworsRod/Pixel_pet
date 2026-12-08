@@ -35,7 +35,8 @@ function friendsView() {
   <label class="nm">Group code<input id="gc" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="e.g. K7M2QX"></label><button class="big" data-a="join">Join the group</button><p class="say">${esc(net)}</p>`;
   const f = visit && friends.find(x => x.id === visit); if (f) return friendView(f);
   const now = Date.now(), hugs = friends.filter(needsHug), bdays = friends.filter(x => Life.bday(x.pet, now)), alerts = hugs.map(x => row('heart', esc(x.nick) + ' could use a hug', esc(x.pet.name) + ' is waiting', `data-visit="${esc(x.id)}"`, 1)).concat(bdays.map(x => row('star', esc(x.nick) + '\'s pet has a birthday', 'Send a cake', `data-visit="${esc(x.id)}"`, 1)));
-  return `<h1>Friends</h1>${msg ? `<p class="say bub">${msg}</p>` : ''}${groupBox()}${alerts.length ? `<div class="rows">${alerts.join('')}</div>` : ''}${inboxBox()}
+  if (ui.f === 'board') return `<h1>Friends</h1>${seg('f', [['street', 'Street'], ['board', 'Leaderboard']])}${boardView()}`;
+  return `<h1>Friends</h1>${seg('f', [['street', 'Street'], ['board', 'Leaderboard']])}${msg ? `<p class="say bub">${msg}</p>` : ''}${groupBox()}${alerts.length ? `<div class="rows">${alerts.join('')}</div>` : ''}${inboxBox()}
   <h2 class="grp">Your street${friends.length ? ' · ' + friends.length : ''}</h2>${friends.length ? `<div class="flist">${friends.map(friendRow).join('')}</div>` : '<p class="say">No friends yet. Ask them to hatch a pet and join with the group code.</p>'}
   ${feedBox()}${friends.length ? `<h2 class="grp">Map</h2>${mapView()}` : ''}${qaBox()}<p class="say">${esc(net)}</p>${hugBox()}${pushBox()}${backupBox()}`;
 }
@@ -60,14 +61,31 @@ function feedScan() {
   try { localStorage.setItem(FK, JSON.stringify(F)); } catch (e) {}
 }
 const feedBox = () => { const L = feedLoad().log.slice(0, 6); return L.length ? `<h2 class="grp">Lately</h2><div class="rows">${L.map(e => row('star', esc(e.text), ago(e.t), 'disabled')).join('')}</div>` : ''; };
+
+// ---- Leaderboard: ranks you and your friends from the stats each pet shares (pet.bd). Everything is computed on this phone.
+const BOARDS = [['x', 'Level', p => p.x, p => 'Lv ' + (Math.floor(p.x / Pet.PER) + 1) + ' · ' + p.x + ' xp'], ['l', 'Login streak', p => liveStreak(p), p => liveStreak(p) + (liveStreak(p) === 1 ? ' day' : ' days') + ' · best ' + Math.max(p.b, liveStreak(p))], ['c', 'Collection', p => p.c, p => p.c + ' things'], ['p', 'Bubble pop', p => p.p, p => 'best ' + p.p], ['k', 'Treat catch', p => p.k, p => 'best ' + p.k]];
+const liveStreak = p => { const d = Pet.dayKey(Date.now()); return p.ld === d || p.ld === Pet.dayKey(Date.now() - 864e5) ? p.l : 0; };
+const lbRows = k => {
+  const B = BOARDS.find(b => b[0] === k) || BOARDS[0], me = { id: 'me', nick: 'You', pet: pub(), bd: boardStats(st), me: 1 };
+  return { B, rows: [me].concat(friends.map(f => ({ id: f.id, nick: f.nick, pet: f.pet, bd: f.pet.bd || { x: 0, l: 0, ld: '', b: 0, c: 0, p: 0, k: 0 } }))).map(r => ({ r, v: B[2](r.bd) })).sort((a, b) => b.v - a.v || (a.r.nick > b.r.nick ? 1 : -1)) };
+};
+const boardView = () => {
+  const { B, rows } = lbRows(ui.lb || 'x'), w = rows.some(x => x.v > 0), medal = ['#ffd13f', '#cfd6e6', '#d9945a'];
+  return `<div class="chips">${BOARDS.map(b => `<button class="chip${b[0] === B[0] ? ' sel' : ''}" data-seg="lb:${b[0]}">${b[1]}</button>`).join('')}</div>
+  <div class="lb">${rows.map(({ r }, i) => { const { svg } = pose(r.pet); return `<${r.me ? 'div' : 'button data-visit="' + esc(r.id) + '"'} class="lbr${r.me ? ' me' : ''}"><i class="rk" style="background:${medal[i] || 'var(--panel2)'}">${i + 1}</i><span class="mini sm">${svg}</span><span><b>${esc(r.nick)}${r.me ? ' (you)' : ''}</b><small>${esc(B[3](r.bd))}</small></span></${r.me ? 'div' : 'button'}>`; }).join('')}</div>
+  <p class="say" style="font-size:16px">${friends.length ? '' : 'Only you so far. Friends appear once they join and sync. '}${w ? '' : 'Nobody has a score here yet. '}Friends' stats update about once a minute.</p>`;
+};
 const BK = ['coins', 'owned', 'streak', 'quests', 'micro', 'games', 'box', 'xp', 'tickets', 'pity', 'journal', 'visitDay', 'cards', 'monthly', 'album', 'ev', 'best', 'seeds', 'pantry', 'garden', 'recipes', 'museum', 'trick', 'prac', 'freeTrick', 'visAt', 'login', 'hi', 'story', 'stories', 'letters', 'letterWeek', 'qaPaid', 'bday', 'rooms', 'place', 'esc', 'storyAt', 'advDay'];
 const pickBK = o => Object.fromEntries(BK.filter(k => o && Object.prototype.hasOwnProperty.call(o, k)).map(k => [k, o[k]]));
 let lastProg = '', lastProgAt = 0;
+const progJson = () => JSON.stringify(Object.fromEntries(BK.filter(k => st[k] !== undefined).map(k => [k, st[k]])));
+// Called when the page is hidden or closed: save locally, then send one quiet copy of the pet and progress.
+function flushNow() { if (!st || !st.hatchedAt) return; save(); if (Net.joined() && Net.canFlush()) { const pj = progJson(); Net.flush(pub(), pj !== lastProg ? pj : undefined); lastProg = pj; lastProgAt = Date.now(); } }
 const typing = () => { const a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'SELECT'); };
 async function sync() {
   if (!Net.joined() || !st || !st.hatchedAt || busy) return; busy = true;
   try {
-    const pj = JSON.stringify(Object.fromEntries(BK.filter(k => st[k] !== undefined).map(k => [k, st[k]]))), sendP = pj !== lastProg && Date.now() - lastProgAt > 6e5, j = await Net.sync(pub(), sendP ? pj : undefined); if (sendP) { lastProg = pj; lastProgAt = Date.now(); }
+    const pj = progJson(), sendP = pj !== lastProg && Date.now() - lastProgAt > 6e4, j = await Net.sync(pub(), sendP ? pj : undefined); if (sendP) { lastProg = pj; lastProgAt = Date.now(); }
     friends = j.friends.map(f => ({ id: String(f.id), nick: String(f.nick), pet: clean(f.pet) })).filter(f => f.pet.hatchedAt);
     feedScan();
     j.gifts.forEach(g => { if (/^item:/.test(g.kind)) { msg = receiveItem(g.from, g.kind) || msg; return; } if (/^swap(ok)?:/.test(g.kind)) { msg = receiveSwap(g.from, g.kind) || msg; return; } if (/^note:[0-5]$/.test(g.kind)) { const t = NOTES[+g.kind.slice(5)]; jot(g.from + ' sent a postcard: ' + t); msg = esc(g.from) + ' sent you a postcard: ' + esc(t); return; } st = Pet.gift(st, g.kind, Date.now()); msg = esc(g.from) + ({ wave: ' waved at you', snack: ' left you a snack', coins: ' sent you 10 coins', cheer: ' cheered your pet on', hug: ' sent you a hug', play: '\'s pet came over to play', cake: ' sent you a slice of birthday cake' }[g.kind] || ' said hi'); });

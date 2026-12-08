@@ -17,7 +17,9 @@ call({action:'sync',id:b.id,key:b.key,pet:{name:'Bo'}});
 let s=call({action:'sync',id:a.id,key:a.key,pet:{name:'Ann'}}); assert.strictEqual(s.friends.length,1);
 assert.ok(call({action:'gift',id:a.id,key:a.key,to:b.id,kind:'wave'}).ok);
 assert.ok(call({action:'gift',id:a.id,key:a.key,to:b.id,kind:'wave'}).error,'rate limit');
+{ const q = call({action:'sync',id:b.id,key:b.key,quiet:true,pet:{name:'Bo2'}}); assert.ok(q.ok && q.v === 2 && !q.gifts, 'quiet save returns early'); }
 s=call({action:'sync',id:b.id,key:b.key}); assert.deepStrictEqual(s.gifts,[{from:'Ann',kind:'wave'}]);
+assert.strictEqual(s.v, 2);
 assert.strictEqual(call({action:'sync',id:b.id,key:b.key}).gifts.length,0,'gift delivered once');
 assert.strictEqual(sent.length,1,'gift pushes'); assert.deepStrictEqual(sent[0].include_aliases.external_id,[b.id]); assert.ok(sent[0].contents.en.startsWith('Ann waved'));
 // hourly check: hungry pet gets one nudge, then a cool-down, and nothing in quiet hours

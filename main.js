@@ -94,7 +94,9 @@ $.addEventListener('click', e => {
 });
 setInterval(() => { if (st && st.hatchedAt && !document.hidden) { msg = ''; if (!typing()) { draw(true); save(); } } }, 30000);
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) { try { st = JSON.parse(e.newValue); draw(); } catch (x) {} } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { msg = ''; draw(); sync(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushNow(); else { msg = ''; draw(); sync(); } });
+addEventListener('pagehide', flushNow);
+setInterval(() => { if (st && st.hatchedAt) save(); }, 10000); // autosave on the phone every 10 seconds
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 draw(); sync();
 { const a = new URLSearchParams(location.search).get('a'); if (a && st && st.hatchedAt) { setTimeout(() => { const el = a === 'login' ? $.querySelector('[data-login]') : $.querySelector('[data-a="' + a + '"]'); if (el) el.click(); }, 300); history.replaceState(null, '', location.pathname); } }

@@ -8,7 +8,7 @@
   window.Clock = { raw: REAL, check(serverNow, t0) { if (!serverNow) return; const d = (t0 + REAL()) / 2 - serverNow; skew = Math.abs(d) > 12e4 ? d : 0; hi = REAL() - skew; saved = hi; put('pixelpet.skew', skew); put('pixelpet.hi', hi); } };
 })();
 (function () {
-  const K = 'pixelpet.net'; let c = null;
+  const K = 'pixelpet.net'; let c = null, ver = +(localStorage.getItem('pixelpet.ver') || 0);
   try { c = JSON.parse(localStorage.getItem(K)); } catch (e) {}
   const call = async b => {
     const j = await (await fetch(window.PET_API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(b) })).json();
@@ -18,7 +18,10 @@
     enabled: () => !!window.PET_API, joined: () => !!c, id: () => c && c.id,
     async join(code, nick) { const j = await call({ action: 'join', code, nick }); c = { id: j.id, key: j.key }; try { localStorage.setItem(K, JSON.stringify(c)); localStorage.setItem('pixelpet.group', String(code).trim().toUpperCase()); } catch (e) {} },
     group: () => { try { return localStorage.getItem('pixelpet.group') || ''; } catch (e) { return ''; } },
-    sync: async (pet, prog) => { const t0 = Clock.raw(); const j = await call({ action: 'sync', id: c.id, key: c.key, pet, prog, tz: new Date().getTimezoneOffset() }); Clock.check(j.now, t0); return j; },
+    sync: async (pet, prog) => { const t0 = Clock.raw(); const j = await call({ action: 'sync', id: c.id, key: c.key, pet, prog, tz: new Date().getTimezoneOffset() }); Clock.check(j.now, t0); if (j.v) { ver = j.v; try { localStorage.setItem('pixelpet.ver', ver); } catch (e) {} } return j; },
+    // Last-gasp save when the app is closed or hidden. Only used once the script says it understands "quiet" (v2), so older scripts never lose gifts.
+    canFlush: () => !!c && ver >= 2,
+    flush(pet, prog) { try { fetch(window.PET_API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'sync', id: c.id, key: c.key, pet, prog, tz: new Date().getTimezoneOffset(), quiet: true }), keepalive: true }).catch(() => {}); } catch (e) {} },
     code: () => c ? c.id + '.' + c.key : '',
     async recover(code) { const [id, key] = String(code || '').trim().split('.'); if (!id || !key) throw new Error('That code does not look right'); const j = await call({ action: 'restore', id, key }); c = { id, key }; try { localStorage.setItem(K, JSON.stringify(c)); } catch (e) {} return j; },
     gift: (to, kind) => call({ action: 'gift', id: c.id, key: c.key, to, kind })
