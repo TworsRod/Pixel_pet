@@ -7,13 +7,19 @@ const shopPool = () => { const o = []; WARD.forEach(([, g, k]) => (g === 'wear' 
 const todayMood = () => (st.moods || {})[Pet.dayKey(Date.now())];
 const row = (icon, title, sub, attr, hot) => `<button class="rw${hot ? ' hot' : ''}" ${attr}>${ic(icon)}<span><b>${title}</b><small>${sub}</small></span><span class="go">&gt;</span></button>`;
 // Home's "Today" list: only things that are actually waiting for you.
+const loginBox = () => {
+  const L = Pet.loginState(st, Date.now()), cells = Pet.LOGIN.map((r, i) => {
+    const cls = L.claimed ? (i < L.cur ? 'done' : i === L.cur ? 'done now' : '') : (i < L.cur ? 'done' : i === L.cur ? 'now' : '');
+    return `<div class="lc ${cls}"><small>Day ${i + 1}</small>${ic(r.t ? 'star' : 'coin')}<b>${r.t ? r.c + ' + roll' : r.c}</b></div>`;
+  }).join('');
+  return `<div class="panel login"><div class="lh"><b>Login streak: ${L.claimed ? L.n : L.total} ${(L.claimed ? L.n : L.total) === 1 ? 'day' : 'days'}</b><small>Best ${Math.max(L.best, L.claimed ? L.n : 0)}</small></div><div class="cal">${cells}</div>` +
+    (L.claimed ? `<p class="say" style="margin:8px 0 0">Claimed. Come back tomorrow for day ${(L.cur + 1) % 7 + 1}.</p>` : `<button class="big small" data-login="1">Claim day ${L.cur + 1}: ${Pet.LOGIN[L.cur].c} coins${Pet.LOGIN[L.cur].t ? ' + a free lucky roll' : ''}</button><p class="say" style="margin:6px 0 0"><small>${L.total ? 'Skip a day and it starts again at day 1.' : 'Come back every day. Day 7 gives a free lucky roll.'}</small></p>`) + `</div>`;
+};
 const dailyBox = () => {
   const d = Pet.dayKey(Date.now()), mood = todayMood(), rows = [];
-  if (st.box !== d) rows.push(row('star', 'Gift box', 'Coins, sometimes an item. One a day.', 'data-box="1"', 1));
-  if (st.monthly !== Pet.monthKey(Date.now())) rows.push(row('heart', 'Monthly micropet', Micro.name(Micro.monthly[new Date().getMonth()]) + ' is free this month', 'data-a="monthly"', 1));
   if (Net.joined() && !(st.qa && st.qa.d === d)) rows.push(row('flower', 'Question of the day', 'Answer to see what friends said', 'data-tab="friends"'));
   const ev = eventRow(); if (ev) rows.push(ev);
-  return `<h2 class="grp">Today</h2><div class="rows">${rows.join('')}</div>${vis()}<div class="panel" style="margin:14px 3px 0;padding:10px 12px"><p class="say" style="margin:0 0 8px">${mood ? esc(moodMsg || MOODMSG[mood]) : 'How are you feeling today?'}</p><div class="chips mood" style="margin:0">${Pet.MOODS.map(k => `<button class="chip${mood === k ? ' sel' : ''}" data-mood="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div></div>`;
+  return `<h2 class="grp">Today</h2>${loginBox()}${rows.length ? `<div class="rows" style="margin-top:10px">${rows.join('')}</div>` : ''}${vis()}<div class="panel" style="margin:14px 3px 0;padding:10px 12px"><p class="say" style="margin:0 0 8px">${mood ? esc(moodMsg || MOODMSG[mood]) : 'How are you feeling today?'}</p><div class="chips mood" style="margin:0">${Pet.MOODS.map(k => `<button class="chip${mood === k ? ' sel' : ''}" data-mood="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div></div>`;
 };
 const journalBox = () => { const j = (st.journal || []).slice(-8).reverse(); return `<h2 class="grp">${esc(st.name)}'s journal</h2>` + (j.length ? `<ul class="jr">${j.map(e => `<li><b>${new Date(e.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</b> ${esc(e.x)}</li>`).join('')}</ul>` : '<p class="say">Nothing yet. It fills in as you play.</p>'); };
 const visitMarkup = () => {

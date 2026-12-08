@@ -40,8 +40,8 @@
    ]
   },
   {
-   "name": "Gift box",
-   "url": "./?a=box",
+   "name": "Daily login",
+   "url": "./?a=login",
    "icons": [
     {
      "src": "icons/icon-192.png",

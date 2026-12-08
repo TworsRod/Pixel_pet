@@ -132,12 +132,24 @@
     return { s: n, ok: true, id, first };
   }
   // Mini-games (pop, catch, memory): each pays up to 10 coins, 3 paid plays a day per game. score is popped/caught bubbles or memory moves.
-  const PAY = { pop: x => Math.floor(x / 2), catch: x => Math.floor(x / 2), fish: x => x * 2, memory: x => Math.max(2, 14 - x) };
+  const PAY = { pop: x => Math.floor(x / 5), catch: x => Math.floor(x / 4), fish: x => x * 2, memory: x => Math.max(2, 14 - x) };
   function gameDone(s, score, now, kind) {
     kind = PAY[kind] ? kind : 'pop'; const d = dayKey(now), gm = s.games && s.games.day === d ? s.games : { day: d }, g = gm[kind] || 0;
     if (g >= 2) return { s, gain: 0 };
     const gain = Math.min(6, PAY[kind](score));
     return { s: Object.assign({}, s, grant(s, gain), { games: Object.assign({}, gm, { [kind]: g + 1 }) }), gain };
+  }
+  // Login streak: claim once a day. Miss a day and it starts again at day 1. A 7-day cycle; day 7 also gives a free lucky roll.
+  const LOGIN = [{ c: 8 }, { c: 10 }, { c: 12 }, { c: 15 }, { c: 18 }, { c: 22 }, { c: 30, t: 1 }];
+  function loginState(s, now) {
+    const d = dayKey(now), L = s.login || { n: 0, day: '' }, claimed = L.day === d, live = claimed || L.day === dayKey(now - DAY), n = claimed ? L.n : live ? L.n + 1 : 1;
+    return { claimed, n, cur: (n - 1) % 7, total: live ? L.n : 0, best: L.best || 0 };
+  }
+  function claimLogin(s, now) {
+    const q = loginState(s, now); if (q.claimed) return { s, ok: false };
+    const r = LOGIN[q.cur], n = Object.assign({}, s, grant(s, r.c), { login: { n: q.n, day: dayKey(now), best: Math.max(q.best, q.n) } });
+    if (r.t) n.tickets = (n.tickets || 0) + 1;
+    return { s: n, ok: true, reward: r, n: q.n };
   }
   // Monthly micropet: free for everyone, one per calendar month. ids is Micro's monthly order (January first).
   const monthKey = now => { const d = new Date(now); return d.getFullYear() + '-' + (d.getMonth() + 1); };
@@ -191,6 +203,6 @@
   const NEED = { hunger: 'is hungry', fun: 'is bored', energy: 'is sleepy', clean: 'is a bit grubby' };
   const status = s => { if (s.asleep) return s.name + ' is asleep'; const k = Object.keys(NEED).reduce((a, b) => s[a] <= s[b] ? a : b); return s[k] < 40 ? s.name + ' ' + NEED[k] : s.name + ' ' + { greedy: 'is dreaming about snacks', sleepy: 'is yawning happily', playful: 'wants to play', shy: 'is peeking out from behind the plant' }[quirkOf(s)]; };
 
-  const api = { tripsLeft, why, PER, title, LVL, TIER, TIERLV, ROLL, roll, MOODS, openBox, checkin, visitor, note, FOCUS, focusStart, focusDone, gameDone, grantCoins, monthly, monthKey, askHug, QUIRKS, quirkOf, FORMS, form, EVGOAL, EVENTS, eventNow, claimEvent, wild, CARDS, ADV, go, collect, earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
+  const api = { tripsLeft, why, PER, title, LVL, TIER, TIERLV, ROLL, roll, MOODS, openBox, LOGIN, loginState, claimLogin, checkin, visitor, note, FOCUS, focusStart, focusDone, gameDone, grantCoins, monthly, monthKey, askHug, QUIRKS, quirkOf, FORMS, form, EVGOAL, EVENTS, eventNow, claimEvent, wild, CARDS, ADV, go, collect, earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
   if (typeof module !== 'undefined') module.exports = api; else root.Pet = api;
 })(this);

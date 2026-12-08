@@ -33,22 +33,23 @@ function view0() {
   <button class="link" data-a="reset">${confirmReset ? 'Tap again to start over' : 'Start over'}</button>`;
 }
 let lastHtml = '';
-function draw(idle) { const h = view(); if (idle && h === lastHtml) return; $.innerHTML = lastHtml = h; if (showT) { const t = showT; setTimeout(() => { if (showT === t) showT = ''; }, 1500); } }
+function draw(idle) { if (idle && game && game.cv) return; const h = view(); if (idle && h === lastHtml) return; $.innerHTML = lastHtml = h; if (game && game.cv) arcMount(); if (showT) { const t = showT; setTimeout(() => { if (showT === t) showT = ''; }, 1500); } }
 $.addEventListener('change', e => { const g = e.target.dataset && e.target.dataset.gen; if (!g) return; const v = e.target.value;
   if (g === 'dye') st.dye = v === 'd0' ? '' : v; else if (g === 'fin') st.finish = v === 'f0' ? '' : cleanFin(v); else { const o = Object.assign({}, getRoom()); if (/0$/.test(v)) delete o[g]; else o[g] = v; setRoom(o); }
   save(); queueSync(); draw(); });
 $.addEventListener('input', e => { if (e.target.id === 'nm') draft.name = e.target.value; });
 $.addEventListener('click', e => {
-  const b = e.target.closest('[data-a],[data-sp],[data-col],[data-tab],[data-visit],[data-set],[data-keep],[data-adv],[data-buddy],[data-focus],[data-hit],[data-hc],[data-pref],[data-note],[data-amb],[data-g],[data-ct],[data-mc],[data-deal],[data-box],[data-mood],[data-snap],[data-roll],[data-giftitem],[data-notesend],[data-seg],[data-seed],[data-plot],[data-ing],[data-story],[data-choose],[data-free],[data-prac],[data-show],[data-watch],[data-qa],[data-fish],[data-place],[data-pc],[data-acc],[data-dec],[data-tour]'); if (!b) return;
+  const b = e.target.closest('[data-a],[data-sp],[data-col],[data-tab],[data-visit],[data-set],[data-keep],[data-adv],[data-buddy],[data-focus],[data-hit],[data-hc],[data-pref],[data-note],[data-amb],[data-g],[data-ct],[data-mc],[data-deal],[data-login],[data-mood],[data-snap],[data-roll],[data-giftitem],[data-notesend],[data-seg],[data-seed],[data-plot],[data-ing],[data-story],[data-choose],[data-free],[data-prac],[data-show],[data-watch],[data-qa],[data-fish],[data-place],[data-pc],[data-acc],[data-dec],[data-tour]'); if (!b) return;
   const d = b.dataset; msg = ''; if (prefs.amb && !Sfx.ambOn()) Sfx.amb(prefs.amb);
   if (d.seg) { const [g, v] = d.seg.split(':'); ui[g] = v; draw(); return; }
   if (d.tour) { tour.click(d.tour); return; }
   if (lifeClick(d) || worldClick(d)) return;
+  if (d.tab && game) { arcStop(); clearInterval(gtick); game = null; }
   if (d.tab) { tab = d.tab; visit = null; Sfx.play('tab'); draw(); if (tab === 'friends') sync(); return; }
   if (d.roll) { const r = Pet.roll(st, Math.random, rollPool()); st = r.s; if (!r.ok) { msg = r.msg; Sfx.play('err'); } else if (r.dust) { msg = 'You own everything! +45 coins instead'; Sfx.play('ok'); } else { const n = itemName(r.key); msg = (r.tier === 'epic' ? 'Epic! ' : r.tier === 'rare' ? 'Rare! ' : '') + 'You got a ' + n.toLowerCase(); jot('Lucky roll gave me a ' + n.toLowerCase() + ' (' + r.tier + ')'); Sfx.play(r.tier === 'common' ? 'buy' : 'fanfare'); } save(); draw(); return; }
   if (d.giftitem) { const key = (document.getElementById('gi') || {}).value, [g, k, id] = (key || '').split('.'), p = key ? priceOf(g, k, id) : 0; if (!key) return; if ((st.coins || 0) < p) { msg = 'Need ' + (p - (st.coins || 0)) + ' more coins'; draw(); return; } Net.gift(visit, 'item:' + key).then(() => { st.coins -= p; jot('Gave a ' + itemName(key).toLowerCase() + ' to a friend'); save(); msg = 'Sent a ' + esc(itemName(key).toLowerCase()) + '!'; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
   if (d.snap) { snapshot(); return; }
-  if (d.box) { const r = Pet.openBox(st, Date.now(), Math.random, shopPool()); if (r.ok) { st = r.s; Sfx.play('fanfare'); msg = 'Gift box: +' + r.gain + ' coins' + (r.item ? ' and a new ' + optName(...r.item.split('.')).toLowerCase() + '!' : ''); jot('Opened the gift box' + (r.item ? ' and found a ' + optName(...r.item.split('.')).toLowerCase() : '')); save(); } draw(); return; }
+  if (d.login) { const r = Pet.claimLogin(st, Date.now()); if (r.ok) { st = r.s; Sfx.play('fanfare'); msg = 'Day ' + r.n + ' of your login streak: +' + r.reward.c + ' coins' + (r.reward.t ? ' and a free lucky roll' : ''); jot('Logged in, day ' + r.n + ' of the streak'); save(); } draw(); return; }
   if (d.mood) { const r = Pet.checkin(st, d.mood, Date.now()); if (r.ok) { st = r.s; moodMsg = MOODMSG[d.mood]; Sfx.play('ok'); if (r.first) msg = '+3 coins'; save(); } draw(); return; }
   if (d.notesend) { const i = +(document.getElementById('note') || {}).value || 0; Net.gift(visit, 'note:' + i).then(() => { msg = 'Postcard sent: ' + NOTES[i]; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
   if (d.note !== undefined) { const i = +d.note; Net.gift(visit, 'note:' + i).then(() => { msg = 'Postcard sent: ' + NOTES[i]; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
@@ -62,6 +63,7 @@ $.addEventListener('click', e => {
   if (d.hit !== undefined) { if (game && +d.hit === game.cell) { game.score++; Sfx.play('pop'); game.cell = Math.floor(Math.random() * 9); draw(); } return; }
   if (d.a === 'fstop') { delete st.focus; save(); draw(); return; }
   if (d.g) { startGame(d.g); return; }
+  if (d.a === 'gquit') { arcStop(); clearInterval(gtick); game = null; msg = ''; draw(); return; }
   if (d.ct !== undefined) { if (game && game.f && game.f[+d.ct]) { game.f[+d.ct] = 0; game.score++; Sfx.play('pop'); draw(); } return; }
   if (d.mc !== undefined) { const i = +d.mc; if (!game || !game.cards || game.lock || game.open.indexOf(i) >= 0 || game.done.indexOf(i) >= 0) return; game.open.push(i); Sfx.play('pop');
     if (game.open.length === 2) { game.score++; const [x, y] = game.open; if (game.cards[x] === game.cards[y]) { game.done.push(x, y); game.open = []; if (game.done.length === 12) { endGame(); return; } } else { game.lock = 1; setTimeout(() => { if (game) { game.open = []; game.lock = 0; draw(); } }, 700); } }
@@ -78,7 +80,6 @@ $.addEventListener('click', e => {
   if (d.a === 'join') { const code = document.getElementById('gc').value; net = 'Joining...'; draw(); Net.join(code, st.name).then(sync).catch(x => { net = x.message; draw(); document.getElementById('gc').value = code; }); return; }
   if (['wave', 'snack', 'cheer', 'coins', 'hug', 'cake'].indexOf(d.a) >= 0) { if (d.a === 'coins' && (st.coins || 0) < 10) { msg = 'Need 10 coins to send'; draw(); return; } Net.gift(visit, d.a).then(() => { if (d.a === 'coins') { st.coins -= 10; save(); } msg = { wave: 'Waved!', snack: 'Snack sent!', cheer: 'Cheered!', coins: 'Sent 10 coins!', hug: 'Hug sent!', cake: 'Cake sent!' }[d.a]; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
   if (d.a === 'hugask') { const r = Pet.askHug(st, Date.now()); if (r.ok) { st = r.s; save(); queueSync(); msg = 'Asked. Friends can see it and send a hug.'; } else msg = 'Already asked a little while ago'; draw(); return; }
-  if (d.a === 'monthly') { const r = Pet.monthly(st, Date.now(), Micro.monthly); if (r.ok) { st = r.s; if (!st.buddy) st.buddy = r.id; msg = r.had ? 'You already had the ' + Micro.name(r.id) + ' this month. See you next month!' : 'New micropet: ' + Micro.name(r.id) + '!'; if (!r.had) jot('Got this month\'s micropet, the ' + Micro.name(r.id).toLowerCase()); Sfx.play('fanfare'); save(); queueSync(); } draw(); return; }
   if (d.a === 'a2hs') { prefs.a2hs = true; applyPrefs(); draw(); return; }
   if (d.a === 'showcode') { showCode = !showCode; draw(); return; }
   if (d.a === 'recover') { const code = (document.getElementById('rc') || {}).value; net = 'Looking for your pet...'; draw(); Net.recover(code).then(j => { if (!j.pet) throw new Error('No pet saved under that code'); st = Object.assign({}, clean(j.pet), { hardcore: !!j.pet.hardcore }, pickBK((() => { try { return JSON.parse(j.prog); } catch (e) { return {}; } })())); net = ''; migrate(); save(); tab = 'pet'; msg = j.prog ? 'Welcome back! Your coins, items and journal are restored.' : 'Welcome back! (No progress backup found, only the pet.)'; draw(); sync(); }).catch(x => { net = esc(x.message); draw(); }); return; }
@@ -96,5 +97,5 @@ addEventListener('storage', e => { if (e.key === KEY && e.newValue) { try { st =
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { msg = ''; draw(); sync(); } });
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 draw(); sync();
-{ const a = new URLSearchParams(location.search).get('a'); if (a && st && st.hatchedAt) { setTimeout(() => { const el = a === 'box' ? $.querySelector('[data-box]') : $.querySelector('[data-a="' + a + '"]'); if (el) el.click(); }, 300); history.replaceState(null, '', location.pathname); } }
+{ const a = new URLSearchParams(location.search).get('a'); if (a && st && st.hatchedAt) { setTimeout(() => { const el = a === 'login' ? $.querySelector('[data-login]') : $.querySelector('[data-a="' + a + '"]'); if (el) el.click(); }, 300); history.replaceState(null, '', location.pathname); } }
 setInterval(() => { if (!document.hidden) sync(); }, 60000);

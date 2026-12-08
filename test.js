@@ -143,5 +143,10 @@ console.log('wardrobe ok');
   const f = Object.assign(L.init(s), { hunger: 100, fun: 100, clean: 100, energy: 100, pantry: { honey: 2, berry: 2 } }); if (L.cook(f, 'berry', 'honey', n).ok || L.cook(f, 'berry', 'honey', n).s.pantry.honey !== 2) throw new Error('cooks when not needed');
   let t = L.startStory(L.init(s), 'lantern', n).s; for (let i = 0; i < 3; i++) t = L.choose(t, 'a', n + (i + 1) * 9 * H * 1).s || t;
   const d = L.startStory(L.init(s), 'lantern', n).s; let q = d; for (let i = 0; i < 3; i++) q = L.choose(q, 'a', n + i * 9 * H).s; if (q.story) throw new Error('story did not finish'); if (L.startStory(q, 'lantern', n + 30 * H).ok || !L.startStory(q, 'lantern', n + 8 * 24 * H).ok) throw new Error('story repeat limit');
+  { const A = require('./logic.js'), n = Date.now(), D = 864e5; let s = A.fresh('corgi', '#8a63e8', 'T', n);
+    const a = A.claimLogin(s, n); if (!a.ok || a.n !== 1 || a.s.coins !== 8 || A.claimLogin(a.s, n).ok) throw new Error('login day 1 once a day');
+    let t = a.s; for (let d = 1; d < 7; d++) t = A.claimLogin(t, n + d * D).s; if (t.login.n !== 7 || t.tickets !== 1) throw new Error('day 7 gives a ticket ' + JSON.stringify(t.login));
+    const w = A.claimLogin(t, n + 7 * D); if (w.n !== 8 || A.loginState(w.s, n + 7 * D).cur !== 0) throw new Error('cycle restarts');
+    const b = A.claimLogin(w.s, n + 9 * D); if (b.n !== 1 || b.s.login.best !== 8) throw new Error('missed day resets, best kept'); }
   console.log('audit logic ok');
 }

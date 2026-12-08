@@ -127,3 +127,14 @@ b,strong{font-weight:400}
 @keyframes chipin{from{transform:scale(.92)}to{transform:scale(1)}}
 .rw:disabled .go{display:none}
 .how{margin:6px 0 0 18px;padding:0;font-size:18px;line-height:1.25}.how li{margin:4px 0}
+.login{margin:0 3px;padding:10px 10px 12px}.lh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}.lh small{color:var(--soft)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.lc{background:var(--panel2);box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink);display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0 5px;font-size:14px;line-height:1;text-align:center;color:var(--ink)}
+.lc small{font-size:13px}.lc .ic{width:18px;height:18px}.lc b{font-size:15px;font-weight:400}
+.lc.done{background:#bfe5a8;opacity:.9}.lc.done .ic{opacity:.5}.lc.now{background:var(--gold)}
+.login .big{margin-top:10px;width:100%}
+html:not(.calm) .lc.now:not(.done){animation:chipin .5s steps(3) infinite alternate}
+.arcwrap{margin:8px 3px;background:var(--ink);padding:3px;box-shadow:0 0 0 3px var(--ink)}
+#gc{display:block;width:100%;max-width:360px;margin:0 auto;image-rendering:pixelated;image-rendering:crisp-edges;background:#2b4a7a;cursor:pointer}
+.mem .cell:not(.on){background:#8a5be0;color:#fff;font-size:26px}.mem .cell:not(.on)::after{content:"?";font-family:"Jersey 10","Jersey 15",monospace}
+.mem .cell.on{background:var(--panel)}html:not(.calm) .mem .cell.on{animation:flip .24s steps(4)}@keyframes flip{from{transform:scaleX(.1)}to{transform:scaleX(1)}}
