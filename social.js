@@ -57,7 +57,7 @@ function feedScan() {
   try { localStorage.setItem(FK, JSON.stringify(F)); } catch (e) {}
 }
 const feedBox = () => { const L = feedLoad().log.slice(0, 6); return L.length ? `<h2 class="grp">Lately</h2><div class="rows">${L.map(e => row('star', esc(e.text), ago(e.t), 'disabled')).join('')}</div>` : ''; };
-const BK = ['coins', 'owned', 'streak', 'quests', 'micro', 'games', 'box', 'xp', 'tickets', 'pity', 'journal', 'visitDay', 'cards', 'monthly', 'album', 'ev', 'best', 'seeds', 'pantry', 'garden', 'recipes', 'museum', 'trick', 'prac', 'story', 'stories', 'letters', 'letterWeek', 'qaPaid', 'bday', 'rooms', 'place', 'esc', 'storyAt', 'advDay'];
+const BK = ['coins', 'owned', 'streak', 'quests', 'micro', 'games', 'box', 'xp', 'tickets', 'pity', 'journal', 'visitDay', 'cards', 'monthly', 'album', 'ev', 'best', 'seeds', 'pantry', 'garden', 'recipes', 'museum', 'trick', 'prac', 'freeTrick', 'visAt', 'story', 'stories', 'letters', 'letterWeek', 'qaPaid', 'bday', 'rooms', 'place', 'esc', 'storyAt', 'advDay'];
 const pickBK = o => Object.fromEntries(BK.filter(k => o && Object.prototype.hasOwnProperty.call(o, k)).map(k => [k, o[k]]));
 let lastProg = '', lastProgAt = 0;
 const typing = () => { const a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'SELECT'); };

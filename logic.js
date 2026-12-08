@@ -63,7 +63,7 @@
     n.streak = st; n.best = Math.max(n.best || 0, st.n);
     const ek = monthKey(now); n.ev = n.ev && n.ev.m === ek ? Object.assign({}, n.ev) : { m: ek, n: 0 }; n.ev.n = Math.min(EVGOAL, n.ev.n + 1);
     n.quests = n.quests && n.quests.day === d ? { day: d, done: Object.assign({}, n.quests.done) } : { day: d, done: {} };
-    if (QUESTS.indexOf(a) >= 0 && !n.quests.done[a]) { n.quests.done[a] = 1; gain += 10; if (QUESTS.every(q => n.quests.done[q])) gain += 15; }
+    if (QUESTS.indexOf(a) >= 0 && !n.quests.done[a]) { n.quests.done[a] = 1; gain += 6; if (QUESTS.every(q => n.quests.done[q])) gain += 10; }
     Object.assign(n, grant(n, gain));
     return { s: n, gain };
   }
@@ -76,7 +76,7 @@
   }
 
   // Adventures: send the pet out for a while, collect coins and sometimes a micropet. Needs a happy-enough, awake pet.
-  const ADV = { garden: { name: 'Garden', mins: 15, coins: [8, 14], chance: .25, cap: 2 }, beach: { name: 'Beach', mins: 60, coins: [20, 32], chance: .4, cap: 2 }, forest: { name: 'Forest', mins: 240, coins: [50, 80], chance: .7, cap: 1 } };
+  const ADV = { garden: { name: 'Garden', mins: 15, coins: [5, 9], chance: .25, cap: 2 }, beach: { name: 'Beach', mins: 60, coins: [12, 20], chance: .4, cap: 2 }, forest: { name: 'Forest', mins: 240, coins: [30, 50], chance: .7, cap: 1 } };
   // Trips per day: pets need rest between outings, so a place can only be visited a few times a day. Needs a fed, rested pet.
   const tripsLeft = (s, id, now) => ADV[id].cap - (s.advDay && s.advDay.day === dayKey(now) ? s.advDay[id] || 0 : 0);
   // Postcards: a short note from every trip (last 20 kept). {n} is the pet's name.
@@ -105,13 +105,13 @@
     return { s: n, ok: true, gain, found, card, place: s.trip.id, msg: n.name + ' is back! +' + gain + ' coins' };
   }
 
-  // Focus timer: stay off the app for a while, earn 1 coin a minute. Cancelling costs nothing.
+  // Focus timer: stay off the app for a while, earn 1 coin every 2 minutes. Cancelling costs nothing.
   const FOCUS = [10, 25, 45];
   const focusStart = (s, mins, now) => FOCUS.indexOf(mins) < 0 || s.focus ? { s, ok: false } : { s: Object.assign({}, s, { focus: { end: now + mins * 60000, mins } }), ok: true };
   function focusDone(s, now) {
     if (!s.focus || s.focus.end > now) return { s, ok: false };
-    const n = decay(s, now), m = s.focus.mins; delete n.focus; Object.assign(n, grant(n, m)); n.fun = Math.min(MAX, n.fun + 10);
-    return { s: n, ok: true, gain: m };
+    const n = decay(s, now), m = s.focus.mins; delete n.focus; const gain = Math.floor(m / 2); Object.assign(n, grant(n, gain)); n.fun = Math.min(MAX, n.fun + 10);
+    return { s: n, ok: true, gain };
   }
   // Monthly event: do 20 care actions in the month, claim a free item. Same one for everyone.
   const EVGOAL = 20, EVENTS = [['Fresh start', 'wear.hat.beanie'], ['Warm hearts', 'room.rug.heart'], ['Spring tidy', 'room.rug.meadow'], ['Garden party', 'wear.hat.flower'], ['Picnic week', 'room.left.vase'], ['Beach days', 'wear.face.shades'], ['Starry nights', 'room.deco.stars'], ['Lazy summer', 'room.left.fishbowl'], ['Back to routine', 'room.deco.clock'], ['Pumpkin patch', 'room.left.pumpkin'], ['Cosy season', 'wear.neck.scarf'], ['Snowman build', 'room.left.snowman']];
@@ -125,18 +125,18 @@
   // Wild visitors: each day a creature that likes something in your room may drop by. placed = item ids in the room, likes = { id: [liked ids] }.
   function wild(s, now, rnd, likes, placed) {
     const d = dayKey(now); if (s.vis && s.vis.day === d) return { s, ok: false };
-    const ids = Object.keys(likes).filter(id => likes[id].some(x => placed.indexOf(x) >= 0)), id = ids.length && rnd() < .55 ? ids[Math.floor(rnd() * ids.length)] : '';
+    const ids = Object.keys(likes).filter(id => likes[id].some(x => placed.indexOf(x) >= 0)), id = ids.length && now - (s.visAt || 0) >= 3 * DAY && rnd() < .2 ? ids[Math.floor(rnd() * ids.length)] : '';
     const n = Object.assign({}, s, { vis: { day: d, id } }), first = !!id && (s.album || []).indexOf(id) < 0;
     if (first) n.album = (s.album || []).concat(id);
-    if (id) Object.assign(n, grant(n, first ? 8 : 3));
+    if (id) { n.visAt = now; Object.assign(n, grant(n, first ? 5 : 1)); }
     return { s: n, ok: true, id, first };
   }
   // Mini-games (pop, catch, memory): each pays up to 10 coins, 3 paid plays a day per game. score is popped/caught bubbles or memory moves.
   const PAY = { pop: x => Math.floor(x / 2), catch: x => Math.floor(x / 2), fish: x => x * 2, memory: x => Math.max(2, 14 - x) };
   function gameDone(s, score, now, kind) {
     kind = PAY[kind] ? kind : 'pop'; const d = dayKey(now), gm = s.games && s.games.day === d ? s.games : { day: d }, g = gm[kind] || 0;
-    if (g >= 3) return { s, gain: 0 };
-    const gain = Math.min(10, PAY[kind](score));
+    if (g >= 2) return { s, gain: 0 };
+    const gain = Math.min(6, PAY[kind](score));
     return { s: Object.assign({}, s, grant(s, gain), { games: Object.assign({}, gm, { [kind]: g + 1 }) }), gain };
   }
   // Monthly micropet: free for everyone, one per calendar month. ids is Micro's monthly order (January first).
@@ -153,7 +153,7 @@
   const MOODS = ['great', 'good', 'okay', 'low', 'rough'];
   function openBox(s, now, rnd, pool) {
     const d = dayKey(now); if (s.box === d) return { s, ok: false };
-    const have = s.owned || [], left = pool.filter(k => have.indexOf(k) < 0), gain = 5 + Math.floor(rnd() * 11);
+    const have = s.owned || [], left = pool.filter(k => have.indexOf(k) < 0), gain = 3 + Math.floor(rnd() * 6);
     const item = left.length && rnd() < .25 ? left[Math.floor(rnd() * left.length)] : '';
     const n = Object.assign({}, s, grant(s, gain), { box: d }); if (item) n.owned = have.concat(item);
     return { s: n, ok: true, gain, item };

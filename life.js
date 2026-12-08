@@ -47,14 +47,15 @@
     return { s: n, ok: true, dish: R[k][0], first, msg: s.name + ' enjoyed the ' + R[k][0].toLowerCase() + (first ? '! New recipe, +12 coins' : '. +4 coins') };
   }
 
-  // ---- Tricks: up to 3 practices a day, 8 to learn one. Learned tricks sync so friends can watch them.
+  // ---- Tricks: up to 2 practices a day, 15 to learn one (about a week). The first trick is free: pick it with freeTrick. Learned tricks sync so friends can watch them.
   const TRICKS = { wave: 'Wave', spin: 'Spin', sing: 'Sing', roll: 'Roll over', bow: 'Bow' };
+  function freeTrick(s, id) { if (!TRICKS[id] || s.freeTrick || (s.tricks || []).length) return { s, ok: false }; return { s: cp(s, { tricks: [id], freeTrick: 1 }), ok: true, msg: s.name + ' learned ' + TRICKS[id].toLowerCase() + '!' }; }
   function practice(s, id, now) {
     const d = dk(now), pr = s.prac && s.prac.day === d ? s.prac.n : 0; if (!TRICKS[id] || (s.tricks || []).indexOf(id) >= 0) return { s, ok: false, msg: 'Already learned' };
-    if (pr >= 3) return { s, ok: false, msg: 'Enough practice for today, ' + s.name + ' needs a rest' };
+    if (pr >= 2) return { s, ok: false, msg: 'Enough practice for today, ' + s.name + ' needs a rest' };
     const v = ((s.trick || {})[id] || 0) + 1, n = cp(s, { prac: { day: d, n: pr + 1 }, trick: cp(s.trick, { [id]: v }) });
-    if (v >= 8) { n.tricks = (s.tricks || []).concat(id); return { s: give(n, 10), ok: true, learned: true, msg: s.name + ' learned ' + TRICKS[id].toLowerCase() + '! +10 coins' }; }
-    return { s: n, ok: true, msg: 'Practised ' + TRICKS[id].toLowerCase() + ' (' + v + '/8)' };
+    if (v >= 15) { n.tricks = (s.tricks || []).concat(id); return { s: give(n, 10), ok: true, learned: true, msg: s.name + ' learned ' + TRICKS[id].toLowerCase() + '! +10 coins' }; }
+    return { s: n, ok: true, msg: 'Practised ' + TRICKS[id].toLowerCase() + ' (' + v + '/15)' };
   }
 
   // ---- Fishing: five casts, tap when the bobber dips. Catches go on the museum shelf.
@@ -126,6 +127,6 @@
   const qToday = now => { let h = 5; for (const c of dk(now)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return QS[h % QS.length]; };
   function answer(s, i, now) { const d = dk(now); if (!(i >= 0 && i < 4)) return { s, ok: false }; const n = cp(s, { qa: { d, a: i } }), first = s.qaPaid !== d; if (first) { n.qaPaid = d; return { s: give(n, 3), ok: true, first }; } return { s: n, ok: true, first: false }; }
 
-  const api = { ING, SEEDS, plots, init, plant, ready, harvest, loot, R, rkey, cook, TRICKS, practice, CATCH, reel, shelve, STORIES, story, startStory, storyNow, choose, GAP, weekKey, letterDue, letter, bday, claimBday, QS, qToday, answer };
+  const api = { ING, SEEDS, plots, init, plant, ready, harvest, loot, R, rkey, cook, TRICKS, practice, freeTrick, CATCH, reel, shelve, STORIES, story, startStory, storyNow, choose, GAP, weekKey, letterDue, letter, bday, claimBday, QS, qToday, answer };
   if (typeof module !== 'undefined') module.exports = api; else root.Life = api;
 })(this);

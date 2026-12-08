@@ -44,8 +44,9 @@ const storyBox = () => {
 };
 const trickBox = () => {
   const all = Object.keys(Life.TRICKS), learned = st.tricks || [], pr = st.prac && st.prac.day === Pet.dayKey(Date.now()) ? st.prac.n : 0;
+  if (!learned.length && !st.freeTrick) return `<h2 class="grp">Tricks</h2><p class="say">${esc(st.name)} can learn one trick for free. Pick the first one. The others take about a week of practice each.</p><div class="chips">${all.map(k => `<button class="chip" data-free="${k}">${Life.TRICKS[k]}</button>`).join('')}</div>`;
   return `<h2 class="grp">Tricks</h2>` + (learned.length ? `<div class="chips">${learned.map(k => `<button class="chip sel" data-show="${k}">Show ${Life.TRICKS[k].toLowerCase()}</button>`).join('')}</div>` : '') +
-    (all.length > learned.length ? `<div class="chips">${all.filter(k => learned.indexOf(k) < 0).map(k => `<button class="chip" data-prac="${k}">Practise ${Life.TRICKS[k].toLowerCase()} · ${(st.trick || {})[k] || 0}/8</button>`).join('')}</div><p class="say">${3 - pr} practices left today. Friends can watch the tricks ${esc(st.name)} knows.</p>` : '');
+    (all.length > learned.length ? `<div class="chips">${all.filter(k => learned.indexOf(k) < 0).map(k => `<button class="chip" data-prac="${k}">Practise ${Life.TRICKS[k].toLowerCase()} · ${(st.trick || {})[k] || 0}/15</button>`).join('')}</div><p class="say">${2 - pr} practices left today. Friends can watch the tricks ${esc(st.name)} knows.</p>` : '');
 };
 const TMSG = { wave: ' waves hello', spin: ' does a spin', sing: ' sings la la la', roll: ' rolls over', bow: ' takes a bow' };
 const letterBox = () => st.unread && (st.letters || []).length ? `<div class="daily"><h2 class="grp">A letter from ${esc(st.name)}</h2><p class="letter">${esc(st.letters[st.letters.length - 1].x)}</p><button class="link" data-a="lkeep">Keep it</button></div>` : '';
@@ -78,6 +79,7 @@ function lifeClick(d) {
   if (d.a === 'cook') { const r = Life.cook(st, cookSel[0], cookSel[1], Date.now()); msg = r.msg; if (r.ok) { st = r.s; jot('Cooked ' + r.dish.toLowerCase()); Sfx.play('fanfare'); cookSel = []; save(); queueSync(); } else Sfx.play('err'); draw(); return true; }
   if (d.story) { const r = Life.startStory(st, d.story, Date.now()); if (r.ok) { st = r.s; jot('Started a story: ' + Life.story(d.story).title); save(); } else msg = r.msg || ''; draw(); return true; }
   if (d.choose) { const r = Life.choose(st, d.choose, Date.now()); if (r.ok) { st = r.s; msg = r.out.replace(/\{n\}/g, st.name) + (r.done ? ' ' + r.end.replace(/\{n\}/g, st.name) + ' +' + r.reward.c + ' coins' : ' Next step in 8 hours.'); if (r.done) { jot('Finished a story'); Sfx.play('fanfare'); } save(); queueSync(); } draw(); return true; }
+  if (d.free) { const r = Life.freeTrick(st, d.free); if (r.ok) { st = r.s; msg = r.msg; Sfx.play('fanfare'); jot('Learned ' + Life.TRICKS[d.free].toLowerCase()); save(); queueSync(); } draw(); return true; }
   if (d.prac) { const r = Life.practice(st, d.prac, Date.now()); msg = r.msg; if (r.ok) { st = r.s; Sfx.play(r.learned ? 'fanfare' : 'ok'); if (r.learned) jot('Learned ' + Life.TRICKS[d.prac].toLowerCase()); save(); queueSync(); } else Sfx.play('err'); draw(); return true; }
   if (d.show) { showT = d.show; msg = st.name + TMSG[d.show]; Sfx.play('ok'); draw(); return true; }
   if (d.watch) { const f = friends.find(x => x.id === visit); if (f) { showT = d.watch; msg = f.pet.name + TMSG[d.watch]; draw(); } return true; }

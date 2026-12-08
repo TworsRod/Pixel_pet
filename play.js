@@ -1,5 +1,5 @@
 let game = null, gtick = 0;
-const gameLeft = k => st.games && st.games.day === Pet.dayKey(Date.now()) ? 3 - (st.games[k] || 0) : 3;
+const gameLeft = k => st.games && st.games.day === Pet.dayKey(Date.now()) ? 2 - (st.games[k] || 0) : 2;
 const GNAME = { pop: 'Pop the bubbles', catch: 'Catch the treats', memory: 'Memory match', fish: 'Fishing' }, MEM = ['feed', 'play', 'wash', 'sleep', 'star', 'heart'];
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function endGame() {

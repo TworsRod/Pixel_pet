@@ -14,10 +14,10 @@ assert.strictEqual(P.mood(Object.assign({}, s, { clean: 12 })), 'sad');
 assert.strictEqual(P.gift(s, 'wave', t0).fun, 90); assert.strictEqual(P.gift(s, 'snack', t0).hunger, 100);
 // Coins, quests, streak, shop
 const D = 864e5, n0 = new Date(2026, 5, 10, 12).getTime();
-let e = P.earn(s, 'feed', n0); assert.strictEqual(e.gain, 2 + 1 + 10, 'first action: base + streak + quest'); assert.strictEqual(e.s.streak.n, 1);
+let e = P.earn(s, 'feed', n0); assert.strictEqual(e.gain, 2 + 1 + 6, 'first action: base + streak + quest'); assert.strictEqual(e.s.streak.n, 1);
 e = P.earn(e.s, 'feed', n0 + 1000); assert.strictEqual(e.gain, 2, 'same quest twice earns only the base');
-e = P.earn(e.s, 'play', n0 + 2000); e = P.earn(e.s, 'wash', n0 + 3000); assert.strictEqual(e.gain, 2 + 10 + 15, 'all three quests bonus');
-e = P.earn(e.s, 'feed', n0 + D); assert.strictEqual(e.s.streak.n, 2, 'next day extends streak'); assert.strictEqual(e.gain, 2 + 2 + 10);
+e = P.earn(e.s, 'play', n0 + 2000); e = P.earn(e.s, 'wash', n0 + 3000); assert.strictEqual(e.gain, 2 + 6 + 10, 'all three quests bonus');
+e = P.earn(e.s, 'feed', n0 + D); assert.strictEqual(e.s.streak.n, 2, 'next day extends streak'); assert.strictEqual(e.gain, 2 + 2 + 6);
 e = P.earn(e.s, 'feed', n0 + 5 * D); assert.strictEqual(e.s.streak.n, 1, 'missed days restart, no penalty');
 assert.ok(e.s.coins > 0);
 let b = P.buy(Object.assign({}, s, { coins: 10 }), 'wear.hat.party', 30); assert.ok(!b.ok); assert.strictEqual(b.msg, 'Need 20 more coins');
@@ -36,15 +36,15 @@ console.log('wardrobe ok');
   let s = A.fresh('corgi', '#8a63e8', 'T', n); s.hatchedAt = n;
   const r = A.go(s, 'garden', n); if (!r.ok || A.go(r.s, 'beach', n).ok) throw new Error('go');
   if (A.collect(r.s, n + 60000, M.ids, () => 0).ok) throw new Error('early');
-  const c = A.collect(r.s, n + 16 * 60000, M.ids, () => 0); if (!c.ok || c.s.trip || c.found !== M.ids[0] || c.gain !== 8 || c.s.micro.length !== 1) throw new Error('collect');
+  const c = A.collect(r.s, n + 16 * 60000, M.ids, () => 0); if (!c.ok || c.s.trip || c.found !== M.ids[0] || c.gain !== 5 || c.s.micro.length !== 1) throw new Error('collect');
   console.log('adventures ok');
 }
 { // focus, game, hardcore
   const A = require('./logic.js'), n = Date.now();
   let s = A.fresh('corgi', '#8a63e8', 'T', n); s.hatchedAt = n;
   const f = A.focusStart(s, 25, n); if (!f.ok || A.focusStart(f.s, 10, n).ok || A.focusDone(f.s, n + 1000).ok) throw new Error('focus start');
-  const d = A.focusDone(f.s, n + 26 * 60000); if (!d.ok || d.gain !== 25 || d.s.focus || d.s.coins !== 25) throw new Error('focus done');
-  let g = s; for (let i = 0; i < 4; i++) g = A.gameDone(g, 30, n).s; if (g.coins !== 30) throw new Error('game cap');
+  const d = A.focusDone(f.s, n + 26 * 60000); if (!d.ok || d.gain !== 12 || d.s.focus || d.s.coins !== 12) throw new Error('focus done');
+  let g = s; for (let i = 0; i < 4; i++) g = A.gameDone(g, 30, n).s; if (g.coins !== 12) throw new Error('game cap');
   const h = A.decay(Object.assign({}, s, { hardcore: true }), n + 100 * 3600000); if (h.hunger !== 0) throw new Error('hardcore');
   if (A.decay(s, n + 100 * 3600000).hunger !== 10) throw new Error('floor');
   console.log('stage6 ok');
@@ -52,7 +52,7 @@ console.log('wardrobe ok');
 { // box, mood, visitor, journal
   const A = require('./logic.js'), n = Date.now();
   let s = A.fresh('corgi', '#8a63e8', 'T', n); s.coins = 0;
-  const b = A.openBox(s, n, () => 0, ['a.b.c']); if (!b.ok || b.gain !== 5 || b.item !== 'a.b.c' || b.s.owned[0] !== 'a.b.c' || A.openBox(b.s, n, () => 0, []).ok) throw new Error('box');
+  const b = A.openBox(s, n, () => 0, ['a.b.c']); if (!b.ok || b.gain !== 3 || b.item !== 'a.b.c' || b.s.owned[0] !== 'a.b.c' || A.openBox(b.s, n, () => 0, []).ok) throw new Error('box');
   const c = A.checkin(s, 'good', n), c2 = A.checkin(c.s, 'low', n); if (c.s.coins !== 3 || c2.s.coins !== 3 || c2.s.moods[A.dayKey(n)] !== 'low' || A.checkin(s, 'x', n).ok) throw new Error('mood');
   if (A.visitor([], n) !== '' || A.visitor(['a', 'b', 'c'], n) !== A.visitor(['a', 'b', 'c'], n + 1000)) throw new Error('visitor');
   let j = s; for (let i = 0; i < 45; i++) j = A.note(j, 'x' + i, n); if (j.journal.length !== 40 || j.journal[39].x !== 'x44') throw new Error('journal');
@@ -72,15 +72,15 @@ console.log('wardrobe ok');
   console.log('progression ok');
 }
 { const A = require('./logic.js'); if (A.LVL(599) !== 1 || A.LVL(600) !== 2 || A.LVL(6000) !== 11) throw new Error('flat levels'); if (A.title(1) !== 'Newcomer' || A.title(13) !== 'Newcomer II') throw new Error('titles');
-  const s = A.openBox({ xp: 2390, coins: 0, owned: [], tickets: 0 }, Date.now(), () => 0.99, []); if (s.s.levelUp !== 5 || s.s.tickets !== 2) throw new Error('milestone ticket ' + s.s.tickets); console.log('flat ok'); }
+  const s = A.openBox({ xp: 2395, coins: 0, owned: [], tickets: 0 }, Date.now(), () => 0.99, []); if (s.s.levelUp !== 5 || s.s.tickets !== 2) throw new Error('milestone ticket ' + s.s.tickets); console.log('flat ok'); }
 { // 4 am day, postcards, mini-games, monthly micropet, hugs
   const A = require('./logic.js'), M = require('./micro.js'), n = new Date(2026, 5, 10, 3, 30).getTime();
   if (A.dayKey(n) !== A.dayKey(n - 3 * 36e5) || A.dayKey(n) === A.dayKey(n + 36e5)) throw new Error('4am rollover');
   let s = A.fresh('corgi', '#8a63e8', 'Pip', n); s.hatchedAt = n;
   const t = A.go(s, 'beach', n).s, c = A.collect(t, n + 61 * 6e4, M.ids, () => 0); if (!c.card || c.card.id !== 'beach' || !/^Pip /.test(c.card.x) || c.s.cards.length !== 1) throw new Error('postcard');
   let q = c.s; for (let i = 0; i < 25; i++) q.cards = (q.cards || []).concat({ t: i, id: 'garden', x: 'x' }); q = A.collect(A.go(Object.assign({}, q), 'garden', n).s, n + 16 * 6e4, M.ids, () => 0).s; if (q.cards.length !== 20) throw new Error('postcard cap');
-  let g = s; for (let i = 0; i < 4; i++) g = A.gameDone(g, 30, n, 'catch').s; const gm = A.gameDone(g, 5, n, 'memory'); if (g.coins !== 30 || gm.gain !== 9 || gm.s.games.memory !== 1 || gm.s.games.catch !== 3) throw new Error('games per kind');
-  if (A.gameDone(s, 40, n, 'memory').gain !== 2 || A.gameDone(s, 4, n, 'memory').gain !== 10) throw new Error('memory pay');
+  let g = s; for (let i = 0; i < 4; i++) g = A.gameDone(g, 30, n, 'catch').s; const gm = A.gameDone(g, 5, n, 'memory'); if (g.coins !== 12 || gm.gain !== 6 || gm.s.games.memory !== 1 || gm.s.games.catch !== 2) throw new Error('games per kind');
+  if (A.gameDone(s, 40, n, 'memory').gain !== 2 || A.gameDone(s, 4, n, 'memory').gain !== 6) throw new Error('memory pay');
   const m = A.monthly(s, n, M.monthly); if (!m.ok || m.id !== 'ladybird' && m.id !== M.monthly[5] || m.s.micro[0] !== M.monthly[5] || A.monthly(m.s, n, M.monthly).ok) throw new Error('monthly');
   if (A.monthly(Object.assign({}, s, { micro: [M.monthly[5]] }), n, M.monthly).had !== true) throw new Error('monthly dup');
   const h = A.askHug(s, n); if (!h.ok || A.askHug(h.s, n + 36e5).ok || !A.askHug(h.s, n + 7 * 36e5).ok) throw new Error('hug ask');
@@ -90,10 +90,10 @@ console.log('wardrobe ok');
 { // round 2: wild visitors, event, forms, quirks
   const A = require('./logic.js'), M = require('./micro.js'), n = new Date(2026, 11, 10, 12).getTime();
   let s = A.fresh('corgi', '#8a63e8', 'Pip', n); s.hatchedAt = n - 20 * 864e5;
-  const w = A.wild(s, n, () => 0, M.likes, ['plant']); if (!w.ok || w.id !== 'deer' && w.id !== 'butterfly' && w.id !== M.visitors.find(v => M.likes[v].indexOf('plant') >= 0) || w.s.album.length !== 1 || !w.first || w.s.coins !== 8) throw new Error('wild ' + w.id);
+  const w = A.wild(s, n, () => 0, M.likes, ['plant']); if (!w.ok || w.id !== 'deer' && w.id !== 'butterfly' && w.id !== M.visitors.find(v => M.likes[v].indexOf('plant') >= 0) || w.s.album.length !== 1 || !w.first || w.s.coins !== 5) throw new Error('wild ' + w.id);
   if (A.wild(w.s, n, () => 0, M.likes, ['plant']).ok) throw new Error('one visitor a day');
   const none = A.wild(s, n, () => 0, M.likes, ['nothing']); if (none.s.vis.id !== '' || (none.s.album || []).length) throw new Error('no match');
-  const w2 = A.wild(Object.assign({}, w.s, { vis: { day: 'old', id: 'x' } }), n, () => 0, M.likes, ['plant']); if (w2.first || w2.s.coins !== 11) throw new Error('repeat visitor pays 3');
+  const w2 = A.wild(Object.assign({}, w.s, { vis: { day: 'old', id: 'x' }, visAt: 0 }), n, () => 0, M.likes, ['plant']); if (w2.first || w2.s.coins !== 6) throw new Error('repeat visitor pays 3');
   let e = s; for (let i = 0; i < 19; i++) e = A.earn(e, 'feed', n).s; if (A.claimEvent(e, n).ok) throw new Error('event early');
   e = A.earn(e, 'play', n).s; const c = A.claimEvent(e, n); if (!c.ok || c.key !== 'room.left.snowman' || c.s.owned.indexOf('room.left.snowman') < 0 || A.claimEvent(c.s, n).ok) throw new Error('event claim');
   if (A.earn(e, 'feed', n + 40 * 864e5).s.ev.n !== 1) throw new Error('event resets in a new month');
@@ -112,8 +112,10 @@ console.log('wardrobe ok');
   const lt = L.loot(s, 'forest', () => 0); if (lt.s.seeds.daisy !== 4 || lt.s.pantry.mushroom !== 1) throw new Error('loot');
   let c = Object.assign({}, s, { pantry: { berry: 1, honey: 1, fish: 1 }, hunger: 40 }); const k = L.cook(c, 'honey', 'berry', n); if (!k.ok || !k.first || k.s.hunger !== 75 || k.s.pantry.berry !== 0 || k.s.recipes[0] !== 'berry+honey') throw new Error('cook');
   const bad = L.cook(c, 'fish', 'honey', n); if (bad.ok || bad.s !== c) throw new Error('bad mix uses nothing'); if (L.cook({ pantry: { berry: 1 } }, 'berry', 'berry', n).ok) throw new Error('needs two');
-  let t = s; for (let i = 0; i < 3; i++) t = L.practice(t, 'spin', n).s; if (L.practice(t, 'spin', n).ok) throw new Error('daily practice cap');
-  for (let d = 1; d < 3; d++) for (let i = 0; i < 3; i++) t = L.practice(t, 'spin', n + d * 864e5).s; if (t.tricks[0] !== 'spin' || t.trick.spin !== 8 || L.practice(t, 'spin', n + 4 * 864e5).ok) throw new Error('learn trick ' + JSON.stringify(t.trick));
+  let t = s; for (let i = 0; i < 2; i++) t = L.practice(t, 'spin', n).s; if (L.practice(t, 'spin', n).ok) throw new Error('daily practice cap');
+  for (let d = 1; d < 8; d++) for (let i = 0; i < 2; i++) t = L.practice(t, 'spin', n + d * 864e5).s; if (t.tricks[0] !== 'spin' || t.trick.spin !== 15 || L.practice(t, 'spin', n + 9 * 864e5).ok) throw new Error('learn trick ' + JSON.stringify(t.trick));
+  { const f = L.freeTrick(L.init(s), 'wave'); if (!f.ok || f.s.tricks[0] !== 'wave' || L.freeTrick(f.s, 'bow').ok) throw new Error('free trick once'); }
+  { const w = P.wild(Object.assign({}, s, { visAt: n - 864e5 }), n, () => 0, { owl: ['lamp'] }, ['lamp']); if (w.id) throw new Error('visitor needs a 3 day gap'); const w2 = P.wild(Object.assign({}, s, { visAt: n - 4 * 864e5 }), n, () => 0, { owl: ['lamp'] }, ['lamp']); if (w2.id !== 'owl' || w2.s.visAt !== n) throw new Error('visitor after gap'); const w3 = P.wild(Object.assign({}, s, { visAt: 0 }), n, () => .5, { owl: ['lamp'] }, ['lamp']); if (w3.id) throw new Error('visitor chance is 20%'); }
   if (L.reel(() => 0) !== 'minnow' || L.reel(() => .999) !== 'gem') throw new Error('reel'); const f = L.shelve(s, 'gem'); if (!f.first || f.s.coins !== 5 || L.shelve(f.s, 'gem').first) throw new Error('museum');
   let st = L.startStory(s, 'lantern', n).s; if (L.startStory(st, 'market', n).ok || !L.storyNow(st, n)) throw new Error('story start');
   let r = L.choose(st, 'a', n); if (L.storyNow(r.s, n + H) || !L.storyNow(r.s, n + 9 * H)) throw new Error('8h gap'); r = L.choose(r.s, 'a', n + 9 * H); r = L.choose(r.s, 'b', n + 20 * H); if (!r.done || r.s.story || r.s.coins !== 40 || r.s.pantry.honey !== 2 || r.s.stories[0] !== 'lantern') throw new Error('story end A');
