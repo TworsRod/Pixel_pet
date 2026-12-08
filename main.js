@@ -32,7 +32,8 @@ function view0() {
   <button class="link" data-snap="1">Save a photo of the room</button>
   <button class="link" data-a="reset">${confirmReset ? 'Tap again to start over' : 'Start over'}</button>`;
 }
-function draw() { $.innerHTML = view(); if (showT) { const t = showT; setTimeout(() => { if (showT === t) showT = ''; }, 1500); } }
+let lastHtml = '';
+function draw(idle) { const h = view(); if (idle && h === lastHtml) return; $.innerHTML = lastHtml = h; if (showT) { const t = showT; setTimeout(() => { if (showT === t) showT = ''; }, 1500); } }
 $.addEventListener('change', e => { const g = e.target.dataset && e.target.dataset.gen; if (!g) return; const v = e.target.value;
   if (g === 'dye') st.dye = v === 'd0' ? '' : v; else if (g === 'fin') st.finish = v === 'f0' ? '' : cleanFin(v); else { const o = Object.assign({}, getRoom()); if (/0$/.test(v)) delete o[g]; else o[g] = v; setRoom(o); }
   save(); queueSync(); draw(); });
@@ -72,6 +73,7 @@ $.addEventListener('click', e => {
   if (d.visit) { visit = d.visit; tab = 'friends'; draw(); return; }
   if (d.a === 'push') { Push.enable(Net.id()).then(draw, draw); return; }
   if (d.a === 'back') { visit = null; draw(); return; }
+  if (d.a === 'sharecode') { const g = Net.group(), t = 'Join my Pixel Pet group! Open the app, hatch a pet, go to Friends and type the code ' + g; (navigator.share ? navigator.share({ text: t }) : navigator.clipboard.writeText(t).then(() => { msg = 'Copied to share'; draw(); })).catch(() => {}); return; }
   if (d.a === 'join') { const code = document.getElementById('gc').value; net = 'Joining...'; draw(); Net.join(code, st.name).then(sync).catch(x => { net = x.message; draw(); document.getElementById('gc').value = code; }); return; }
   if (['wave', 'snack', 'cheer', 'coins', 'hug', 'cake'].indexOf(d.a) >= 0) { if (d.a === 'coins' && (st.coins || 0) < 10) { msg = 'Need 10 coins to send'; draw(); return; } Net.gift(visit, d.a).then(() => { if (d.a === 'coins') { st.coins -= 10; save(); } msg = { wave: 'Waved!', snack: 'Snack sent!', cheer: 'Cheered!', coins: 'Sent 10 coins!', hug: 'Hug sent!', cake: 'Cake sent!' }[d.a]; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
   if (d.a === 'hugask') { const r = Pet.askHug(st, Date.now()); if (r.ok) { st = r.s; save(); queueSync(); msg = 'Asked. Friends can see it and send a hug.'; } else msg = 'Already asked a little while ago'; draw(); return; }
@@ -88,7 +90,7 @@ $.addEventListener('click', e => {
   else { const r = Pet.act(st, d.a, Date.now()); st = r.s; msg = r.msg; Sfx.play(r.ok ? 'ok' : 'err'); if (r.ok) { const e = Pet.earn(st, d.a, Date.now()); st = e.s; msg += ' +' + e.gain + ' coins'; } }
   confirmReset = false; if (st) { save(); queueSync(); } draw();
 });
-setInterval(() => { if (st && st.hatchedAt && !document.hidden) { msg = ''; if (!typing()) { draw(); save(); } } }, 30000);
+setInterval(() => { if (st && st.hatchedAt && !document.hidden) { msg = ''; if (!typing()) { draw(true); save(); } } }, 30000);
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) { try { st = JSON.parse(e.newValue); draw(); } catch (x) {} } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { msg = ''; draw(); sync(); } });
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}

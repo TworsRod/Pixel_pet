@@ -126,3 +126,4 @@ b,strong{font-weight:400}
 @media(prefers-reduced-motion:no-preference){html:not(.calm) .chip.sel{animation:chipin .18s steps(3)}html:not(.calm) .big:active,html:not(.calm) .chip:active{transform:translateY(2px)}}
 @keyframes chipin{from{transform:scale(.92)}to{transform:scale(1)}}
 .rw:disabled .go{display:none}
+.how{margin:6px 0 0 18px;padding:0;font-size:18px;line-height:1.25}.how li{margin:4px 0}

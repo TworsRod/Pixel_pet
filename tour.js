@@ -5,7 +5,7 @@ const TOUR = [
   ['hat', 'Wardrobe and rooms', 'Spend coins on hats, furniture and wallpaper. Drag free decor around the room in the Wardrobe tab. From level 5 you unlock a yard, then a bedroom and a rooftop.'],
   ['sprout', 'Garden and cooking', 'Adventures bring home seeds and ingredients. Plant seeds in the Garden tab, harvest later, then mix two ingredients into a dish your pet loves.'],
   ['star', 'Games, fishing and tricks', 'The Play tab has mini-games and fishing for the museum shelf. Practise tricks on the Home tab and your pet can show them off to friends.'],
-  ['heart', 'Friends', 'Join with the group code. You get a neighbourhood map, can visit rooms, send hugs and postcards, swap spare items and answer the question of the day together.'],
+  ['heart', 'Friends', 'There is no room to create: everyone who enters the same group code is friends. The code is in the Sheet (Config tab, cell B2), and Friends shows it once you join so you can share it. You get a neighbourhood map, can visit rooms, send hugs and postcards, swap spare items and answer the question of the day together.'],
   ['flower', 'Little extras', 'Open the daily gift box, check in with your mood, and read the weekly letter from your pet. Seasonal events and birthdays pop up on their own.'],
   ['shell', 'Your data', 'Everything is saved on your phone. In Friends > Backup you will find a recovery code, so keep it somewhere safe in case you switch phones.']
 ];

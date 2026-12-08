@@ -30,13 +30,16 @@ function friendView(f) {
 }
 function friendsView() {
   if (!Net.enabled()) return '<h1>Friends</h1><p class="say">Friends are not switched on yet.</p>';
-  if (!Net.joined()) return `<h1>Friends</h1><p class="say" style="text-align:left">Enter the group code to see your friends' pets, visit their rooms and send them things.</p><label class="nm">Group code<input id="gc" maxlength="8" autocapitalize="characters" autocomplete="off"></label><button class="big" data-a="join">Join</button><p class="say">${esc(net)}</p>`;
+  if (!Net.joined()) return `<h1>Friends</h1><p class="say bub">Friends here means one shared group. There is no room to make: everyone who types the same group code sees each other.</p>
+  <div class="panel" style="margin:0 3px 10px;padding:10px 12px;text-align:left"><b>How it works</b><ol class="how"><li>Someone gets the group code. If that is you, open your Google Sheet "Pixel Pet data", go to the Config tab and copy cell B2.</li><li>Everyone types that code below, once.</li><li>Your pets then show up on each other's Friends tab. Tap one to visit.</li></ol></div>
+  <label class="nm">Group code<input id="gc" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="e.g. K7M2QX"></label><button class="big" data-a="join">Join the group</button><p class="say">${esc(net)}</p>`;
   const f = visit && friends.find(x => x.id === visit); if (f) return friendView(f);
   const now = Date.now(), hugs = friends.filter(needsHug), bdays = friends.filter(x => Life.bday(x.pet, now)), alerts = hugs.map(x => row('heart', esc(x.nick) + ' could use a hug', esc(x.pet.name) + ' is waiting', `data-visit="${esc(x.id)}"`, 1)).concat(bdays.map(x => row('star', esc(x.nick) + '\'s pet has a birthday', 'Send a cake', `data-visit="${esc(x.id)}"`, 1)));
-  return `<h1>Friends</h1>${msg ? `<p class="say bub">${msg}</p>` : ''}${alerts.length ? `<div class="rows">${alerts.join('')}</div>` : ''}${inboxBox()}
+  return `<h1>Friends</h1>${msg ? `<p class="say bub">${msg}</p>` : ''}${groupBox()}${alerts.length ? `<div class="rows">${alerts.join('')}</div>` : ''}${inboxBox()}
   <h2 class="grp">Your street${friends.length ? ' · ' + friends.length : ''}</h2>${friends.length ? `<div class="flist">${friends.map(friendRow).join('')}</div>` : '<p class="say">No friends yet. Ask them to hatch a pet and join with the group code.</p>'}
   ${feedBox()}${friends.length ? `<h2 class="grp">Map</h2>${mapView()}` : ''}${qaBox()}<p class="say">${esc(net)}</p>${hugBox()}${pushBox()}${backupBox()}`;
 }
+const groupBox = () => { const g = Net.group(); return `<div class="panel" style="margin:0 3px 10px;padding:10px 12px;text-align:left"><b>Your group${g ? ': ' + esc(g) : ''}</b><br><small>${g ? 'To add a friend, send them this code. They hatch a pet, open Friends and type it.' : 'Friends join with the group code from the Sheet (Config tab, cell B2).'}</small>${g ? '<div class="chips" style="margin-top:8px"><button class="chip" data-a="sharecode">Share code</button></div>' : ''}</div>`; };
 const FK = 'pixelpet.feed';
 const feedLoad = () => { try { return JSON.parse(localStorage.getItem(FK)) || { snap: {}, log: [] }; } catch (e) { return { snap: {}, log: [] }; } };
 // Friend activity: compare each friend's pet with what we saw last sync and note level-ups, outings and birthdays. Stays on this phone.
@@ -70,7 +73,7 @@ async function sync() {
     j.gifts.forEach(g => { if (/^item:/.test(g.kind)) { msg = receiveItem(g.from, g.kind) || msg; return; } if (/^swap(ok)?:/.test(g.kind)) { msg = receiveSwap(g.from, g.kind) || msg; return; } if (/^note:[0-5]$/.test(g.kind)) { const t = NOTES[+g.kind.slice(5)]; jot(g.from + ' sent a postcard: ' + t); msg = esc(g.from) + ' sent you a postcard: ' + esc(t); return; } st = Pet.gift(st, g.kind, Date.now()); msg = esc(g.from) + ({ wave: ' waved at you', snack: ' left you a snack', coins: ' sent you 10 coins', cheer: ' cheered your pet on', hug: ' sent you a hug', play: '\'s pet came over to play', cake: ' sent you a slice of birthday cake' }[g.kind] || ' said hi'); });
     net = ''; save(); Push.resume(Net.id());
   } catch (e) { net = 'Offline for now, will retry'; }
-  busy = false; if (!typing()) draw();
+  busy = false; if (!typing()) draw(true);
 }
 const queueSync = () => { clearTimeout(timer); timer = setTimeout(sync, 2500); };
 
