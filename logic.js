@@ -165,7 +165,7 @@
     return { s: Object.assign({}, s, { moods }, first ? grant(s, 3) : {}), ok: true, first };
   }
   // Rarity comes from price. Higher tiers need a higher level to BUY, but a lucky roll can hand you any tier.
-  const TIER = price => price >= 60 ? 'mythic' : price >= 45 ? 'epic' : price >= 30 ? 'rare' : 'common', TIERLV = { common: 1, rare: 2, epic: 4, mythic: 6 }, ROLL = 20;
+  const TIER = price => price >= 180 ? 'mythic' : price >= 135 ? 'epic' : price >= 90 ? 'rare' : 'common', TIERLV = { common: 1, rare: 2, epic: 4, mythic: 6 }, ROLL = 60;
   // pool: [{ key, tier }] of items the player does not own yet. A roll never gives a duplicate; an empty pool pays back coins.
   function roll(s, rnd, pool) {
     const t = (s.tickets || 0) > 0;
@@ -174,7 +174,7 @@
     const r = rnd(), want = r < .015 ? 'mythic' : (n.pity || 0) >= 9 || r < .07 ? 'epic' : r < .3 ? 'rare' : 'common';
     const order = ['mythic', 'epic', 'rare', 'common'], from = order.indexOf(want);
     const tier = order.slice(from).concat(order.slice(0, from).reverse()).find(x => pool.some(p => p.tier === x));
-    if (!tier) { n.coins += 15; return { s: n, ok: true, dust: true }; }
+    if (!tier) { n.coins += 45; return { s: n, ok: true, dust: true }; }
     const list = pool.filter(p => p.tier === tier), pick = list[Math.floor(rnd() * list.length)];
     n.owned = (n.owned || []).concat(pick.key); n.pity = tier === 'epic' || tier === 'mythic' ? 0 : (n.pity || 0) + 1;
     return { s: n, ok: true, key: pick.key, tier };

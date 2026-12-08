@@ -76,25 +76,43 @@
       party: { name: 'Party hat', pal: { a: '#ff6fa5', b: '#ffe14d', c: '#ffffff' }, ops: [['p', [-4.5, 1, 4.5, 1, 0, -9], 'a', 'o'], ['x', [[-2, -2], [1, -3], [-1, -5], [0, -7]], 'b'], ['e', 0, -9.5, 1.8, 1.8, 'c', 'o']] },
       beanie: { name: 'Beanie', pal: { a: '#4aa3df', b: '#2f6fa8', c: '#ffffff' }, ops: [['e', 0, -1, 6.5, 4, 'a', 'o'], ['r', -7, 0, 14, 3, 'b'], ['e', 0, -5.2, 1.8, 1.8, 'c', 'o']] },
       crown: { name: 'Crown', pal: { a: '#ffd23f', b: '#e34b6a', c: '#fff3b0' }, ops: [['p', [-5.5, 1.5, -5.5, -5, -2.7, -2.5, 0, -6.5, 2.7, -2.5, 5.5, -5, 5.5, 1.5], 'a', 'o'], ['x', [[0, -2], [-3, -1], [3, -1]], 'b'], ['x', [[-5, -5], [0, -6], [5, -5]], 'c']] },
-      tophat: { name: 'Top hat', pal: { a: '#2b2a36', b: '#e34b6a' }, ops: [['r', -7, -1, 14, 2, 'a', 'o'], ['r', -4, -8, 8, 7, 'a', 'o'], ['r', -4, -3, 8, 2, 'b']] }
+      tophat: { name: 'Top hat', pal: { a: '#2b2a36', b: '#e34b6a' }, ops: [['r', -7, -1, 14, 2, 'a', 'o'], ['r', -4, -8, 8, 7, 'a', 'o'], ['r', -4, -3, 8, 2, 'b']] },
+      catears: { name: 'Cat ears', pal: { a: '#3a3a4a', p: '#ff9fb8' }, ops: [['p', [-6.5, 1, -6, -5, -1.5, -1], 'a', 'o'], ['p', [6.5, 1, 6, -5, 1.5, -1], 'a', 'o'], ['x', [[-5, -2], [5, -2]], 'p']] },
+      bunnyears: { name: 'Bunny ears', pal: { w: '#ffffff', p: '#ffb3c6' }, ops: [['e', -3, -7, 1.8, 5, 'w', 'o'], ['e', 3, -7, 1.8, 5, 'w', 'o'], ['e', -3, -7, .8, 3.5, 'p'], ['e', 3, -7, .8, 3.5, 'p']] },
+      halo: { name: 'Halo', pal: { y: '#ffe14d' }, ops: [['e', 0, -6, 4.5, 1.4, 'y', 'o']] },
+      cowboy: { name: 'Cowboy hat', pal: { a: '#b9824f', b: '#6b4a2a' }, ops: [['e', 0, -1, 9, 2, 'a', 'o'], ['r', -4, -6, 8, 5, 'a', 'o'], ['r', -4, -3, 8, 1.5, 'b']] },
+      sprout: { name: 'Leaf sprout', pal: { g: '#4fbf6a', h: '#7fe08a' }, ops: [['r', -0.5, -4, 1, 4, 'g'], ['e', -2, -5, 2, 1.4, 'h', 'o'], ['e', 2, -6, 2, 1.4, 'g', 'o']] },
+      pirate: { name: 'Pirate hat', pal: { a: '#2b2a36', w: '#ffffff' }, ops: [['p', [-8, 1, -6, -5, 0, -7, 6, -5, 8, 1], 'a', 'o'], ['x', [[0, -5], [-1, -4], [1, -4], [0, -3]], 'w']] }
     },
     face: {
       glasses: { name: 'Round glasses', pal: { f: '#2b2a36', h: null }, eyes: (c, r) => [['e', c[0], c[1], r, r, 'f'], ['e', c[0], c[1], r - 1, r - 1, 'h']], bridge: 'f' },
       rosy: { name: 'Rose glasses', pal: { f: '#d9547f', h: null }, eyes: (c, r) => [['e', c[0], c[1], r, r, 'f'], ['e', c[0], c[1], r - 1, r - 1, 'h']], bridge: 'f' },
       starry: { name: 'Star glasses', pal: { f: '#e0a800', h: null, s: '#fff3b0' }, eyes: (c, r) => [['e', c[0], c[1], r, r, 'f'], ['e', c[0], c[1], r - 1, r - 1, 'h'], ['x', [[Math.round(c[0] - r + 1.5), Math.round(c[1] - r + 1.5)]], 's']], bridge: 'f' },
-      shades: { name: 'Sunglasses', pal: { f: '#1b1b24', h: '#2a2a3a', g: '#8aa0ff' }, eyes: (c, r) => [['e', c[0], c[1], r, r - .5, 'f'], ['e', c[0], c[1], r - .8, r - 1.2, 'h'], ['x', [[Math.round(c[0] - r + 1.5), Math.round(c[1] - r + 1.5)]], 'g']], bridge: 'f' }
+      shades: { name: 'Sunglasses', pal: { f: '#1b1b24', h: '#2a2a3a', g: '#8aa0ff' }, eyes: (c, r) => [['e', c[0], c[1], r, r - .5, 'f'], ['e', c[0], c[1], r - .8, r - 1.2, 'h'], ['x', [[Math.round(c[0] - r + 1.5), Math.round(c[1] - r + 1.5)]], 'g']], bridge: 'f' },
+      heartg: { name: 'Heart glasses', pal: { f: '#e23b6a', h: null, s: '#ffd0dc' }, eyes: (c, r) => [['e', c[0], c[1], r, r, 'f'], ['e', c[0], c[1], r - 1, r - 1, 'h'], ['x', [[Math.round(c[0] - r + 1.5), Math.round(c[1] - r + 1.5)]], 's']], bridge: 'f' },
+      nerd: { name: 'Square glasses', pal: { f: '#3a2a20', h: null }, eyes: (c, r) => [['r', c[0] - r, c[1] - r, 2 * r, 2 * r, 'f'], ['r', c[0] - r + 1, c[1] - r + 1, 2 * r - 2, 2 * r - 2, 'h']], bridge: 'f' },
+      goggles: { name: 'Goggles', pal: { f: '#ff9a3c', h: '#bfe6ff', g: '#ffffff' }, eyes: (c, r) => [['e', c[0], c[1], r, r, 'f'], ['e', c[0], c[1], r - 1, r - 1, 'h'], ['x', [[Math.round(c[0] - r + 1.5), Math.round(c[1] - r + 1.5)]], 'g']], bridge: 'f' }
     },
     neck: {
       scarf: { name: 'Red scarf', pal: { a: '#e8505b', b: '#ffd6d9' }, ops: [['e', 0, 1.2, 7.5, 2.2, 'a', 'o'], ['p', [2, 1.5, 6, 1.5, 6.5, 8, 3.5, 7.5], 'a', 'o'], ['x', [[3, 5], [5, 5], [4, 3], [6, 3]], 'b']] },
       scarf2: { name: 'Blue scarf', pal: { a: '#4a8be0', b: '#cfe3ff' }, ops: [['e', 0, 1.2, 7.5, 2.2, 'a', 'o'], ['p', [2, 1.5, 6, 1.5, 6.5, 8, 3.5, 7.5], 'a', 'o'], ['x', [[3, 5], [5, 5], [4, 3], [6, 3]], 'b']] },
       bell: { name: 'Bell collar', pal: { r: '#e23b3b', y: '#ffd23f' }, ops: [['r', -5, -1, 10, 2, 'r', 'o'], ['e', 0, 2.5, 1.8, 1.8, 'y', 'o']] },
       medal: { name: 'Gold medal', pal: { r: '#5ec4ff', y: '#ffd23f' }, ops: [['r', -4, -1, 8, 1.5, 'r', 'o'], ['e', 0, 3.5, 2.2, 2.2, 'y', 'o']] },
-      bow: { name: 'Bow tie', pal: { a: '#9b5de5', b: '#6a3cb0' }, ops: [['p', [-6, -1.5, 0, 1, -6, 3.5], 'a', 'o'], ['p', [6, -1.5, 0, 1, 6, 3.5], 'a', 'o'], ['r', -1, -0.5, 2, 3, 'b', 'o']] }
+      bow: { name: 'Bow tie', pal: { a: '#9b5de5', b: '#6a3cb0' }, ops: [['p', [-6, -1.5, 0, 1, -6, 3.5], 'a', 'o'], ['p', [6, -1.5, 0, 1, 6, 3.5], 'a', 'o'], ['r', -1, -0.5, 2, 3, 'b', 'o']] },
+      lei: { name: 'Flower lei', pal: { a: '#ff8fb1', b: '#ffd23f', c: '#7fe08a' }, ops: [['e', 0, 1.2, 7, 2.2, 'a', 'o'], ['x', [[-4, 0], [0, 2], [4, 0], [-2, 2], [2, 2]], 'b'], ['x', [[-6, 1], [6, 1], [-5, 2], [5, 2]], 'c']] },
+      pearls: { name: 'Pearl necklace', pal: { w: '#fff6f0', g: '#cfd2e6' }, ops: [['x', [[-5, 0], [-3, 2], [-1, 3], [1, 3], [3, 2], [5, 0]], 'w'], ['x', [[-4, 1], [-2, 2], [0, 3], [2, 2], [4, 1]], 'g']] },
+      bandana: { name: 'Bandana', pal: { a: '#e8505b', b: '#ffffff' }, ops: [['e', 0, 1.2, 7, 2.2, 'a', 'o'], ['p', [-3, 2, 3, 2, 0, 7], 'a', 'o'], ['x', [[0, 4], [-1, 3], [1, 3]], 'b']] },
+      scarf3: { name: 'Green scarf', pal: { a: '#3aa05a', b: '#d3f5dc' }, ops: [['e', 0, 1.2, 7.5, 2.2, 'a', 'o'], ['p', [2, 1.5, 6, 1.5, 6.5, 8, 3.5, 7.5], 'a', 'o'], ['x', [[3, 5], [5, 5], [4, 3], [6, 3]], 'b']] },
+      pendant: { name: 'Star pendant', pal: { g: '#7a5a3a', y: '#ffd23f' }, ops: [['r', -4, -1, 8, 1, 'g'], ['p', [0, 6, -2, 3, 0, 2, 2, 3], 'y', 'o']] }
     },
     back: {
       wings: { name: 'Angel wings', pal: { a: '#ffffff', b: '#cfe9ff' }, ops: [['e', -9, 5, 5, 7, 'a', 'o'], ['e', 9, 5, 5, 7, 'a', 'o'], ['e', -9, 5, 3, 4.5, 'b'], ['e', 9, 5, 3, 4.5, 'b']] },
       fairy: { name: 'Fairy wings', pal: { a: '#ffb3e6', b: '#fff0fb' }, ops: [['e', -8, 2, 4, 5, 'a', 'o'], ['e', 8, 2, 4, 5, 'a', 'o'], ['e', -7, 8, 3, 3.5, 'a', 'o'], ['e', 7, 8, 3, 3.5, 'a', 'o'], ['x', [[-8, 1], [8, 1]], 'b']] },
-      cape: { name: 'Red cape', pal: { a: '#d93a4a', b: '#ffd23f' }, ops: [['p', [-7, 0, 7, 0, 11, 14, -11, 14], 'a', 'o'], ['x', [[0, 1]], 'b']] }
+      cape: { name: 'Red cape', pal: { a: '#d93a4a', b: '#ffd23f' }, ops: [['p', [-7, 0, 7, 0, 11, 14, -11, 14], 'a', 'o'], ['x', [[0, 1]], 'b']] },
+      cape2: { name: 'Green cape', pal: { a: '#3aa05a', b: '#ffd23f' }, ops: [['p', [-7, 0, 7, 0, 11, 14, -11, 14], 'a', 'o'], ['x', [[0, 1]], 'b']] },
+      backpack: { name: 'Backpack', pal: { a: '#e8836b', b: '#f4a995' }, ops: [['r', -10, 2, 5, 10, 'a', 'o'], ['r', 5, 2, 5, 10, 'a', 'o'], ['r', -9, 6, 3, 3, 'b'], ['r', 6, 6, 3, 3, 'b']] },
+      batwings: { name: 'Bat wings', pal: { a: '#3a3050', b: '#6a5a90' }, ops: [['p', [-4, 3, -12, 0, -11, 5, -9, 4, -8, 9, -6, 6, -4, 9], 'a', 'o'], ['p', [4, 3, 12, 0, 11, 5, 9, 4, 8, 9, 6, 6, 4, 9], 'a', 'o'], ['x', [[-8, 4], [8, 4]], 'b']] },
+      butterfly: { name: 'Butterfly wings', pal: { a: '#ffb347', b: '#ff6fa5', k: '#3a2a20' }, ops: [['e', -9, 2, 4, 5, 'a', 'o'], ['e', 9, 2, 4, 5, 'a', 'o'], ['e', -7, 9, 3, 3.5, 'b', 'o'], ['e', 7, 9, 3, 3.5, 'b', 'o'], ['x', [[-9, 2], [9, 2]], 'k']] }
     }
   };
   const SLOTS = ['back', 'neck', 'face', 'hat'];
@@ -150,8 +168,8 @@
   }
 
   // ---- Room. 48x44 grid: wall above y=30, floor below. Slots: wall, rug, left, right (floor furniture). The pet stands in the middle.
-  const WALLS = { cream: ['#fde7c8', '#f5d3a3'], mint: ['#c9f0dc', '#a8dfc4'], lilac: ['#e4d6fb', '#cdb8f3'], night: ['#3b3f7a', '#2d3063'], sky: ['#bfe6ff', '#9ad0f5'], dusk: ['#f6b9a0', '#e99a84'], blush: ['#fbd5e2', '#f2b8cd'] };
-  const FLOORS = { wood: ['#d9a066', '#c48a50'], plank: ['#e8c48e', '#d3ab72'], tile: ['#e9edf2', '#cdd6e0'], grass: ['#8fcf7a', '#6fb85d'], slate: ['#8e97ab', '#737c91'] };
+  const WALLS = { cream: ['#fde7c8', '#f5d3a3'], ocean: ['#b8e3f0', '#9ccfe0'], sunset: ['#ffd1a8', '#ffb98a'], forest: ['#bfe0b8', '#a2cf9a'], cocoa: ['#d8bca6', '#c5a48b'], mint: ['#c9f0dc', '#a8dfc4'], lilac: ['#e4d6fb', '#cdb8f3'], night: ['#3b3f7a', '#2d3063'], sky: ['#bfe6ff', '#9ad0f5'], dusk: ['#f6b9a0', '#e99a84'], blush: ['#fbd5e2', '#f2b8cd'] };
+  const FLOORS = { wood: ['#d9a066', '#c48a50'], marble: ['#eceaf2', '#d6d3e0'], carpet: ['#b66a78', '#9c5663'], sand: ['#f0dba8', '#e0c78b'], plank: ['#e8c48e', '#d3ab72'], tile: ['#e9edf2', '#cdd6e0'], grass: ['#8fcf7a', '#6fb85d'], slate: ['#8e97ab', '#737c91'] };
   const ROOM = {
     wall: {
       window: { name: 'Window', pal: { f: '#fff7ea', s: '#8fd3ff', c: '#ffffff', t: '#ffd34d' }, ops: [['r', 31, 5, 12, 13, 'f', 'o'], ['r', 32, 6, 10, 11, 's'], ['r', 36, 6, 2, 11, 'f'], ['r', 32, 11, 10, 2, 'f'], ['e', 34, 9, 1.6, 1, 'c'], ['x', [[40, 8], [41, 8]], 't']] },
@@ -160,13 +178,22 @@
       ,shelf: { name: 'Shelf', pal: { w: '#a8744a', a: '#e8836b', b: '#5ec4ff', g: '#6fcf6a', p: '#d9774a' }, ops: [['r', 30, 14, 14, 2, 'w', 'o'], ['r', 31, 9, 2, 5, 'a'], ['r', 33, 10, 2, 4, 'b'], ['r', 35, 8, 2, 6, 'g'], ['r', 39, 11, 4, 3, 'p'], ['e', 41, 10, 2.4, 2, 'g']] },
       clock: { name: 'Clock', pal: { f: '#fff7ea', r: '#a8744a', h: '#4a3a30' }, ops: [['e', 37, 12, 6, 6, 'r', 'o'], ['e', 37, 12, 4.6, 4.6, 'f'], ['x', [[37, 9], [37, 10], [37, 11], [37, 12], [38, 12], [39, 12]], 'h']] },
       moon: { name: 'Moon poster', pal: { m: '#fff3b0', n: '#3b3f7a', s: '#ffd23f' }, ops: [['r', 32, 5, 10, 13, 'n', 'o'], ['e', 37, 10, 3, 3, 'm'], ['x', [[34, 7], [40, 15], [35, 15]], 's']] },
-      stars: { name: 'Stars', pal: { y: '#ffd23f', m: '#fff3b0' }, ops: [['x', [[32, 6], [31, 7], [32, 7], [33, 7], [32, 8], [40, 10], [39, 11], [40, 11], [41, 11], [40, 12], [36, 17], [35, 18], [36, 18], [37, 18], [36, 19]], 'y'], ['x', [[43, 5], [30, 14], [42, 18]], 'm']] }
+      stars: { name: 'Stars', pal: { y: '#ffd23f', m: '#fff3b0' }, ops: [['x', [[32, 6], [31, 7], [32, 7], [33, 7], [32, 8], [40, 10], [39, 11], [40, 11], [41, 11], [40, 12], [36, 17], [35, 18], [36, 18], [37, 18], [36, 19]], 'y'], ['x', [[43, 5], [30, 14], [42, 18]], 'm']] },
+      rainbow: { name: 'Rainbow', pal: { r: '#ff6f6f', y: '#ffd23f', b: '#5ec4ff' }, ops: [['e', 37, 15, 6, 6, 'r', 'o'], ['e', 37, 15, 4.5, 4.5, 'y'], ['e', 37, 15, 3, 3, 'b']] },
+      mirror: { name: 'Mirror', pal: { f: '#d9a441', g: '#cfeaff', h: '#ffffff' }, ops: [['e', 37, 11, 4.5, 6.5, 'f', 'o'], ['e', 37, 11, 3.3, 5.3, 'g'], ['x', [[35, 8], [35, 9]], 'h']] },
+      fairylights: { name: 'Fairy lights', pal: { l: '#7a5a3a', a: '#ffd23f', b: '#ff6fa5', c: '#5ec4ff' }, ops: [['x', Array.from({ length: 22 }, (_, i) => [3 + 2 * i, 2 + Math.round(Math.sin(i / 21 * Math.PI) * 2)]), 'l'], ['x', [[7, 5], [15, 6], [23, 6], [31, 6], [39, 5]], 'a'], ['x', [[11, 6], [19, 7], [27, 7], [35, 6], [43, 4]], 'b'], ['x', [[5, 4], [13, 6], [21, 7], [29, 7], [37, 6]], 'c']] },
+      landscape: { name: 'Landscape', pal: { f: '#8a5a33', s: '#bfe6ff', g: '#6fcf6a', c: '#ffffff' }, ops: [['r', 31, 6, 12, 10, 'f', 'o'], ['r', 32, 7, 10, 8, 's'], ['e', 37, 14, 5, 2.5, 'g'], ['x', [[35, 9], [36, 9], [40, 10]], 'c']] },
+      flag: { name: 'Pennant', pal: { w: '#a8744a', a: '#e8505b', b: '#fff3b0' }, ops: [['r', 32, 5, 10, 2, 'w', 'o'], ['p', [32, 7, 42, 7, 37, 17], 'a', 'o'], ['x', [[37, 10], [37, 11]], 'b']] },
+      sun: { name: 'Sun', pal: { y: '#ffd23f', o: '#ff9a3c' }, ops: [['e', 37, 11, 3.5, 3.5, 'y', 'o'], ['x', [[37, 5], [37, 17], [31, 11], [43, 11], [33, 7], [41, 7], [33, 15], [41, 15]], 'o']] }
     },
     rug: {
       round: { name: 'Round rug', pal: { a: '#ff8fb1', b: '#ffd6e3' }, ops: [['e', 24, 38, 17, 4.5, 'a', 'o'], ['e', 24, 38, 12, 3, 'b']] },
       stripe: { name: 'Stripy rug', pal: { a: '#5ec4ff', b: '#fff3b0', c: '#ff8fb1' }, ops: [['e', 24, 38, 17, 4.5, 'a', 'o'], ['e', 24, 38, 13, 3.4, 'b'], ['e', 24, 38, 8, 2, 'c']] },
       meadow: { name: 'Meadow rug', pal: { a: '#6fcf6a', b: '#a8e89a', f: '#ff6fa5' }, ops: [['e', 24, 38, 17, 4.5, 'a', 'o'], ['e', 24, 38, 13, 3.2, 'b'], ['x', [[16, 38], [22, 40], [30, 37], [34, 39]], 'f']] },
-      heart: { name: 'Heart rug', pal: { a: '#ff6f8f', b: '#ffb3c6' }, ops: [['e', 19, 37, 6, 3.5, 'a', 'o'], ['e', 29, 37, 6, 3.5, 'a', 'o'], ['p', [13, 38, 35, 38, 24, 43], 'a', 'o'], ['e', 20, 36, 2, 1, 'b']] }
+      heart: { name: 'Heart rug', pal: { a: '#ff6f8f', b: '#ffb3c6' }, ops: [['e', 19, 37, 6, 3.5, 'a', 'o'], ['e', 29, 37, 6, 3.5, 'a', 'o'], ['p', [13, 38, 35, 38, 24, 43], 'a', 'o'], ['e', 20, 36, 2, 1, 'b']] },
+      starrug: { name: 'Star rug', pal: { a: '#7f9be8', b: '#cfdcff', c: '#ffd23f' }, ops: [['e', 24, 38, 17, 4.5, 'a', 'o'], ['e', 24, 38, 12, 3, 'b'], ['x', [[24, 36], [23, 37], [24, 37], [25, 37], [22, 38], [23, 38], [24, 38], [25, 38], [26, 38], [24, 40]], 'c']] },
+      leaf: { name: 'Leaf rug', pal: { a: '#58c068', b: '#a8e89a', v: '#2f7a42' }, ops: [['e', 24, 38, 17, 4.5, 'a', 'o'], ['e', 24, 38, 13, 3, 'b'], ['x', Array.from({ length: 21 }, (_, i) => [14 + i, 38]), 'v']] },
+      checker: { name: 'Checker rug', pal: { a: '#2b2a36', b: '#f7efd6' }, ops: [['e', 24, 38, 17, 4.5, 'b', 'o'], ['x', Array.from({ length: 12 }, (_, i) => [12 + i * 2 + (i % 2), 36 + (i % 2) * 2 ]), 'a'], ['x', Array.from({ length: 12 }, (_, i) => [13 + i * 2, 38 + (i % 2) * 2 - 1]), 'a']] }
     },
     floor: {
       plant: { name: 'Plant', pal: { p: '#d9774a', g: '#4fbf6a', h: '#7fe08a' }, ops: [['e', 0, -7, 4, 3.4, 'g', 'o'], ['e', -2, -10, 3, 3, 'h', 'o'], ['e', 2.5, -11, 2.6, 3, 'g', 'o'], ['p', [-3.5, -4, 3.5, -4, 2.5, 0, -2.5, 0], 'p', 'o']] },
@@ -184,7 +211,15 @@
       toybox: { name: 'Toy box', pal: { a: '#5ec4ff', b: '#ffd23f', c: '#ff6fa5', w: '#fff' }, ops: [['e', 0, -10, 2.2, 2.2, 'c', 'o'], ['r', -6, -7, 12, 7, 'a', 'o'], ['r', -6, -8, 12, 2, 'b'], ['x', [[-3, -4], [0, -4], [3, -4]], 'w']] },
       fishbowl: { name: 'Fish bowl', pal: { g: '#bfe6ff', w: '#4db6ff', f: '#ff9a3c', t: '#a8744a' }, ops: [['r', -5, -8, 10, 1, 't', 'o'], ['r', -4, -7, 1, 7, 't'], ['r', 3, -7, 1, 7, 't'], ['e', 0, -12, 4.5, 4, 'g', 'o'], ['e', 0, -11, 3.6, 2.6, 'w'], ['x', [[-1, -11], [0, -11], [1, -12]], 'f']] },
       teddy: { name: 'Teddy', pal: { b: '#c98a5a', l: '#e8c9a0', k: '#3a2a20' }, ops: [['e', 0, -4, 3.5, 4, 'b', 'o'], ['e', 0, -10, 3, 2.8, 'b', 'o'], ['e', -3, -12.5, 1.2, 1.2, 'b', 'o'], ['e', 3, -12.5, 1.2, 1.2, 'b', 'o'], ['e', 0, -3.5, 2, 2.4, 'l'], ['x', [[-1, -10], [1, -10]], 'k'], ['e', 0, -9, 1.2, 1, 'l']] },
-      tree: { name: 'Little tree', pal: { g: '#4fbf6a', h: '#7fe08a', t: '#8a5a33', p: '#d9774a' }, ops: [['r', -1, -8, 2, 5, 't'], ['e', 0, -13, 5, 5, 'g', 'o'], ['e', -1.5, -14, 2.5, 2.5, 'h'], ['p', [-3.5, -3, 3.5, -3, 2.5, 0, -2.5, 0], 'p', 'o']] }
+      tree: { name: 'Little tree', pal: { g: '#4fbf6a', h: '#7fe08a', t: '#8a5a33', p: '#d9774a' }, ops: [['r', -1, -8, 2, 5, 't'], ['e', 0, -13, 5, 5, 'g', 'o'], ['e', -1.5, -14, 2.5, 2.5, 'h'], ['p', [-3.5, -3, 3.5, -3, 2.5, 0, -2.5, 0], 'p', 'o']] },
+      beanbag: { name: 'Bean bag', pal: { a: '#e0607e', b: '#f08aa4' }, ops: [['e', 0, -4, 7, 4.5, 'a', 'o'], ['e', -2, -5, 3, 2, 'b']] },
+      tv: { name: 'Television', pal: { w: '#6b5a4a', s: '#7fd0ff', k: '#2b2a36', c: '#ffffff' }, ops: [['r', -6, -9, 12, 8, 'k', 'o'], ['r', -5, -8, 10, 6, 's'], ['r', -4, -1, 8, 1, 'w'], ['x', [[-3, -7], [-2, -7]], 'c']] },
+      piano: { name: 'Piano', pal: { a: '#2b2a36', w: '#ffffff', b: '#6b5a4a' }, ops: [['r', -8, -11, 16, 7, 'a', 'o'], ['r', -8, -4, 16, 4, 'w', 'o'], ['x', [[-6, -4], [-4, -4], [-1, -4], [1, -4], [4, -4], [6, -4]], 'a'], ['r', -7, 0, 2, 1, 'a'], ['r', 5, 0, 2, 1, 'a']] },
+      fireplace: { name: 'Fireplace', pal: { a: '#9b8a7a', b: '#4a3a30', f: '#ff8a2b', y: '#ffd23f' }, ops: [['r', -8, -14, 16, 14, 'a', 'o'], ['r', -5, -9, 10, 9, 'b'], ['e', 0, -4, 3, 3.5, 'f'], ['e', 0, -3.5, 1.6, 2, 'y'], ['r', -9, -15, 18, 2, 'a', 'o']] },
+      palm: { name: 'Palm plant', pal: { t: '#8a5a33', g: '#4fbf6a', p: '#d9774a' }, ops: [['r', -0.5, -12, 1.5, 9, 't'], ['p', [-3, -3, 3, -3, 2, 0, -2, 0], 'p', 'o'], ['e', -4, -13, 4, 1.6, 'g', 'o'], ['e', 4, -13, 4, 1.6, 'g', 'o'], ['e', 0, -15, 1.8, 3, 'g', 'o']] },
+      telescope: { name: 'Telescope', pal: { a: '#c9a24d', b: '#6b5a4a' }, ops: [['r', -1, -6, 1, 6, 'b'], ['r', -4, -1, 8, 1, 'b'], ['p', [-6, -2, 5, -11, 7, -9, -4, 0], 'a', 'o']] },
+      easel: { name: 'Easel', pal: { w: '#a8744a', c: '#ffffff', a: '#ff6f8f', b: '#5ec4ff' }, ops: [['p', [-4, 0, -1, -14, 1, -14, -2, 0], 'w'], ['p', [4, 0, 1, -14, -1, -14, 2, 0], 'w'], ['r', -5, -12, 10, 8, 'c', 'o'], ['e', -1, -8, 2, 1.6, 'a'], ['e', 2, -7, 2, 1.4, 'b']] },
+      trophy: { name: 'Trophy', pal: { y: '#ffd23f', b: '#6b5a4a' }, ops: [['r', -3, -2, 6, 2, 'b', 'o'], ['r', -0.5, -5, 1.5, 3, 'y'], ['e', 0, -8, 3.5, 3.5, 'y', 'o'], ['x', [[-4, -8], [4, -8]], 'y']] }
     }
   };
   // Endless unlocks: wallpaper g<n>, floor h<n> and pet dye d<n> are made from a number, so every level can add a new one.
@@ -206,7 +241,7 @@
     const D = ROOM.wall[room.deco]; if (D) s += rlayer('w' + room.deco, D);
     const Rg = ROOM.rug[room.rug]; if (Rg) s += rlayer('r' + room.rug, Rg);
     const fl = (k, x) => { const d = ROOM.floor[k]; return d ? rlayer('f' + k, d, x, 38) : ''; };
-    s += fl(room.left, 7) + fl(room.right, 41);
+    s += fl(room.left, 9) + fl(room.right, 40);
     (room.pcs || []).slice().sort((a, b) => a.y - b.y).forEach(p => { if (ROOM.floor[p.id]) s += rlayer('f' + p.id, ROOM.floor[p.id], p.x, p.y); });
     return `<svg viewBox="0 0 48 44" shape-rendering="crispEdges" role="img" aria-label="Room">${s}<svg x="10" y="14" width="28" height="28" viewBox="0 0 34 34" overflow="visible"><g class="pb">${pet}</g></svg>${buddy || ''}</svg>`;
   }
