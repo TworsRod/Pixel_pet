@@ -2,20 +2,22 @@ let game = null, gtick = 0;
 const gameLeft = k => st.games && st.games.day === Pet.dayKey(Date.now()) ? 2 - (st.games[k] || 0) : 2;
 const GNAME = { pop: 'Pop the bubbles', catch: 'Catch the treats', memory: 'Memory match', fish: 'Fishing' }, MEM = ['feed', 'play', 'wash', 'sleep', 'star', 'heart'];
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const GB = { pop: 'p', catch: 'k', memory: 'm', fish: 'f' };
 function endGame() {
-  arcStop(); clearInterval(gtick); clearTimeout(ftimer); const k = game.kind, r = Pet.gameDone(st, game.score, Date.now(), k); st = r.s;
-  msg = (k === 'fish' ? 'Caught ' + game.score + ' of 5 casts. ' : k === 'memory' ? 'Matched all pairs in ' + game.score + ' moves. ' : (k === 'catch' ? 'Caught ' : 'Popped ') + game.score + ' points. ') + (r.gain ? '+' + r.gain + ' coins' : gameLeft(k) > 0 ? 'No coins this time, try again!' : 'No paid plays left today, still fun!'); const hi = Object.assign({}, st.hi); if (game.score > (hi[k] || 0)) { hi[k] = game.score; st.hi = hi; msg += ' New best!'; } game = null; save(); draw();
+  arcStop(); clearInterval(gtick); const k = game.kind, r = Pet.gameDone(st, game.score, Date.now(), k); st = r.s;
+  msg = (k === 'fish' ? 'Caught ' + game.n + ' fish for ' + game.score + ' points. ' : k === 'memory' ? 'Matched all pairs in ' + game.score + ' moves. ' : (k === 'catch' ? 'Caught ' : 'Popped ') + game.score + ' points. ') + (r.gain ? '+' + r.gain + ' coins' : gameLeft(k) > 0 ? 'No coins this time, try again!' : 'No paid plays left today, still fun!');
+  const hi = Object.assign({}, st.hi), old = hi[k], better = game.score > 0 && (k === 'memory' ? !old || game.score < old : game.score > (old || 0)); if (better) { hi[k] = game.score; st.hi = hi; msg += ' New best!'; }
+  game = null; save(); draw(); // the rank needs st.hi saved first
+  if (better && Net.joined()) { queueSync(); const { rows } = lbRows(GB[k]), i = rows.findIndex(x => x.r.me); if (rows.length > 1) { msg += ' You are #' + (i + 1) + ' of ' + rows.length + ' among friends.'; draw(); } }
 }
 function startGame(k) {
   if (game || !GNAME[k]) return; clearInterval(gtick);
   const tick = (ms, f) => { gtick = setInterval(() => { if (Date.now() >= game.end) endGame(); else { f(); draw(); } }, ms); };
-  if (k === 'fish') { game = { kind: k, score: 0, casts: 0, phase: 'idle', last: '' }; fishNext(); return; }
-  if (k === 'pop' || k === 'catch') { arcStart(k); return; }
+  if (k === 'pop' || k === 'catch' || k === 'fish') { arcStart(k); return; }
   game = { kind: k, score: 0, cards: shuffle(MEM.concat(MEM)), open: [], done: [] };
   draw();
 }
 const gameView = () => {
-  if (game.kind === 'fish') return fishView();
   const secs = Math.max(0, Math.ceil((game.end - Date.now()) / 1000));
   if (game.cv) return `<div class="arcwrap"><canvas id="gc" width="120" height="160" aria-label="${GNAME[game.kind]} game"></canvas></div><button class="link" data-a="gquit">Stop without paying out</button>`;
   if (game.kind === 'pop') return `<p class="say">${secs}s · ${game.score} popped</p><div class="pop">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<button class="cell${game.cell === i ? ' on' : ''}" data-hit="${i}" aria-label="${game.cell === i ? 'Bubble' : 'Empty'}"></button>`).join('')}</div>`;
@@ -27,7 +29,7 @@ const playView = () => {
   let h = `<h1>Play</h1>${questBar()}${seg('p', [['games', 'Games'], ['book', 'Book'], ['set', 'Settings']])}<p class="say bub" aria-live="polite">${msg || (ui.p === 'games' ? 'Games and focus time earn coins.' : ui.p === 'book' ? 'Everything you have collected so far.' : 'Make it comfortable.')}</p>`;
   if (ui.p === 'games') {
     h += focusBox();
-    h += `<h2 class="grp">${game ? GNAME[game.kind] : 'Mini-games'}</h2>` + (game ? gameView() : `<div class="rows">${Object.keys(GNAME).map(k => `<button class="rw" data-g="${k}">${ic(GIC[k])}<span><b>${GNAME[k]}</b><small>${gameLeft(k)} paid ${gameLeft(k) === 1 ? 'play' : 'plays'} left today${(st.hi || {})[k] ? ' · best ' + st.hi[k] : ''}</small></span><span class="go">&gt;</span></button>`).join('')}</div>`);
+    h += `<h2 class="grp">${game ? GNAME[game.kind] : 'Mini-games'}</h2>` + (game ? gameView() : `<div class="rows">${Object.keys(GNAME).map(k => `<button class="rw" data-g="${k}">${ic(GIC[k])}<span><b>${GNAME[k]}</b><small>${gameLeft(k)} paid ${gameLeft(k) === 1 ? 'play' : 'plays'} left today${(st.hi || {})[k] ? ' · best ' + st.hi[k] + (k === 'memory' ? ' moves' : '') : ''}${topFriend(k)}</small></span><span class="go">&gt;</span></button>`).join('')}</div>`);
     return h + trickBox();
   }
   if (ui.p === 'book') return h + stickerBox() + museumBox() + lettersList() + journalBox() + moodBox();
@@ -35,6 +37,7 @@ const playView = () => {
   h += `<h2 class="grp">Help</h2><div class="chips"><button class="chip" data-tour="replay">How to play</button></div>`;
   return h + `<h2 class="grp">Hardcore mode</h2><div class="chips"><button class="chip${st.hardcore ? ' sel' : ''}" data-hc="${st.hardcore ? 0 : 1}">${st.hardcore ? 'On, tap to turn off' : 'Off, tap to turn on'}</button></div><p class="say" style="text-align:left">Stats can fall all the way to 0 instead of stopping at 10. ${esc(st.name)} still never dies.</p>`;
 };
+const topFriend = k => { if (!friends.length) return ''; const { B, rows } = lbRows(GB[k]), t = rows[0]; return t.v > 0 && !t.r.me ? ' · ' + esc(t.r.nick) + ' leads, ' + B[3](t.r.bd).replace('best ', '') : ''; };
 const GIC = { pop: 'play', catch: 'feed', memory: 'star', fish: 'minnow' };
 // Seasonal items only appear in the shop in their window (month, day to month, day); once owned they stay.
 

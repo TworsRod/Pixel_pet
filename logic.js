@@ -137,7 +137,7 @@
     return { s: n, ok: true, id, first };
   }
   // Mini-games (pop, catch, memory): each pays up to 10 coins, 3 paid plays a day per game. score is popped/caught bubbles or memory moves.
-  const PAY = { pop: x => Math.floor(x / 5), catch: x => Math.floor(x / 4), fish: x => x * 2, memory: x => Math.max(2, 14 - x) };
+  const PAY = { pop: x => Math.floor(x / 5), catch: x => Math.floor(x / 4), fish: x => Math.floor(x / 2), memory: x => Math.max(2, 14 - x) };
   function gameDone(s, score, now, kind) {
     kind = PAY[kind] ? kind : 'pop'; const d = dayKey(now), gm = s.games && s.games.day === d ? s.games : { day: d }, g = gm[kind] || 0;
     if (g >= 2) return { s, gain: 0 };
