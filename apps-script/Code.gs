@@ -8,9 +8,32 @@ const NOTE_RE = /^note:[0-5]$/; // a preset friendly note, text lives in the app
 const SWAP_RE = /^swap(ok)?:(wear|room)\.[a-z]+\.[a-z0-9]+:(wear|room)\.[a-z]+\.[a-z0-9]+$/; // swap offer / accepted, e.g. swap:wear.hat.crown:room.left.sofa
 const PLACES = { garden: 'garden', beach: 'beach', forest: 'forest' };
 const GIFT_TEXT = { play: ' came over to play', hug: ' sent you a hug', wave: ' waved at you', snack: ' left you a snack', coins: ' sent you 10 coins', cheer: ' cheered your pet on', cake: ' sent you a slice of birthday cake' };
-const TABS = { Players: ['id', 'nick', 'key_hash', 'joined_at', 'pet_json', 'updated_at', 'last_push', 'tz', 'trip_pushed'], Progress: ['id', 'updated_at', 'data_json'], Gifts: ['time', 'from_id', 'to_id', 'kind', 'seen'], Config: ['key', 'value'], Notes: ['id', 'time', 'from_id', 'to_id', 'text'] };
+const TABS = { Players: ['id', 'nick', 'key_hash', 'joined_at', 'pet_json', 'updated_at', 'last_push', 'tz', 'trip_pushed', 'gsub', 'hidden'], Blocks: ['id', 'blocked'], Reports: ['time', 'from_id', 'target_id'], Progress: ['id', 'updated_at', 'data_json'], Gifts: ['time', 'from_id', 'to_id', 'kind', 'seen'], Config: ['key', 'value'], Notes: ['id', 'time', 'from_id', 'to_id', 'text'] };
 const NOTE_DAYS = 14; // private notes vanish after this many days
 const noteSheet = ss => { let n = ss.getSheetByName('Notes'); if (!n) { n = ss.insertSheet('Notes'); n.appendRow(TABS.Notes); } return n; };
+// Open mode (everyone who signs in with Google can see each other) switches on when the Script property GOOGLE_CLIENT_ID is set.
+const PROP = k => PropertiesService.getScriptProperties().getProperty(k) || '';
+const isOpen = () => !!PROP('GOOGLE_CLIENT_ID');
+const OPEN_LIST = 60; // the street shows the 60 most recently active players, plus anyone you followed
+// Verify a Google ID token with Google and return a private, stable id for that account (a hash, the email is never stored).
+function gsubOf(token) {
+  const res = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(String(token || '').slice(0, 4000)), { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('Google sign-in failed, try again');
+  const t = JSON.parse(res.getContentText());
+  if (t.aud !== PROP('GOOGLE_CLIENT_ID') || !/^(https:\/\/)?accounts\.google\.com$/.test(t.iss) || +t.exp < Date.now() / 1000 || !t.sub) throw new Error('Google sign-in failed, try again');
+  return hash(PROP('SECRET') + ':' + t.sub);
+}
+const keyFor = g => hash('key:' + PROP('SECRET') + g).slice(0, 24); // the same Google account always gets the same key, on any phone
+const cleanNick = (n, ss) => { const s = String(n || '').replace(/[^A-Za-z0-9 _-]/g, '').trim().slice(0, 12); if (!s) return ''; const bad = (ss.getSheetByName('Config').getDataRange().getValues().filter(x => x[0] === 'blocked').map(x => String(x[1]).toLowerCase().trim()).filter(Boolean)); return bad.some(w => s.toLowerCase().indexOf(w) >= 0) ? '' : s; };
+// Who a player can see. Group mode: everyone in the group. Open mode: the most recently active, plus followed players, minus hidden and blocked.
+function blockedWith(ss, id) { const B = ss.getSheetByName('Blocks'); if (!B) return {}; const o = {}; B.getDataRange().getValues().forEach((x, n) => { if (n > 0 && x[0] === id) o[x[1]] = 1; else if (n > 0 && x[1] === id) o[x[0]] = 1; }); return o; }
+function street(ss, rows, r) {
+  const live = rows.slice(1).filter(x => x[0] !== r.id && x[4]);
+  if (!isOpen()) return live;
+  const bl = blockedWith(ss, r.id), ok = live.filter(x => String(x[10]) !== '1' && !bl[x[0]]), want = {}; (Array.isArray(r.follow) ? r.follow : []).slice(0, 30).forEach(f => { want[String(f)] = 1; });
+  const recent = ok.slice().sort((a, b) => new Date(b[5]).getTime() - new Date(a[5]).getTime()).slice(0, OPEN_LIST);
+  return recent.concat(ok.filter(x => want[x[0]] && recent.indexOf(x) < 0));
+}
 const ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
 const rand = n => Array.from({ length: n }, () => ABC[Math.floor(Math.random() * ABC.length)]).join('');
 const hash = k => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(k)).map(b => (b & 255).toString(16).padStart(2, '0')).join('');
@@ -39,6 +62,7 @@ function setup() {
   if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'tripCheck')) ScriptApp.newTrigger('tripCheck').timeBased().everyMinutes(10).create();
   if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'birthdays')) ScriptApp.newTrigger('birthdays').timeBased().atHour(9).everyDays(1).create();
   if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'backup')) ScriptApp.newTrigger('backup').timeBased().atHour(3).everyDays(1).create();
+  if (!PROP('SECRET')) PropertiesService.getScriptProperties().setProperty('SECRET', Utilities.getUuid() + Utilities.getUuid());
   const d = ss.getSheetByName('Sheet1'); if (d && ss.getSheets().length > 1) ss.deleteSheet(d);
   Logger.log('Group code: ' + cfg.getRange('B2').getValue());
 }
@@ -75,6 +99,7 @@ function checkPets() {
 
 // Daily: tell everyone else when someone's pet has its monthly hatch-day birthday (same rule as the app: 4 am day change, from month 1).
 function birthdays() {
+  if (isOpen()) return; // with everyone visible, a push to every player would be spam
   const ss = SS(), rows = ss.getSheetByName('Players').getDataRange().getValues(), cfg = ss.getSheetByName('Config'), now = Date.now(), H = 36e5, t = new Date(now - 4 * H);
   rows.forEach((x, n) => {
     if (n < 1 || !x[4]) return;
@@ -119,16 +144,28 @@ function handle(r) {
     P.appendRow([id, nick, hash(key), new Date(), '', '', '', '', '']);
     return { id, key };
   }
+  if (r.action === 'google') {
+    // Sign in (or sign up) with Google. A player who already had an id and key (the old group way) is linked to their Google account here.
+    if (!isOpen()) throw new Error('Google sign-in is not switched on');
+    const g = gsubOf(r.token), key = keyFor(g), at = rows.findIndex((x, n) => n > 0 && String(x[9] || '') === g);
+    if (at > 0) { P.getRange(at + 1, 3).setValue(hash(key)); return { id: rows[at][0], key, nick: rows[at][1], existing: true }; }
+    const li = r.id ? rows.findIndex((x, n) => n > 0 && x[0] === r.id && x[2] === hash(r.key)) : -1;
+    if (li > 0) { P.getRange(li + 1, 3).setValue(hash(key)); P.getRange(li + 1, 10).setValue(g); return { id: rows[li][0], key, nick: rows[li][1], existing: true }; }
+    const id = rand(10), nick = cleanNick(r.nick, ss) || 'Player';
+    P.appendRow([id, nick, hash(key), new Date(), '', '', '', '', '', g, '']);
+    return { id, key, nick };
+  }
   const i = rows.findIndex((x, n) => n > 0 && x[0] === r.id && x[2] === hash(r.key));
   if (i < 1) throw new Error('Not signed in');
   if (r.action === 'sync') {
     if (typeof r.tz === 'number' && r.tz >= -840 && r.tz <= 840) P.getRange(i + 1, 8).setValue(r.tz);
+    if (isOpen()) { const nn = cleanNick(r.nick, ss); if (nn && nn !== rows[i][1]) P.getRange(i + 1, 2).setValue(nn); if (typeof r.hide === 'boolean') P.getRange(i + 1, 11).setValue(r.hide ? '1' : ''); }
     if (r.pet) {
       const j = JSON.stringify(r.pet); if (j.length > 4000) throw new Error('Pet data too big');
       let was = 0; try { was = +JSON.parse(rows[i][4]).hugAsk || 0; } catch (e) {}
       P.getRange(i + 1, 5, 1, 2).setValues([[j, new Date()]]);
       // A new hug request pings the other players (respecting each one's quiet hours).
-      if (+r.pet.hugAsk > was + 6 * 36e5 && +r.pet.hugAsk > Date.now() - 36e5 && +r.pet.hugAsk <= Date.now() + 6e4) { const cfg = ss.getSheetByName('Config'); rows.forEach((x, n) => { if (n > 0 && x[0] !== r.id && !quiet(cfg, x[7] === '' ? undefined : +x[7])) push([x[0]], rows[i][1] + ' could use a hug'); }); }
+      if (!isOpen() && +r.pet.hugAsk > was + 6 * 36e5 && +r.pet.hugAsk > Date.now() - 36e5 && +r.pet.hugAsk <= Date.now() + 6e4) { const cfg = ss.getSheetByName('Config'); rows.forEach((x, n) => { if (n > 0 && x[0] !== r.id && !quiet(cfg, x[7] === '' ? undefined : +x[7])) push([x[0]], rows[i][1] + ' could use a hug'); }); }
     }
     if (typeof r.prog === 'string') {
       if (r.prog.length > 20000) throw new Error('Progress too big');
@@ -138,7 +175,7 @@ function handle(r) {
     }
     if (r.quiet) return { ok: true, v: 2 }; // final save when the app closes: skip friends and gifts so nothing is marked seen without being read
     const nick = id => (rows.find(x => x[0] === id) || [])[1] || 'A friend';
-    const friends = rows.slice(1).filter(x => x[0] !== r.id && x[4]).map(x => ({ id: x[0], nick: x[1], pet: JSON.parse(x[4]) }));
+    const friends = street(ss, rows, r).map(x => ({ id: x[0], nick: x[1], pet: JSON.parse(x[4]) }));
     const notes = noteSheet(ss).getDataRange().getValues().filter((x, n) => n > 0 && x[3] === r.id && new Date(x[1]).getTime() > Date.now() - NOTE_DAYS * 864e5).slice(-30).map(x => ({ id: x[0], fid: x[2], from: nick(x[2]), t: new Date(x[1]).getTime(), text: String(x[4]) }));
     const gifts = [], gv = G.getDataRange().getValues();
     gv.forEach((g, n) => { if (n > 0 && g[2] === r.id && g[4] !== true && gifts.length < 10) { gifts.push({ from: nick(g[1]), kind: g[3] }); G.getRange(n + 1, 5).setValue(true); } });
@@ -150,7 +187,25 @@ function handle(r) {
     let pet = null; try { pet = JSON.parse(rows[i][4]); } catch (e) {}
     return { pet, prog: at ? String(at[2]) : '' };
   }
+  if (r.action === 'find') { // look a player up by name (open mode only)
+    const q = String(r.q || '').trim().toLowerCase(); if (q.length < 2 || q.length > 12) throw new Error('Type at least 2 letters');
+    const bl = blockedWith(ss, r.id);
+    return { found: rows.slice(1).filter(x => x[0] !== r.id && x[4] && String(x[10]) !== '1' && !bl[x[0]] && String(x[1]).toLowerCase().indexOf(q) >= 0).slice(0, 10).map(x => ({ id: x[0], nick: x[1], pet: JSON.parse(x[4]) })) };
+  }
+  if (r.action === 'block' || r.action === 'unblock') {
+    const B = ss.getSheetByName('Blocks') || ss.insertSheet('Blocks'), bv = B.getDataRange().getValues(); if (!bv.length) B.appendRow(TABS.Blocks);
+    const at = bv.findIndex((x, n) => n > 0 && x[0] === r.id && x[1] === r.to);
+    if (r.action === 'block' && at < 1 && r.to !== r.id) B.appendRow([r.id, String(r.to).slice(0, 12)]); else if (r.action === 'unblock' && at > 0) B.deleteRow(at + 1);
+    return { ok: true };
+  }
+  if (r.action === 'report') { const R = ss.getSheetByName('Reports') || ss.insertSheet('Reports'); if (!R.getLastRow()) R.appendRow(TABS.Reports); R.appendRow([new Date(), r.id, String(r.to).slice(0, 12)]); return { ok: true }; }
+  if (r.action === 'delacct') { // erase this player everywhere: pet, progress, gifts, notes, blocks
+    const wipe = (name, cols) => { const sh = ss.getSheetByName(name); if (!sh) return; const v = sh.getDataRange().getValues(); for (let n = v.length - 1; n > 0; n--) if (cols.some(c => v[n][c] === r.id)) sh.deleteRow(n + 1); };
+    wipe('Progress', [0]); wipe('Gifts', [1, 2]); wipe('Notes', [2, 3]); wipe('Blocks', [0, 1]); P.deleteRow(i + 1);
+    return { ok: true };
+  }
   if (r.action === 'gift') {
+    if (isOpen() && blockedWith(ss, r.to)[r.id]) return { ok: true }; // they blocked you: it looks sent, nothing arrives
     if (!GIFT_TEXT[r.kind] && !ITEM_RE.test(r.kind) && !NOTE_RE.test(r.kind) && !SWAP_RE.test(r.kind)) throw new Error('Unknown gift');
     if (r.to === r.id || !rows.some((x, n) => n > 0 && x[0] === r.to)) throw new Error('No such friend');
     const gv = G.getDataRange().getValues(), hourAgo = Date.now() - 36e5;
@@ -164,6 +219,7 @@ function handle(r) {
     return { ok: true };
   }
   if (r.action === 'note') {
+    if (isOpen()) throw new Error('Private notes are off while everyone can see each other. Send a postcard instead');
     // A private 1-to-1 note: at most 140 characters, 5 an hour per friend, 30 a day in all. The push never contains the text and goes out once an hour per friend.
     const text = String(r.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 140); if (!text) throw new Error('Write something first');
     const to = rows.find((x, n) => n > 0 && x[0] === r.to); if (!to || r.to === r.id) throw new Error('No such friend');

@@ -1,10 +1,10 @@
 // Run: node apps-script/test.js  (checks the backend rules against an in-memory fake of Google Sheets)
 const fs=require('fs'),crypto=require('crypto'),assert=require('assert');
-const mk=(h)=>{const d=[h.slice()];return{d,getDataRange:()=>({getValues:()=>d.map(r=>r.slice())}),appendRow:r=>d.push(r),deleteRow:n=>{d.splice(n-1,1)},getRange:(a,b,c,e)=>typeof a==='string'?{getValue:()=>(d[+a.slice(1)-1]||[])[a[0]==='A'?0:1],setValues:v=>{const [A,B]=a.split(':');d[+A.slice(1)-1]=v[0]}}:({setValues:v=>{v[0].forEach((x,k)=>d[a-1][b-1+k]=x)},setValue:v=>{d[a-1][b-1]=v}})}};
-const sheets={Players:mk(['id','nick','key_hash','joined_at','pet_json','updated_at','last_push','tz','trip_pushed']),Progress:mk(['id','updated_at','data_json']),Gifts:mk(['time','from_id','to_id','kind','seen']),Config:mk(['key','value']),Notes:mk(['id','time','from_id','to_id','text'])};sheets.Config.d[1]=['group_code','ABC234'];sheets.Config.d[2]=['quiet_start',22];sheets.Config.d[3]=['quiet_end',8];
+const mk=(h)=>{const d=[h.slice()];return{d,getLastRow:()=>d.length,getDataRange:()=>({getValues:()=>d.map(r=>r.slice())}),appendRow:r=>d.push(r),deleteRow:n=>{d.splice(n-1,1)},getRange:(a,b,c,e)=>typeof a==='string'?{getValue:()=>(d[+a.slice(1)-1]||[])[a[0]==='A'?0:1],setValues:v=>{const [A,B]=a.split(':');d[+A.slice(1)-1]=v[0]}}:({setValues:v=>{v[0].forEach((x,k)=>d[a-1][b-1+k]=x)},setValue:v=>{d[a-1][b-1]=v}})}};
+const sheets={Players:mk(['id','nick','key_hash','joined_at','pet_json','updated_at','last_push','tz','trip_pushed']),Progress:mk(['id','updated_at','data_json']),Blocks:mk(['id','blocked']),Reports:mk(['time','from_id','target_id']),Gifts:mk(['time','from_id','to_id','kind','seen']),Config:mk(['key','value']),Notes:mk(['id','time','from_id','to_id','text'])};sheets.Config.d[1]=['group_code','ABC234'];sheets.Config.d[2]=['quiet_start',22];sheets.Config.d[3]=['quiet_end',8];
 global.SpreadsheetApp={getActiveSpreadsheet:()=>({getSheetByName:n=>sheets[n]})};
 global.Utilities={DigestAlgorithm:{SHA_256:1},computeDigest:(a,s)=>[...crypto.createHash('sha256').update(s).digest()].map(b=>b>127?b-256:b)};
-const sent=[];global.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='ONESIGNAL_APP_ID'?'app':'key'})};global.UrlFetchApp={fetch:(u,o)=>sent.push(JSON.parse(o.payload))};global.Session={getScriptTimeZone:()=>'UTC'};let HOUR=12;global.Utilities.formatDate=()=>String(HOUR);global.Utilities.getUuid=()=>'u';
+const sent=[];global.GCID='';global.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='ONESIGNAL_APP_ID'?'app':k==='GOOGLE_CLIENT_ID'?global.GCID:k==='SECRET'?'sec':'key'})};global.UrlFetchApp={fetch:(u,o)=>/tokeninfo/.test(u)?{getResponseCode:()=>/id_token=bad/.test(u)?400:200,getContentText:()=>JSON.stringify({aud:/aud=/.test(u)?'x':'cid',iss:'accounts.google.com',exp:9e9,sub:decodeURIComponent(u.split('id_token=')[1])})}:sent.push(JSON.parse(o.payload))};global.Session={getScriptTimeZone:()=>'UTC'};let HOUR=12;global.Utilities.formatDate=()=>String(HOUR);global.Utilities.getUuid=()=>'u';
 global.LockService={getScriptLock:()=>({waitLock(){},releaseLock(){}})};
 global.ContentService={createTextOutput:t=>({t,setMimeType(){return this}}),MimeType:{JSON:1}};
 eval(fs.readFileSync(__dirname+'/Code.gs','utf8')+';global.doPost=doPost;global.checkPets=checkPets;global.tripCheck=tripCheck;global.birthdays=birthdays');
@@ -89,4 +89,27 @@ console.log('gift kinds ok');
   call({ action: 'notedel', id: y.id, key: y.key, nid: got[0].id }); assert.strictEqual(call({ action: 'sync', id: y.id, key: y.key }).notes.length, 4, 'recipient deletes');
   sheets.Notes.d[1][1] = new Date(Date.now() - 15 * 864e5); assert.strictEqual(call({ action: 'sync', id: y.id, key: y.key }).notes.length, 3, 'notes older than 14 days are hidden');
   console.log('notes ok');
+}
+{ // open mode: Google sign-in, migration, street, hide, block, find, delete
+  global.GCID = 'cid';
+  const g = call({ action: 'google', token: 'sub1', nick: 'Zoe!!' }); assert.ok(g.id && g.key && !g.existing && g.nick === 'Zoe', 'new google account, nick cleaned');
+  const g2 = call({ action: 'google', token: 'sub1' }); assert.ok(g2.existing && g2.id === g.id && g2.key === g.key, 'same account, same id and key on any phone');
+  assert.ok(call({ action: 'google', token: 'bad' }).error, 'bad token refused');
+  const p1 = call({ action: 'join', code: call({ action: 'google', token: 'x' }).error ? 'ABC234' : 'ABC234', nick: 'Old' }); // legacy join still works
+  const mig = call({ action: 'google', token: 'sub-old', id: p1.id, key: p1.key }); assert.ok(mig.existing && mig.id === p1.id && mig.key !== p1.key, 'legacy player linked to Google');
+  assert.ok(call({ action: 'sync', id: p1.id, key: p1.key }).error, 'old key stops working'); assert.ok(!call({ action: 'sync', id: mig.id, key: mig.key, pet: { name: 'Old' } }).error, 'new key works');
+  call({ action: 'sync', id: g.id, key: g.key, pet: { name: 'Zoe' }, nick: 'Zoe' });
+  let st = call({ action: 'sync', id: mig.id, key: mig.key }); assert.ok(st.friends.some(f => f.id === g.id), 'open street shows everyone');
+  call({ action: 'sync', id: g.id, key: g.key, hide: true }); st = call({ action: 'sync', id: mig.id, key: mig.key }); assert.ok(!st.friends.some(f => f.id === g.id), 'hidden players are not listed');
+  assert.ok(!call({ action: 'find', id: mig.id, key: mig.key, q: 'Zo' }).found.length, 'hidden players cannot be found');
+  call({ action: 'sync', id: g.id, key: g.key, hide: false }); assert.strictEqual(call({ action: 'find', id: mig.id, key: mig.key, q: 'zo' }).found.length, 1, 'find by name');
+  assert.ok(call({ action: 'find', id: mig.id, key: mig.key, q: 'z' }).error, 'search needs 2 letters');
+  assert.ok(call({ action: 'note', id: g.id, key: g.key, to: mig.id, text: 'hi' }).error, 'private notes are off in open mode');
+  call({ action: 'block', id: g.id, key: g.key, to: mig.id });
+  assert.ok(!call({ action: 'sync', id: g.id, key: g.key }).friends.some(f => f.id === mig.id) && !call({ action: 'sync', id: mig.id, key: mig.key }).friends.some(f => f.id === g.id), 'blocking hides both ways');
+  const before = sheets.Gifts.d.length; assert.ok(call({ action: 'gift', id: mig.id, key: mig.key, to: g.id, kind: 'wave' }).ok && sheets.Gifts.d.length === before, 'blocked sender looks sent but nothing arrives');
+  call({ action: 'unblock', id: g.id, key: g.key, to: mig.id }); assert.ok(call({ action: 'sync', id: mig.id, key: mig.key }).friends.some(f => f.id === g.id), 'unblock restores');
+  assert.ok(call({ action: 'report', id: g.id, key: g.key, to: mig.id }).ok && sheets.Reports.d.some(r => r[1] === g.id), 'report logged');
+  assert.ok(call({ action: 'delacct', id: g.id, key: g.key }).ok && !sheets.Players.d.some(r => r[0] === g.id), 'account deleted');
+  global.GCID = ''; console.log('open mode ok');
 }

@@ -53,9 +53,17 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   // boop, markings, year card, update bar
   await p.click('[data-tab="pet"]'); await p.click('.lcd.room .pet'); assert.ok(/Woof|Boof|Wags/.test(await p.textContent('.bub')), 'boop reply');
   await p.evaluate(() => { st.boop = { day: Pet.dayKey(Date.now()), n: 19 }; }); await p.click('.lcd.room .pet'); assert.ok((await p.textContent('.bub')).includes('shiny coin'), 'tap 20 surprise');
-  await p.evaluate(() => { st.mark = 'm1'; st.xp = Math.max(st.xp, 9000); draw(); }); assert.ok(await p.$('.lcd.room mask'), 'markings drawn'); await p.screenshot({ path: process.env.SHOTS ? process.env.SHOTS + '/marks.png' : '/dev/null' });
+  await p.evaluate(() => { st.mark = 'm1'; st.xp = Math.max(st.xp, 9000); draw(); }); assert.ok(await p.$('.lcd.room mask'), 'markings drawn'); if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/marks.png' });
   await p.evaluate(() => { upd = true; draw(true); }); assert.ok(await p.$('[data-a="reload"]'), 'update bar'); await p.evaluate(() => { upd = false; draw(true); });
   assert.ok(await p.evaluate(() => { let called = 0; const o = HTMLCanvasElement.prototype.toBlob; HTMLCanvasElement.prototype.toBlob = function () { called++; }; yearCard(); HTMLCanvasElement.prototype.toBlob = o; return called === 1; }), 'year card draws');
+  // open mode: Google sign-in link, no Notes tab, find/account box, block and report on a profile
+  await p.evaluate(() => { window.GOOGLE_CLIENT_ID = 'cid.apps.googleusercontent.com'; });
+  assert.ok(await p.evaluate(() => Net.signInUrl().includes('response_type=id_token') && Net.signInUrl().includes('cid.apps')), 'sign-in url');
+  assert.strictEqual(await p.evaluate(() => { const n = localStorage.getItem('pixelpet.nonce'); const pl = btoa(JSON.stringify({ nonce: n })).replace(/=/g, ''); history.replaceState(null, '', '#id_token=a.' + pl + '.c'); const t = Net.takeToken(); return t.split('.')[1] === pl && location.hash === ''; }), true, 'token read from the address and cleared');
+  assert.strictEqual(await p.evaluate(() => { history.replaceState(null, '', '#id_token=a.' + btoa('{"nonce":"wrong"}') + '.c'); return Net.takeToken(); }), '', 'wrong nonce refused');
+  await p.click('[data-tab="friends"]'); await p.click('[data-seg="f:more"]'); assert.ok(await p.$('#fq'), 'find box'); assert.ok(!(await p.$('[data-seg="f:notes"]')), 'notes tab hidden in open mode');
+  await p.click('[data-seg="f:street"]'); await p.click('[data-visit]'); assert.ok(await p.$('[data-a="blk"]') && await p.$('[data-a="rpt"]'), 'block and report buttons'); assert.ok(!(await p.$('#nt')), 'no free-text note box');
+  await p.click('[data-a="back"]'); await p.evaluate(() => { window.GOOGLE_CLIENT_ID = ''; draw(); });
   // file backup: download exists, a bad file is refused, a good file restores after the confirm
   await p.click('[data-tab="friends"]'); await p.click('[data-seg="f:more"]'); assert.ok(await p.$('[data-a="bkdl"]'), 'backup button');
   const dl = p.waitForEvent('download'); await p.click('[data-a="bkdl"]'); assert.ok((await dl).suggestedFilename().endsWith('.json'), 'backup file name');

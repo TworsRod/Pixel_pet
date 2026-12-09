@@ -23,22 +23,24 @@ function friendView(f) {
   <div class="bars">${bars(s)}</div>
   <div class="btns"><button data-a="hug"${hug ? ' class="ask"' : ''}>${ic('heart')}<span>Hug</span></button><button data-a="wave">${ic('flower')}<span>Wave</span></button><button data-a="snack">${ic('feed')}<span>Snack</span></button><button data-a="cheer">${ic('star')}<span>Cheer</span></button></div>
   ${hug ? `<p class="say">${esc(f.nick)}'s pet could use a hug.</p>` : ''}
+  ${Net.open() ? `<div class="chips" style="margin-top:10px"><button class="chip" data-a="blk">Block ${esc(f.nick)}</button><button class="chip" data-a="rpt">Report</button></div>` : ''}
   ${b ? `<button class="big small" data-a="cake">It is their birthday. Send a cake</button>` : ''}
   ${tricks.length ? `<h2 class="grp">Tricks</h2><div class="chips">${tricks.map(t => `<button class="chip" data-watch="${t}">${Life.TRICKS[t]}</button>`).join('')}</div>` : ''}
   <h2 class="grp">Do together</h2>${friendExtras(f)}
-  ${noteCompose(f)}<h2 class="grp">Give</h2><div class="rows"><button class="rw" data-a="coins">${ic('coin')}<span><b>10 coins</b><small>From your purse, up to 5 a day</small></span><span class="go">&gt;</span></button></div>${giftPicker()}${swapBox(f)}`;
+  ${Net.open() ? '' : noteCompose(f)}<h2 class="grp">Give</h2><div class="rows"><button class="rw" data-a="coins">${ic('coin')}<span><b>10 coins</b><small>From your purse, up to 5 a day</small></span><span class="go">&gt;</span></button></div>${giftPicker()}${swapBox(f)}`;
 }
 function friendsView() {
   if (!Net.enabled()) return '<h1>Friends</h1><p class="say">Friends are not switched on yet.</p>';
+  if (!Net.joined() && Net.open()) return `<h1>Friends</h1><p class="say bub">Sign in with Google to see every other player's pet and let them see yours. Only a private code made from your Google account is kept, never your email.</p><button class="big" data-a="gsign">Sign in with Google</button><p class="say">${esc(net)}</p>`;
   if (!Net.joined()) return `<h1>Friends</h1><p class="say bub">Friends here means one shared group. There is no room to make: everyone who types the same group code sees each other.</p>
   <div class="panel" style="margin:0 3px 10px;padding:10px 12px;text-align:left"><b>How it works</b><ol class="how"><li>Someone gets the group code. If that is you, open your Google Sheet "Pixel Pet data", go to the Config tab and copy cell B2.</li><li>Everyone types that code below, once.</li><li>Your pets then show up on each other's Friends tab. Tap one to visit.</li></ol></div>
   <label class="nm">Group code<input id="gc" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="e.g. K7M2QX"></label><button class="big" data-a="join">Join the group</button><p class="say">${esc(net)}</p>`;
   const f = visit && friends.find(x => x.id === visit); if (f) return friendView(f);
   const now = Date.now(), hugs = friends.filter(needsHug), bdays = friends.filter(x => Life.bday(x.pet, now)), alerts = hugs.map(x => row('heart', esc(x.nick) + ' could use a hug', esc(x.pet.name) + ' is waiting', `data-visit="${esc(x.id)}"`, 1)).concat(bdays.map(x => row('star', esc(x.nick) + '\'s pet has a birthday', 'Send a cake', `data-visit="${esc(x.id)}"`, 1)));
-  const tabs = () => seg('f', [['street', 'Street'], ['notes', 'Notes' + (unreadNotes() ? ' (' + unreadNotes() + ')' : '')], ['board', 'Leaderboard'], ['more', 'More']]), top = `<h1>Friends</h1>${tabs()}${msg ? `<p class="say bub">${msg}</p>` : ''}`;
+  const tabs = () => seg('f', [['street', 'Street'], ...(Net.open() ? [] : [['notes', 'Notes' + (unreadNotes() ? ' (' + unreadNotes() + ')' : '')]]), ['board', 'Leaderboard'], ['more', 'More']]), top = `<h1>Friends</h1>${tabs()}${msg ? `<p class="say bub">${msg}</p>` : ''}`;
   if (ui.f === 'board') return `<h1>Friends</h1>${tabs()}${boardView()}`;
   if (ui.f === 'notes') return top + notesView();
-  if (ui.f === 'more') return top + `${groupBox()}${inboxBox()}${qaBox()}<p class="say">${esc(net)}</p>${hugBox()}${pushBox()}${backupBox()}`;
+  if (ui.f === 'more') return top + `${Net.open() ? accountBox() : groupBox()}${inboxBox()}${qaBox()}<p class="say">${esc(net)}</p>${hugBox()}${pushBox()}${backupBox()}`;
   return top + `${alerts.length ? `<div class="rows">${alerts.join('')}</div>` : ''}
   <h2 class="grp">Your street${friends.length ? ' · ' + friends.length : ''}</h2>${friends.length ? `<div class="flist">${friends.map(friendRow).join('')}</div>` : '<p class="say">No friends yet. Ask them to hatch a pet and join with the group code.</p>'}
   ${feedBox()}${friends.length ? `<h2 class="grp">Map</h2>${mapView()}` : ''}<p class="say">${esc(net)}</p>`;
@@ -85,6 +87,15 @@ const progJson = () => JSON.stringify(Object.fromEntries(BK.filter(k => st[k] !=
 // Called when the page is hidden or closed: save locally, then send one quiet copy of the pet and progress.
 function flushNow() { if (!st || !st.hatchedAt) return; save(); if (Net.joined() && Net.canFlush()) { const pj = progJson(); Net.flush(pub(), pj !== lastProg ? pj : undefined); lastProg = pj; lastProgAt = Date.now(); } }
 const typing = () => { const a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'SELECT'); };
+// Open mode: your account, find players by name, who you blocked, and the privacy switches.
+const lsj = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, lss = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let found = null;
+const accountBox = () => { const bl = lsj('pixelpet.blocked', {}), fl = lsj('pixelpet.follow', []);
+  return `<h2 class="grp">Find a player</h2><div class="giftrow"><input id="fq" maxlength="12" autocomplete="off" aria-label="Player name" placeholder="Name"><button class="chip" data-a="find">Search</button></div>` +
+    (found ? (found.length ? `<div class="rows">${found.map(f => `<div class="rw"><span><b>${esc(f.nick)}</b><small>${esc(f.pet.name || '')}</small></span>${fl.indexOf(f.id) >= 0 ? '<span></span>' : `<button class="chip" data-a="follow" data-to="${esc(f.id)}">Follow</button>`}</div>`).join('')}</div>` : '<p class="say">Nobody with that name.</p>') : '') +
+    `<p class="say">The Street shows the 60 most recently active players, plus anyone you follow here.</p>` +
+    `<h2 class="grp">Your account</h2><p class="say">Signed in with Google. Other players see your pet and name, never your email.</p><div class="chips"><button class="chip${lsj('pixelpet.hide', false) ? ' sel' : ''}" data-a="hideme">${lsj('pixelpet.hide', false) ? 'Hidden from others (tap to show)' : 'Hide me from others'}</button><button class="chip" data-a="delacct">Delete my online account</button></div>` +
+    (Object.keys(bl).length ? `<h2 class="grp">Blocked</h2><div class="chips">${Object.keys(bl).map(id => `<button class="chip" data-a="unblk" data-to="${esc(id)}">Unblock ${esc(bl[id])}</button>`).join('')}</div>` : ''); };
 async function sync() {
   if (!Net.joined() || !st || !st.hatchedAt || busy) return; busy = true;
   try {

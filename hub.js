@@ -54,6 +54,15 @@ document.addEventListener('change', e => { const f = e.target.id === 'bkf' && e.
     if (!confirm('Replace the pet on this phone with ' + String(j.name).slice(0, 12) + ' from the file?')) return;
     st = j; migrate(); save(); queueSync(); tab = 'pet'; msg = 'Backup restored. Welcome back, ' + esc(st.name) + '!'; draw(); }; r.readAsText(f); });
 function hubClick(d) {
+  if (d.a === 'gsign') { location.href = Net.signInUrl(); return true; }
+  if (d.a === 'find') { Net.find((document.getElementById('fq') || {}).value || '').then(j => { found = j.found.map(f => ({ id: String(f.id), nick: String(f.nick), pet: clean(f.pet) })); draw(); }).catch(e => { net = esc(e.message); draw(); }); return true; }
+  if (d.a === 'follow') { const fl = lsj('pixelpet.follow', []); if (fl.indexOf(d.to) < 0 && fl.length < 30) fl.push(d.to); lss('pixelpet.follow', fl); sync(); draw(); return true; }
+  if (d.a === 'blk' || d.a === 'rpt') { const f = friends.find(x => x.id === visit); if (!f) return true;
+    if (d.a === 'rpt') { if (confirm('Report ' + f.nick + ' to the game owner?')) Net.report(f.id).then(() => { msg = 'Reported. Thank you.'; draw(); }).catch(e => { msg = esc(e.message); draw(); }); return true; }
+    if (confirm('Block ' + f.nick + '? You will not see each other any more.')) Net.block(f.id).then(() => { const bl = lsj('pixelpet.blocked', {}); bl[f.id] = f.nick; lss('pixelpet.blocked', bl); friends = friends.filter(x => x.id !== f.id); visit = null; draw(); }).catch(e => { msg = esc(e.message); draw(); }); return true; }
+  if (d.a === 'unblk') { Net.unblock(d.to).then(() => { const bl = lsj('pixelpet.blocked', {}); delete bl[d.to]; lss('pixelpet.blocked', bl); draw(); sync(); }).catch(e => { net = esc(e.message); draw(); }); return true; }
+  if (d.a === 'hideme') { lss('pixelpet.hide', !lsj('pixelpet.hide', false)); queueSync(); draw(); return true; }
+  if (d.a === 'delacct') { if (confirm('Delete your online account? Other players will no longer see you and your saved copy is erased. Your pet stays on this phone.') && confirm('Really delete it? This cannot be undone.')) Net.erase().then(() => { friends = []; net = ''; msg = 'Your online account was deleted. Your pet stays on this phone.'; draw(); }).catch(e => { net = esc(e.message); draw(); }); return true; }
   if (d.a === 'reload') { location.reload(); return true; }
   if (d.a === 'bkdl') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(st)], { type: 'application/json' })); a.download = 'pixel-pet-' + Pet.dayKey(Date.now()) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); msg = 'Backup saved to your downloads'; draw(); return true; }
   if (d.ndel) { notes = notes.filter(n => n.id !== d.ndel); draw(); Net.noteDel(d.ndel).catch(() => { net = 'Could not delete that note, try again'; }); return true; }
