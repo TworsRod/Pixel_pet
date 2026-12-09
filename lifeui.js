@@ -15,7 +15,7 @@ Object.assign(IC, {
   shell: IC.shell
 });
 const ICOL = { daisy: '#fff', tulip: '#f59ab8', berry: '#a24b7a', carrot: '#ff9a4d', herb: '#6fbf73', mushroom: '#c98a5a', honey: '#ffc94d', nut: '#9a6a3c', fish: '#5aa9e6', seaweed: '#3f9a6a' };
-let selSeed = '', cookSel = [], showT = '', ftimer = 0, letterOpen = -1;
+let selSeed = '', cookSel = [], showT = '', letterOpen = -1;
 const ingChip = (id, n, attr, sel) => `<button class="chip${sel ? ' sel' : ''}" ${attr}><i class="dot" style="background:${ICOL[id]}"></i>${Life.ING[id]} ×${n}</button>`;
 const left = ms => { const m = Math.max(1, Math.ceil(ms / 6e4)); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'; };
 const eff = e => Object.keys(e).map(k => k + ' +' + e[k]).join(', ');
@@ -56,14 +56,6 @@ const qaBox = () => {
 };
 const museumBox = () => { const m = st.museum || {}, ids = Object.keys(Life.CATCH), n = ids.filter(k => m[k]).length; return `<h2 class="grp">Museum shelf · ${n} of ${ids.length}</h2><div class="stks">${ids.map(k => `<div class="sk${m[k] ? ' on' : ''}" title="${Life.CATCH[k][0]}">${ic(k)}<span>${Life.CATCH[k][0]}${m[k] > 1 ? ' ×' + m[k] : ''}</span></div>`).join('')}</div>`; };
 
-// Fishing: five casts, tap when it bites.
-function fishNext() {
-  clearTimeout(ftimer); if (!game || game.kind !== 'fish') return; if (game.casts >= 5) { endGame(); return; }
-  game.casts++; game.phase = 'wait'; draw();
-  ftimer = setTimeout(() => { if (!game) return; game.phase = 'bite'; Sfx.play('pop'); draw(); ftimer = setTimeout(() => { if (!game) return; game.last = 'It got away...'; game.phase = 'idle'; draw(); ftimer = setTimeout(fishNext, 1000); }, 1100); }, 1200 + Math.random() * 2200);
-}
-const fishView = () => `<p class="say" aria-live="polite">${game.casts === 0 ? '' : 'Cast ' + game.casts + ' of 5. '}${game.phase === 'bite' ? 'It bites!' : game.phase === 'wait' ? 'Waiting for a bite...' : esc(game.last || '')}</p><button class="big fishbtn${game.phase === 'bite' ? ' bite' : ''}" data-fish="1">${game.phase === 'bite' ? 'Reel in!' : 'Wait for it...'}</button><p class="say">${game.score} caught</p>`;
-
 // Everything tappable on these screens. Returns true when it handled the tap.
 function lifeClick(d) {
   if (d.seed) { selSeed = selSeed === d.seed ? '' : d.seed; draw(); return true; }
@@ -84,9 +76,5 @@ function lifeClick(d) {
   if (d.a === 'lkeep') { delete st.unread; save(); draw(); return true; }
   if (d.a === 'bday') { const r = Life.claimBday(st, Date.now()); if (r.ok) { st = r.s; msg = 'Happy birthday, ' + st.name + '! +30 coins and a free lucky roll'; jot('Had a ' + r.b.label + ' birthday party'); Sfx.play('fanfare'); save(); } draw(); return true; }
   if (d.qa !== undefined) { const r = Life.answer(st, +d.qa, Date.now()); if (r.ok) { st = r.s; if (r.first) msg = '+3 coins'; save(); queueSync(); } draw(); return true; }
-  if (d.fish) { if (!game || game.kind !== 'fish') return true; clearTimeout(ftimer);
-    if (game.phase === 'bite') { const id = Life.reel(Math.random), r = Life.shelve(st, id, gameLeft('fish') > 0); st = r.s; game.score++; game.phase = 'idle'; game.last = 'You caught a ' + Life.CATCH[id][0].toLowerCase() + '!' + (r.first ? ' New for the museum, +5 coins' : gameLeft('fish') > 0 ? ' +1 coin' : ''); Sfx.play('fanfare'); save(); draw(); ftimer = setTimeout(fishNext, 1200); }
-    else if (game.phase === 'wait') { game.phase = 'idle'; game.last = 'Too early, the fish got scared.'; Sfx.play('err'); draw(); ftimer = setTimeout(fishNext, 1000); }
-    return true; }
   return false;
 }

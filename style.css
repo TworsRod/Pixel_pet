@@ -99,7 +99,7 @@ button{font:inherit;color:inherit;cursor:pointer;border-radius:0}
 /* games */
 .cell{aspect-ratio:1;background:var(--panel);box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink),inset 0 -4px 0 0 var(--panel2)}.cell.on{background:var(--blue);box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink),inset 0 0 0 6px #bfe6ff}
 .pop{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:8px 3px}.catch{grid-template-columns:repeat(3,1fr);gap:10px}.catch .cell,.mem .cell{aspect-ratio:auto;height:46px;display:grid;place-items:center}.mem{grid-template-columns:repeat(4,1fr);gap:12px}.mem .cell{height:64px}.cell .ic{width:26px;height:26px}
-.fishbtn{margin-top:8px}.fishbtn.bite{background:var(--blue);color:#fff}
+
 /* intro tour */
 .tour{position:fixed;inset:0;z-index:50;background:#14102199;display:grid;place-items:center;padding:24px}
 .tcard{padding:20px 18px;max-width:380px;width:100%;text-align:center}.tcard h1{margin:10px 0 6px}.tcard p{margin:0 0 14px}

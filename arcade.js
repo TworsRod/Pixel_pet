@@ -1,4 +1,4 @@
-// Canvas mini-games: Bubble pop and Treat catch. 120x160 pixel canvas scaled up crisp. Score pays out through Pet.gameDone like every other game.
+// Canvas mini-games: Bubble pop, Treat catch and Fishing (fishing.js). 120x160 pixel canvas scaled up crisp. Score pays out through Pet.gameDone like every other game.
 const AW = 120, AH = 160;
 let arc = null;
 const arcStop = () => { if (arc) { cancelAnimationFrame(arc.raf); arc = null; } };
@@ -27,7 +27,7 @@ function hud(c, G, left, extra) {
 function spark(G, x, y, cols, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 20 + Math.random() * 40; G.pt.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 10, life: .45, col: cols[i % cols.length] }); } }
 function parts(c, G, dt) { G.pt = G.pt.filter(p => (p.life -= dt) > 0); G.pt.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 80 * dt; px(c, p.x, p.y, 2, 2, p.col); }); }
 function floaty(c, G, dt) { G.fl = G.fl.filter(f => (f.life -= dt) > 0); G.fl.forEach(f => { f.y -= 18 * dt; txt(c, f.s, f.x, f.y, f.col, 'center'); }); }
-const BUB = { n: ['#bfe9ff', '#4aa3df'], g: ['#ffe27a', '#d9a21b'], b: ['#6a5a8a', '#231d33'] };
+const BUB = { n: ['#bfe9ff', '#4aa3df'], g: ['#ffe27a', '#d9a21b'], b: ['#6a5a8a', '#231d33'], i: ['#f2fbff', '#7fb8e8'], s: ['#ffc2e6', '#d45aa5'] };
 const TREATS = [['..g.....', '.gg.....', 'rrrrrr..', 'rrwrrrr.', 'rrrrrrr.', 'rrrrrrr.', '.rrrrr..', '..r.r...'], ['...pp...', '..pwpp..', '.pppppp.', 'pppppppp', '.oyoyoy.', '.oyoyoy.', '..oyoyo.', '........'], ['..oooo..', '.oyooyo.', 'oooyooyo', 'oyooooyo', 'ooyooyoo', 'oooyoooo', '.oooooo.', '..oooo..']];
 const TPAL = { r: '#e8505b', g: '#4fbf6a', w: '#ffd6d9', p: '#ff8fb1', o: '#e0a25e', y: '#7a4a28' };
 // sprites get a 1px outline so they never melt into the sky: good food has an ink outline, bombs a red one
@@ -39,21 +39,21 @@ function loadPet() {
   const im = new Image(); im.onload = () => { petImg = im; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 function arcStart(kind) {
-  arcStop(); game = { kind, cv: true, score: 0, bubbles: [], items: [], pt: [], fl: [], t: 0, spawn: 0, combo: 0, lastPop: -9, shake: 0, lives: 3, px: AW / 2, tx: AW / 2, hit: 0, dur: kind === 'pop' ? 20 : 30 };
-  if (kind === 'catch') loadPet();
+  arcStop(); game = { kind, cv: true, score: 0, bubbles: [], items: [], pt: [], fl: [], t: 0, spawn: 0, combo: 0, lastPop: -9, shake: 0, lives: 3, px: AW / 2, tx: AW / 2, hit: 0, slow: 0, rg: [], dur: kind === 'pop' ? 20 : 30 };
+  if (kind === 'catch') loadPet(); if (kind === 'fish') fishInit(game);
   draw(); // arcMount runs from draw
 }
 function arcMount() {
   const cv = document.getElementById('gc'); if (!cv || !game || !game.cv) return; const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; const G = game;
   const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * AW, (e.clientY - r.top) / r.height * AH]; };
   cv.style.touchAction = 'none';
-  cv.addEventListener('pointerdown', e => { const [x, y] = pos(e); if (G.kind === 'pop') popTap(G, x, y); else G.tx = x; });
+  cv.addEventListener('pointerdown', e => { const [x, y] = pos(e); if (G.kind === 'pop') popTap(G, x, y); else if (G.kind === 'fish') fishTap(G); else G.tx = x; });
   cv.addEventListener('pointermove', e => { if (G.kind === 'catch' && (e.buttons || e.pointerType === 'touch')) G.tx = pos(e)[0]; });
   let last = performance.now(); arc = { raf: 0 };
   const step = ts => {
     if (game !== G) return; const dt = Math.min(.05, (ts - last) / 1000); last = ts; G.t += dt;
-    if (G.kind === 'pop') popStep(c, G, dt); else catchStep(c, G, dt);
-    if (G.t >= G.dur || (G.kind === 'catch' && G.lives <= 0)) { arc = null; Sfx.play('fanfare'); endGame(); return; }
+    if (G.kind === 'pop') popStep(c, G, dt); else if (G.kind === 'fish') fishStep(c, G, dt); else catchStep(c, G, dt);
+    if (G.over || G.t >= G.dur || (G.kind === 'catch' && G.lives <= 0)) { arc = null; Sfx.play('fanfare'); endGame(); return; }
     arc.raf = requestAnimationFrame(step);
   };
   arc.raf = requestAnimationFrame(step);
@@ -61,22 +61,31 @@ function arcMount() {
 // ---- Bubble pop
 function popTap(G, x, y) {
   for (let i = G.bubbles.length - 1; i >= 0; i--) {
-    const b = G.bubbles[i]; if (Math.hypot(b.x - x, b.y - y) > b.r + 4) continue; G.bubbles.splice(i, 1);
+    const b = G.bubbles[i]; if (Math.hypot(b.x - x, b.y - y) > b.r + 6) continue; G.bubbles.splice(i, 1); G.rg.push({ x: b.x, y: b.y, r: b.r, life: .25 });
     if (b.k === 'b') { G.score = Math.max(0, G.score - 3); G.shake = .25; G.combo = 0; G.fl.push({ x: b.x, y: b.y, s: '-3', col: '#ff6f6f', life: .7 }); spark(G, b.x, b.y, ['#6a5a8a', '#231d33'], 8); Sfx.play('err'); return; }
-    G.combo = G.t - G.lastPop < .9 ? G.combo + 1 : 1; G.lastPop = G.t; const m = 1 + Math.min(2, Math.floor((G.combo - 1) / 4)), pts = (b.k === 'g' ? 5 : 1) * m;
-    G.score += pts; if (b.k === 'g') G.dur += 2; G.fl.push({ x: b.x, y: b.y - 4, s: '+' + pts, col: b.k === 'g' ? '#ffd13f' : '#fff', life: .7 }); spark(G, b.x, b.y, [BUB[b.k][0], '#fff', BUB[b.k][1]], 9); Sfx.play('pop'); return;
+    G.combo = G.t - G.lastPop < .9 ? G.combo + 1 : 1; G.lastPop = G.t; const m = 1 + Math.min(2, Math.floor((G.combo - 1) / 4)); let pts = ({ g: 5, i: 2, s: 2 }[b.k] || 1) * m;
+    if (b.k === 'g') G.dur = Math.min(34, G.dur + 2);
+    if (b.k === 'i') { G.dur = Math.min(34, G.dur + 3); G.slow = 2.5; G.fl.push({ x: b.x, y: b.y + 8, s: '+3S', col: '#bfe9ff', life: .8 }); }
+    if (b.k === 's') { const near = G.bubbles.filter(o => o.k !== 'b' && Math.hypot(o.x - b.x, o.y - b.y) < 32); near.forEach(o => { pts += m; spark(G, o.x, o.y, [BUB[o.k][0], '#fff'], 5); G.rg.push({ x: o.x, y: o.y, r: o.r, life: .25 }); }); G.bubbles = G.bubbles.filter(o => near.indexOf(o) < 0); G.rg.push({ x: b.x, y: b.y, r: 30, life: .35 }); }
+    G.score += pts; G.fl.push({ x: b.x, y: b.y - 4, s: '+' + pts, col: b.k === 'g' ? '#ffd13f' : '#fff', life: .7 }); spark(G, b.x, b.y, [BUB[b.k][0], '#fff', BUB[b.k][1]], 9); Sfx.play('pop'); return;
   }
 }
 function popStep(c, G, dt) {
-  G.spawn -= dt; if (G.spawn <= 0) { G.spawn = Math.max(.25, .6 - G.t * .015); const r = Math.random(), k = r < .09 ? 'g' : r < .22 ? 'b' : 'n'; G.bubbles.push({ k, x: 12 + Math.random() * (AW - 24), y: AH + 14, r: k === 'g' ? 7 : 7 + Math.floor(Math.random() * 5), vy: 22 + Math.random() * 26 + G.t, ph: Math.random() * 6 }); }
-  G.bubbles.forEach(b => { b.y -= b.vy * dt; b.x += Math.sin(G.t * 2 + b.ph) * 8 * dt; }); G.bubbles = G.bubbles.filter(b => b.y > -16);
+  G.spawn -= dt; if (G.spawn <= 0) { G.spawn = Math.max(.25, .6 - G.t * .015); const r = Math.random(), sp = Math.min(.22, .12 + G.t * .004), k = r < .07 ? 'g' : r < .11 ? 'i' : r < .15 ? 's' : r < .15 + sp ? 'b' : 'n'; G.bubbles.push({ k, x: 12 + Math.random() * (AW - 24), y: AH + 14, r: k === 'g' ? 7 : 7 + Math.floor(Math.random() * 5), vy: 22 + Math.random() * 26 + G.t, ph: Math.random() * 6 }); }
+  G.slow = Math.max(0, G.slow - dt); const mv = G.slow > 0 ? .4 : 1;
+  G.bubbles.forEach(b => { b.y -= b.vy * dt * mv; b.x += Math.sin(G.t * 2 + b.ph) * 8 * dt * mv; }); G.bubbles = G.bubbles.filter(b => b.y > -16);
   G.shake = Math.max(0, G.shake - dt); const sx = G.shake ? (Math.random() - .5) * 4 : 0;
-  c.save(); c.translate(sx, 0); sky(c, G.t, '#2b4a7a', '#34588c');
+  c.save(); c.translate(sx, 0); sky(c, G.t, G.slow > 0 ? '#3a6a9a' : '#2b4a7a', G.slow > 0 ? '#4a7aaa' : '#34588c');
   px(c, 0, AH - 6, AW, 6, '#4aa3df55');
-  G.bubbles.forEach(b => { const [f, l] = BUB[b.k]; disc(c, b.x, b.y, b.r, f, l, b.k !== 'b'); if (b.k === 'b') { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; px(c, b.x + Math.cos(a) * (b.r + 2) - 1, b.y + Math.sin(a) * (b.r + 2) - 1, 2, 2, '#231d33'); } px(c, b.x - 3, b.y - 2, 2, 2, '#ff6f6f'); px(c, b.x + 1, b.y - 2, 2, 2, '#ff6f6f'); px(c, b.x - 2, b.y + 2, 4, 1, '#231d33'); } });
+  G.bubbles.forEach(b => { const [f, l] = BUB[b.k]; disc(c, b.x, b.y, b.r, f, l, b.k !== 'b'); if (b.k === 'b') { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; px(c, b.x + Math.cos(a) * (b.r + 2) - 1, b.y + Math.sin(a) * (b.r + 2) - 1, 2, 2, '#231d33'); } px(c, b.x - 3, b.y - 2, 2, 2, '#ff6f6f'); px(c, b.x + 1, b.y - 2, 2, 2, '#ff6f6f'); px(c, b.x - 2, b.y + 2, 4, 1, '#231d33'); }
+    if (b.k === 'i') { px(c, b.x - 3, b.y, 7, 1, l); px(c, b.x, b.y - 3, 1, 7, l); }
+    if (b.k === 's') { px(c, b.x - 1, b.y - 3, 3, 7, '#ffd13f'); px(c, b.x - 3, b.y - 1, 7, 3, '#ffd13f'); } });
+  G.rg = G.rg.filter(o => (o.life -= dt) > 0); G.rg.forEach(o => { const rr = o.r + (.35 - o.life) * 40; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; px(c, o.x + Math.cos(a) * rr, o.y + Math.sin(a) * rr, 1, 1, '#ffffffcc'); } });
   parts(c, G, dt); floaty(c, G, dt); c.restore();
-  hud(c, G, Math.max(0, 1 - G.t / G.dur), G.t - G.lastPop < .9 && G.combo > 1 ? 'combo x' + (1 + Math.min(2, Math.floor((G.combo - 1) / 4))) : '');
-  if (G.t < 3) { px(c, 0, AH - 26, AW, 20, '#231d33cc'); txt(c, 'Tap the bubbles', AW / 2, AH - 18, '#fff', 'center'); txt(c, 'Dodge the spiky ones', AW / 2, AH - 10, '#ff9f9f', 'center'); }
+  const live = G.t - G.lastPop < .9 && G.combo > 1;
+  hud(c, G, Math.max(0, 1 - G.t / G.dur), live ? 'combo x' + (1 + Math.min(2, Math.floor((G.combo - 1) / 4))) : '');
+  if (live) { px(c, 4, 31, 36, 3, '#5d5370'); px(c, 4, 31, 36 * (1 - (G.t - G.lastPop) / .9), 3, '#ffd13f'); }
+  if (G.t < 4) { px(c, 0, AH - 38, AW, 32, '#231d33cc'); txt(c, 'Tap the bubbles', AW / 2, AH - 30, '#fff', 'center'); txt(c, 'Gold +5 and time', AW / 2, AH - 22, '#ffd13f', 'center'); txt(c, 'Ice slows, star pops friends', AW / 2, AH - 14, '#bfe9ff', 'center'); txt(c, 'Dodge the spiky ones', AW / 2, AH - 8, '#ff9f9f', 'center'); }
 }
 // ---- Treat catch
 function catchStep(c, G, dt) {

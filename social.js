@@ -63,11 +63,11 @@ function feedScan() {
 const feedBox = () => { const L = feedLoad().log.slice(0, 6); return L.length ? `<h2 class="grp">Lately</h2><div class="rows">${L.map(e => row('star', esc(e.text), ago(e.t), 'disabled')).join('')}</div>` : ''; };
 
 // ---- Leaderboard: ranks you and your friends from the stats each pet shares (pet.bd). Everything is computed on this phone.
-const BOARDS = [['x', 'Level', p => p.x, p => 'Lv ' + (Math.floor(p.x / Pet.PER) + 1) + ' · ' + p.x + ' xp'], ['l', 'Login streak', p => liveStreak(p), p => liveStreak(p) + (liveStreak(p) === 1 ? ' day' : ' days') + ' · best ' + Math.max(p.b, liveStreak(p))], ['c', 'Collection', p => p.c, p => p.c + ' things'], ['p', 'Bubble pop', p => p.p, p => 'best ' + p.p], ['k', 'Treat catch', p => p.k, p => 'best ' + p.k]];
+const BOARDS = [['x', 'Level', p => p.x, p => 'Lv ' + (Math.floor(p.x / Pet.PER) + 1) + ' · ' + p.x + ' xp'], ['l', 'Login streak', p => liveStreak(p), p => liveStreak(p) + (liveStreak(p) === 1 ? ' day' : ' days') + ' · best ' + Math.max(p.b, liveStreak(p))], ['c', 'Collection', p => p.c, p => p.c + ' things'], ['p', 'Bubble pop', p => p.p, p => 'best ' + p.p], ['k', 'Treat catch', p => p.k, p => 'best ' + p.k], ['m', 'Memory', p => p.m ? 1000 - p.m : 0, p => p.m ? 'best ' + p.m + ' moves' : 'not played'], ['f', 'Fishing', p => p.f, p => 'best ' + p.f]];
 const liveStreak = p => { const d = Pet.dayKey(Date.now()); return p.ld === d || p.ld === Pet.dayKey(Date.now() - 864e5) ? p.l : 0; };
 const lbRows = k => {
   const B = BOARDS.find(b => b[0] === k) || BOARDS[0], me = { id: 'me', nick: 'You', pet: pub(), bd: boardStats(st), me: 1 };
-  return { B, rows: [me].concat(friends.map(f => ({ id: f.id, nick: f.nick, pet: f.pet, bd: f.pet.bd || { x: 0, l: 0, ld: '', b: 0, c: 0, p: 0, k: 0 } }))).map(r => ({ r, v: B[2](r.bd) })).sort((a, b) => b.v - a.v || (a.r.nick > b.r.nick ? 1 : -1)) };
+  return { B, rows: [me].concat(friends.map(f => ({ id: f.id, nick: f.nick, pet: f.pet, bd: f.pet.bd || { x: 0, l: 0, ld: '', b: 0, c: 0, p: 0, k: 0, m: 0, f: 0 } }))).map(r => ({ r, v: B[2](r.bd) })).sort((a, b) => b.v - a.v || (a.r.nick > b.r.nick ? 1 : -1)) };
 };
 const boardView = () => {
   const { B, rows } = lbRows(ui.lb || 'x'), w = rows.some(x => x.v > 0), medal = ['#ffd13f', '#cfd6e6', '#d9945a'];
