@@ -11,19 +11,35 @@ const GIFT_TEXT = { play: ' came over to play', hug: ' sent you a hug', wave: ' 
 const TABS = { Players: ['id', 'nick', 'key_hash', 'joined_at', 'pet_json', 'updated_at', 'last_push', 'tz', 'trip_pushed', 'gsub', 'hidden'], Blocks: ['id', 'blocked'], Reports: ['time', 'from_id', 'target_id'], Progress: ['id', 'updated_at', 'data_json'], Gifts: ['time', 'from_id', 'to_id', 'kind', 'seen'], Config: ['key', 'value'], Notes: ['id', 'time', 'from_id', 'to_id', 'text'] };
 const NOTE_DAYS = 14; // private notes vanish after this many days
 const noteSheet = ss => { let n = ss.getSheetByName('Notes'); if (!n) { n = ss.insertSheet('Notes'); n.appendRow(TABS.Notes); } return n; };
-// Open mode (everyone who signs in with Google can see each other) switches on when the Script property SUPABASE_URL is set.
+// Open mode (everyone who signs in with an emailed code can see each other) switches on when the Script property OPEN is set to 1.
 const PROP = k => PropertiesService.getScriptProperties().getProperty(k) || '';
-const isOpen = () => !!PROP('SUPABASE_URL');
+const isOpen = () => PROP('OPEN') === '1';
 const OPEN_LIST = 60; // the street shows the 60 most recently active players, plus anyone you followed
-// Ask Supabase who a sign-in token belongs to and return a private, stable id for that account (a hash, the email is never stored).
-function gsubOf(token) {
-  const res = UrlFetchApp.fetch(PROP('SUPABASE_URL').replace(/\/+$/, '') + '/auth/v1/user', { headers: { apikey: PROP('SUPABASE_KEY'), Authorization: 'Bearer ' + String(token || '').slice(0, 4000) }, muteHttpExceptions: true });
-  if (res.getResponseCode() !== 200) throw new Error('Sign-in failed, try again');
-  const t = JSON.parse(res.getContentText());
-  if (!t.id || !t.email_confirmed_at) throw new Error('Sign-in failed, try again'); // only confirmed email accounts
-  return hash(PROP('SECRET') + ':' + t.id);
+// Email sign-in: the script mails a 6-digit code from the owner's Gmail and checks it itself. Only hashes are kept, never the address.
+const MAIL_PER_DAY = 90, MAIL_PER_HOUR = 3, CODE_TRIES = 5; // Gmail allows about 100 mails a day for a free account
+const mailKey = e => hash(PROP('SECRET') + ':mail:' + e);
+function sendCode(email) {
+  email = String(email || '').trim().toLowerCase();
+  if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(email) || email.length > 120) throw new Error('That email does not look right');
+  const cache = CacheService.getScriptCache(), k = mailKey(email), n = +cache.get('n:' + k) || 0, day = new Date().toISOString().slice(0, 10), props = PropertiesService.getScriptProperties();
+  if (n >= MAIL_PER_HOUR) throw new Error('Too many codes for that email, try again in an hour');
+  const sent = props.getProperty('MAIL_DAY') === day ? +props.getProperty('MAIL_N') : 0;
+  if (sent >= MAIL_PER_DAY) throw new Error('Too many sign-ins today, try again tomorrow');
+  const code = String(parseInt(Utilities.getUuid().replace(/\D/g, '').slice(0, 9) || '0', 10) % 1e6).padStart(6, '0');
+  cache.put('c:' + k, hash(code + k), 600); cache.put('t:' + k, '0', 600); cache.put('n:' + k, String(n + 1), 3600);
+  props.setProperties({ MAIL_DAY: day, MAIL_N: String(sent + 1) });
+  MailApp.sendEmail(email, 'Your Pixel Pet code', 'Your Pixel Pet sign-in code is ' + code + '. It works for 10 minutes. If you did not ask for it, ignore this email.');
 }
-const keyFor = g => hash('key:' + PROP('SECRET') + g).slice(0, 24); // the same Google account always gets the same key, on any phone
+// Check the emailed code and return a private, stable id for that email (a hash).
+function gsubOf(email, code) {
+  email = String(email || '').trim().toLowerCase(); const cache = CacheService.getScriptCache(), k = mailKey(email), tries = +cache.get('t:' + k);
+  if (!cache.get('c:' + k) || tries >= CODE_TRIES) throw new Error('That code has expired, send a new one');
+  cache.put('t:' + k, String(tries + 1), 600);
+  if (cache.get('c:' + k) !== hash(String(code || '').trim() + k)) throw new Error("That code didn't work. Check the latest email, or send a new one.");
+  cache.remove('c:' + k);
+  return k;
+}
+const keyFor = g => hash('key:' + PROP('SECRET') + g).slice(0, 24); // the same email always gets the same key, on any phone
 const cleanNick = (n, ss) => { const s = String(n || '').replace(/[^A-Za-z0-9 _-]/g, '').trim().slice(0, 12); if (!s) return ''; const bad = (ss.getSheetByName('Config').getDataRange().getValues().filter(x => x[0] === 'blocked').map(x => String(x[1]).toLowerCase().trim()).filter(Boolean)); return bad.some(w => s.toLowerCase().indexOf(w) >= 0) ? '' : s; };
 // Who a player can see. Group mode: everyone in the group. Open mode: the most recently active, plus followed players, minus hidden and blocked.
 function blockedWith(ss, id) { const B = ss.getSheetByName('Blocks'); if (!B) return {}; const o = {}; B.getDataRange().getValues().forEach((x, n) => { if (n > 0 && x[0] === id) o[x[1]] = 1; else if (n > 0 && x[1] === id) o[x[0]] = 1; }); return o; }
@@ -144,10 +160,11 @@ function handle(r) {
     P.appendRow([id, nick, hash(key), new Date(), '', '', '', '', '']);
     return { id, key };
   }
+  if (r.action === 'sendcode') { if (!isOpen()) throw new Error('Email sign-in is not switched on'); sendCode(r.email); return { ok: true }; }
   if (r.action === 'login') {
-    // Sign in (or sign up) with Google. A player who already had an id and key (the old group way) is linked to their Google account here.
-    if (!isOpen()) throw new Error('Google sign-in is not switched on');
-    const g = gsubOf(r.token), key = keyFor(g), at = rows.findIndex((x, n) => n > 0 && String(x[9] || '') === g);
+    // Sign in (or sign up) with an emailed code. A player who already had an id and key (the old group way) is linked to their email here.
+    if (!isOpen()) throw new Error('Email sign-in is not switched on');
+    const g = gsubOf(r.email, r.code), key = keyFor(g), at = rows.findIndex((x, n) => n > 0 && String(x[9] || '') === g);
     if (at > 0) { P.getRange(at + 1, 3).setValue(hash(key)); return { id: rows[at][0], key, nick: rows[at][1], existing: true }; }
     const li = r.id ? rows.findIndex((x, n) => n > 0 && x[0] === r.id && x[2] === hash(r.key)) : -1;
     if (li > 0) { P.getRange(li + 1, 3).setValue(hash(key)); P.getRange(li + 1, 10).setValue(g); return { id: rows[li][0], key, nick: rows[li][1], existing: true }; }

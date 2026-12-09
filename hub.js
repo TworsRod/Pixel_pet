@@ -56,7 +56,7 @@ document.addEventListener('change', e => { const f = e.target.id === 'bkf' && e.
 function hubClick(d) {
   if (d.a === 'gsign') { tab = 'friends'; draw(); return true; }
   if (d.a === 'sendcode') { const em = (document.getElementById('em') || {}).value || ''; net = 'Sending...'; draw(); Net.sendCode(em.trim()).then(() => { codeFor = em.trim(); net = 'Check your email and type the code below.'; draw(); }).catch(e => { net = esc(e.message); draw(); }); return true; }
-  if (d.a === 'verifycode') { net = 'Signing in...'; draw(); Net.verifyCode(codeFor, (document.getElementById('cd') || {}).value).then(signedIn).catch(e => { net = esc(e.message); draw(); }); return true; }
+  if (d.a === 'verifycode') { net = 'Signing in...'; draw(); Net.login(codeFor, (document.getElementById('cd') || {}).value, st && st.hatchedAt ? st.name : '').then(signedIn).catch(e => { net = esc(e.message); draw(); }); return true; }
   if (d.a === 'find') { Net.find((document.getElementById('fq') || {}).value || '').then(j => { found = j.found.map(f => ({ id: String(f.id), nick: String(f.nick), pet: clean(f.pet) })); draw(); }).catch(e => { net = esc(e.message); draw(); }); return true; }
   if (d.a === 'follow') { const fl = lsj('pixelpet.follow', []); if (fl.indexOf(d.to) < 0 && fl.length < 30) fl.push(d.to); lss('pixelpet.follow', fl); sync(); draw(); return true; }
   if (d.a === 'blk' || d.a === 'rpt') { const f = friends.find(x => x.id === visit); if (!f) return true;

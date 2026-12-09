@@ -137,13 +137,10 @@ const SEEN = 'pixelpet.seen';
 function welcome() { try { const t = +localStorage.getItem(SEEN) || 0, g = Date.now() - t; if (st && st.hatchedAt && t && g > 6 * 36e5) msg = g > 2 * 864e5 ? esc(st.name) + ' missed you. Welcome back!' : esc(st.name) + ' is happy to see you again.'; } catch (e) {} }
 const seenNow = () => { try { localStorage.setItem(SEEN, Date.now()); } catch (e) {} };
 document.addEventListener('visibilitychange', () => { document.documentElement.classList.toggle('hid', document.hidden); if (document.hidden) { seenNow(); flushNow(); setBadge(); } else { try { navigator.clearAppBadge && navigator.clearAppBadge(); } catch (e) {} msg = ''; // Back from sign-in: link this phone to the account, then load the saved pet if it is a different one.
-function signedIn(tk) {
-  net = 'Signing in...'; draw();
-  Net.login(tk, st && st.hatchedAt ? st.name : '').then(j => {
-    const other = j.existing && !j.same, keep = other && st && st.hatchedAt && !confirm('Use the pet already saved on this account (' + j.nick + ')? Cancel keeps the pet on this phone and replaces the saved one.');
-    if (other && !keep) return Net.restoreMine().then(applyRestore);
-    net = ''; tab = 'friends'; draw(); sync();
-  }).catch(x => { net = esc(x.message); draw(); });
+function signedIn(j) {
+  const other = j.existing && !j.same, keep = other && st && st.hatchedAt && !confirm('Use the pet already saved on this email (' + j.nick + ')? Cancel keeps the pet on this phone and replaces the saved one.');
+  if (other && !keep) return Net.restoreMine().then(applyRestore).catch(x => { net = esc(x.message); draw(); });
+  net = ''; tab = 'friends'; draw(); sync();
 }
 welcome(); seenNow(); draw(); sync();
 } });

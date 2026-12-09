@@ -4,7 +4,7 @@ const mk=(h)=>{const d=[h.slice()];return{d,getLastRow:()=>d.length,getDataRange
 const sheets={Players:mk(['id','nick','key_hash','joined_at','pet_json','updated_at','last_push','tz','trip_pushed']),Progress:mk(['id','updated_at','data_json']),Blocks:mk(['id','blocked']),Reports:mk(['time','from_id','target_id']),Gifts:mk(['time','from_id','to_id','kind','seen']),Config:mk(['key','value']),Notes:mk(['id','time','from_id','to_id','text'])};sheets.Config.d[1]=['group_code','ABC234'];sheets.Config.d[2]=['quiet_start',22];sheets.Config.d[3]=['quiet_end',8];
 global.SpreadsheetApp={getActiveSpreadsheet:()=>({getSheetByName:n=>sheets[n]})};
 global.Utilities={DigestAlgorithm:{SHA_256:1},computeDigest:(a,s)=>[...crypto.createHash('sha256').update(s).digest()].map(b=>b>127?b-256:b)};
-const sent=[];global.GCID='';global.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='ONESIGNAL_APP_ID'?'app':k==='SUPABASE_URL'?global.GCID:k==='SECRET'?'sec':'key'})};global.UrlFetchApp={fetch:(u,o)=>/auth\/v1\/user/.test(u)?{getResponseCode:()=>o.headers.Authorization==='Bearer bad'?401:200,getContentText:()=>JSON.stringify({id:o.headers.Authorization.slice(7),email_confirmed_at:o.headers.Authorization==='Bearer unconfirmed'?null:'x'})}:sent.push(JSON.parse(o.payload))};global.Session={getScriptTimeZone:()=>'UTC'};let HOUR=12;global.Utilities.formatDate=()=>String(HOUR);global.Utilities.getUuid=()=>'u';
+const sent=[];global.GCID='';const PR={},store={},mails=[];global.PropertiesService={getScriptProperties:()=>({getProperty:k=>PR[k]!==undefined?PR[k]:k==='ONESIGNAL_APP_ID'?'app':k==='OPEN'?(global.GCID?'1':''):k==='SECRET'?'sec':/^MAIL_/.test(k)?null:'key',setProperties:o=>Object.assign(PR,o)})};global.CacheService={getScriptCache:()=>({get:k=>store[k]===undefined?null:store[k],put:(k,v)=>{store[k]=v},remove:k=>{delete store[k]}})};global.MailApp={sendEmail:(to,sub,b)=>mails.push({to,b})};global.UrlFetchApp={fetch:(u,o)=>sent.push(JSON.parse(o.payload))};global.Session={getScriptTimeZone:()=>'UTC'};let HOUR=12;global.Utilities.formatDate=()=>String(HOUR);global.Utilities.getUuid=()=>require('crypto').randomUUID();
 global.LockService={getScriptLock:()=>({waitLock(){},releaseLock(){}})};
 global.ContentService={createTextOutput:t=>({t,setMimeType(){return this}}),MimeType:{JSON:1}};
 eval(fs.readFileSync(__dirname+'/Code.gs','utf8')+';global.doPost=doPost;global.checkPets=checkPets;global.tripCheck=tripCheck;global.birthdays=birthdays');
@@ -91,12 +91,12 @@ console.log('gift kinds ok');
   console.log('notes ok');
 }
 { // open mode: Google sign-in, migration, street, hide, block, find, delete
-  global.GCID = 'https://x.supabase.co';
-  const g = call({ action: 'login', token: 'sub1', nick: 'Zoe!!' }); assert.ok(g.id && g.key && !g.existing && g.nick === 'Zoe', 'new google account, nick cleaned');
-  const g2 = call({ action: 'login', token: 'sub1' }); assert.ok(g2.existing && g2.id === g.id && g2.key === g.key, 'same account, same id and key on any phone');
-  assert.ok(call({ action: 'login', token: 'bad' }).error, 'bad token refused'); assert.ok(call({ action: 'login', token: 'unconfirmed' }).error, 'unconfirmed email refused');
-  const p1 = call({ action: 'join', code: call({ action: 'login', token: 'x' }).error ? 'ABC234' : 'ABC234', nick: 'Old' }); // legacy join still works
-  const mig = call({ action: 'login', token: 'sub-old', id: p1.id, key: p1.key }); assert.ok(mig.existing && mig.id === p1.id && mig.key !== p1.key, 'legacy player linked to Google');
+  global.GCID = 'on'; const code = e => { assert.ok(call({ action: 'sendcode', email: e }).ok); return mails[mails.length - 1].b.match(/\d{6}/)[0]; }, login = (e, x) => call(Object.assign({ action: 'login', email: e, code: code(e) }, x));
+  const g = login('zoe@x.co', { nick: 'Zoe!!' }); assert.ok(g.id && g.key && !g.existing && g.nick === 'Zoe', 'new google account, nick cleaned');
+  const g2 = login('ZOE@x.co'); assert.ok(g2.existing && g2.id === g.id && g2.key === g.key, 'same account, same id and key on any phone');
+  code('bad@x.co'); assert.ok(call({ action: 'login', email: 'bad@x.co', code: '000000' }).error, 'wrong code refused'); assert.ok(call({ action: 'sendcode', email: 'nope' }).error, 'bad email refused'); assert.ok(!call({ action: 'login', email: 'zoe@x.co', code: '123456' }).id, 'no code asked, no login'); code('lim@x.co'); code('lim@x.co'); code('lim@x.co'); assert.ok(call({ action: 'sendcode', email: 'lim@x.co' }).error, 'fourth code in an hour refused'); { const c = code('once@x.co'); assert.ok(call({ action: 'login', email: 'once@x.co', code: c }).id && call({ action: 'login', email: 'once@x.co', code: c }).error, 'a code works once'); }
+  const p1 = call({ action: 'join', code: 'ABC234', nick: 'Old' }); // legacy join still works
+  const mig = login('old@x.co', { id: p1.id, key: p1.key }); assert.ok(mig.existing && mig.id === p1.id && mig.key !== p1.key, 'legacy player linked to Google');
   assert.ok(call({ action: 'sync', id: p1.id, key: p1.key }).error, 'old key stops working'); assert.ok(!call({ action: 'sync', id: mig.id, key: mig.key, pet: { name: 'Old' } }).error, 'new key works');
   call({ action: 'sync', id: g.id, key: g.key, pet: { name: 'Zoe' }, nick: 'Zoe' });
   let st = call({ action: 'sync', id: mig.id, key: mig.key }); assert.ok(st.friends.some(f => f.id === g.id), 'open street shows everyone');
