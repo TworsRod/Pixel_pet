@@ -29,8 +29,7 @@ function view0() {
   <div class="btns">${[['feed', 'Feed'], ['play', 'Play'], ['wash', 'Wash'], ['sleep', st.asleep ? 'Wake' : 'Sleep']].map(([a, l]) => `<button data-a="${a}"${Pet.why(st, a) || st.asleep && a !== 'sleep' ? ' class="off"' : ''}>${ic(a)}<span>${l}</span></button>`).join('')}</div>
   <div class="bars">${bars(st)}</div>${friendStrip()}
   ${dailyBox()}${bdayBox()}${letterBox()}${a2hsBox()}
-  <button class="link" data-snap="1">Save a photo of the room</button>
-  <button class="link" data-a="reset">${confirmReset ? 'Tap again to start over' : 'Start over'}</button>`;
+  <button class="link" data-snap="1">Save a photo of the room</button>`;
 }
 let lastHtml = '';
 function draw(idle) { if (idle && game && game.cv) return; const h = view(); if (idle && h === lastHtml) return; $.innerHTML = lastHtml = h; if (game && game.cv) arcMount(); if (showT) { const t = showT; setTimeout(() => { if (showT === t) showT = ''; }, 1500); } }
@@ -66,8 +65,8 @@ $.addEventListener('click', e => {
   if (d.a === 'gquit') { arcStop(); clearInterval(gtick); game = null; msg = ''; draw(); return; }
   if (d.ct !== undefined) { if (game && game.f && game.f[+d.ct]) { game.f[+d.ct] = 0; game.score++; Sfx.play('pop'); draw(); } return; }
   if (d.mc !== undefined) { const i = +d.mc; if (!game || !game.cards || game.lock || game.open.indexOf(i) >= 0 || game.done.indexOf(i) >= 0) return; game.open.push(i); Sfx.play('pop');
-    if (game.open.length === 2) { game.score++; const [x, y] = game.open; if (game.cards[x] === game.cards[y]) { game.done.push(x, y); game.open = []; if (game.done.length === 12) { endGame(); return; } } else { game.lock = 1; setTimeout(() => { if (game) { game.open = []; game.lock = 0; draw(); } }, 700); } }
-    draw(); return; }
+    if (game.open.length === 2) { game.score++; const [x, y] = game.open; if (game.cards[x] === game.cards[y]) { game.done.push(x, y); game.open = []; if (game.done.length === 12) { endGame(); return; } } else { game.lock = 1; setTimeout(() => { if (game) { game.open = []; game.lock = 0; memPaint() || draw(); } }, 700); } }
+    memPaint() || draw(); return; }
   if (d.adv) { const r = Pet.go(Pet.decay(st, Date.now()), d.adv, Date.now()); st = r.s; msg = r.msg; save(); queueSync(); draw(); return; }
   if (d.buddy !== undefined) { st.buddy = d.buddy; save(); queueSync(); draw(); return; }
   if (d.keep !== undefined) { st.keepBaby = d.keep === '1'; save(); queueSync(); draw(); return; }
@@ -88,7 +87,6 @@ $.addEventListener('click', e => {
   if (d.col) { draft.color = d.col; draft.name = (document.getElementById('nm') || {}).value; draw(); return; }
   if (d.a === 'start') { st = Pet.fresh(draft.species, draft.color, (document.getElementById('nm').value.trim() || 'Mochi').slice(0, 12), Date.now()); migrate(); }
   else if (d.a === 'tap') { if (++taps >= 5) { st.hatchedAt = Date.now(); st.t = Date.now(); taps = 0; msg = 'It hatched!'; jot('Hatched today. Hello, ' + st.name + '!'); } }
-  else if (d.a === 'reset') { if (!confirmReset) { confirmReset = true; draw(); return; } st = null; draft = { species: 'corgi', color: COLORS[0] }; try { localStorage.removeItem(KEY); } catch (e) {} confirmReset = false; draw(); return; }
   else { const r = Pet.act(st, d.a, Date.now()); st = r.s; msg = r.msg; Sfx.play(r.ok ? 'ok' : 'err'); if (r.ok) { const e = Pet.earn(st, d.a, Date.now()); st = e.s; msg += ' +' + e.gain + ' coins'; } }
   confirmReset = false; if (st) { save(); queueSync(); } draw();
 });
