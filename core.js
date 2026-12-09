@@ -4,7 +4,8 @@ const SCALE = { baby: .6, child: .8, teen: .9, adult: 1 };
 const KEY = 'pixelpet.v1', $ = document.getElementById('app');
 let st = null, draft = { species: 'corgi', color: COLORS[0] }, msg = '', taps = 0, confirmReset = false, tab = 'pet', visit = null, friends = [], net = '', busy = false, timer = 0;
 try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+let lastSaved = '';
+const save = () => { try { const j = JSON.stringify(st); if (j === lastSaved) return; localStorage.setItem(KEY, j); lastSaved = j; } catch (e) {} };
 const sprite = (sp, col, mood, size, wear, form) => Sprites.render(LEGACY[sp] || sp, mood, size, wear, form);
 // Birds start as a round baby (Mochi) and grow into the adult (Chubby) unless keepBaby is on.
 const look = (p, stage) => { const sp = LEGACY[p.species] || p.species, form = Sprites.forms(sp) ? (p.keepBaby || stage === 'baby' || stage === 'child' ? 'baby' : 'adult') : undefined; const fm = Pet.form(p, Date.now()); return { sp, form, k: (form === 'baby' && (stage === 'teen' || stage === 'adult') ? 1 : SCALE[stage] || 1) * (FORMK[fm] || 1), fm }; };
@@ -52,7 +53,8 @@ const IC = {
   tree: ['...gg...', '..gggg..', '.gggggg.', 'gggggggg', '.gggggg.', '...nn...', '...nn...', '...nn...'],
   heart: ['.rr..rr.', 'rrrrrrrr', 'rrrrrrrr', 'rrrrrrrr', '.rrrrrr.', '..rrrr..', '...rr...', '........']
 };
-const ic = k => `<svg class="ic" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">${IC[k].map((r, y) => [...r].map((c, x) => IP[c] ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${IP[c]}"/>` : '').join('')).join('')}</svg>`;
+const icCache = {};
+const ic = k => icCache[k] || (icCache[k] = `<svg class="ic" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">${(() => { const by = {}; IC[k].forEach((r, y) => [...r].forEach((c, x) => { if (IP[c]) (by[IP[c]] || (by[IP[c]] = [])).push(`M${x} ${y}h1v1h-1z`); })); return Object.keys(by).map(c => `<path fill="${c}" d="${by[c].join('')}"/>`).join(''); })()}</svg>`);
 const ui = { f: 'street', x: 'out', p: 'games', w: 'wear', wc: 'hat', rc: 'wall' };
 const seg = (g, opts) => `<div class="seg" role="tablist">${opts.map(([v, l]) => `<button role="tab" aria-selected="${ui[g] === v}" class="${ui[g] === v ? 'on' : ''}" data-seg="${g}:${v}">${l}</button>`).join('')}</div>`;
 const badge = k => { const now = Date.now(); if (k === 'pet') return st.box !== Pet.dayKey(now) || !!st.unread; if (k === 'garden') return (st.garden || []).some(p => p && Life.ready(p, now)) || !!(st.story && Life.storyNow(st, now)); if (k === 'friends') return friends.some(f => (f.pet.hugAsk && now - f.pet.hugAsk < 864e5) || Life.bday(f.pet, now)) || (st.inbox || []).length > 0; return false; };

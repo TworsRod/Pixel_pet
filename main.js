@@ -32,7 +32,30 @@ function view0() {
   <button class="link" data-snap="1">Save a photo of the room</button>`;
 }
 let lastHtml = '';
-function draw(idle) { if (idle && (game && game.cv || breathing || hatching || train)) return; const h = view(); if (idle && h === lastHtml) return; $.innerHTML = lastHtml = h; if (game && game.cv) arcMount(); if (showT) { const t = showT; setTimeout(() => { if (showT === t) showT = ''; }, 1500); } }
+const later = f => requestAnimationFrame(() => setTimeout(f, 0));
+// Patch the page in place: untouched parts (the big room picture, icons) stay put, only what changed is updated.
+const tpl = document.createElement('template');
+function morph(a, b) {
+  if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+  if (a.isEqualNode(b)) return;
+  if (b.nodeType === 1) {
+    for (const at of [...a.attributes]) if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);
+    for (const at of b.attributes) if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
+  }
+  const ac = [...a.childNodes], bc = [...b.childNodes];
+  bc.forEach((y, i) => { const x = ac[i]; if (!x) a.appendChild(y); else if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName) a.replaceChild(y, x); else morph(x, y); });
+  for (let i = bc.length; i < ac.length; i++) a.removeChild(ac[i]);
+  const t = a.nodeName; if (t === 'INPUT' || t === 'TEXTAREA') { if (a.value !== b.value) a.value = b.value; if (a.checked !== b.checked) a.checked = b.checked; } else if (t === 'SELECT' && a.value !== b.value) a.value = b.value;
+}
+let kick = 0;
+function draw(idle) {
+  if (idle && (game && game.cv || breathing || hatching || train)) return;
+  const h = view(); if (idle && h === lastHtml) return; lastHtml = h;
+  if (game && game.cv) $.innerHTML = h; else { tpl.innerHTML = h; morph($, tpl.content); }
+  if (game && game.cv) arcMount();
+  if (kick) { kick = 0; const r = $.querySelector('.lcd.room'); if (r && r.getAnimations) r.getAnimations({ subtree: true }).forEach(x => { x.cancel(); x.play(); }); }
+  if (showT) { const t = showT; setTimeout(() => { if (showT === t) showT = ''; }, 1500); }
+}
 $.addEventListener('change', e => { const g = e.target.dataset && e.target.dataset.gen; if (!g) return; const v = e.target.value;
   if (g === 'dye') st.dye = v === 'd0' ? '' : v; else if (g === 'fin') st.finish = v === 'f0' ? '' : cleanFin(v); else { const o = Object.assign({}, getRoom()); if (/^[a-z]0$/.test(v)) delete o[g]; else o[g] = v; setRoom(o); }
   save(); queueSync(); draw(); });
@@ -40,6 +63,7 @@ $.addEventListener('input', e => { if (e.target.id === 'nm') draft.name = e.targ
 $.addEventListener('click', e => {
   const b = e.target.closest('[data-a],[data-sp],[data-col],[data-tab],[data-visit],[data-set],[data-keep],[data-adv],[data-buddy],[data-focus],[data-hit],[data-hc],[data-pref],[data-note],[data-amb],[data-g],[data-ct],[data-mc],[data-deal],[data-login],[data-mood],[data-snap],[data-roll],[data-giftitem],[data-notesend],[data-seg],[data-seed],[data-plot],[data-ing],[data-story],[data-choose],[data-free],[data-prac],[data-show],[data-watch],[data-qa],[data-ndel],[data-petsw],[data-place],[data-pc],[data-acc],[data-dec],[data-tour]'); if (!b) return;
   const d = b.dataset; msg = ''; if (prefs.amb && !Sfx.ambOn()) Sfx.amb(prefs.amb);
+  if (d.a === 'feed' || d.a === 'play' || d.a === 'wash' || d.a === 'sleep') { const r = Pet.act(st, d.a, Date.now()); st = r.s; msg = r.msg; Sfx.play(r.ok ? 'ok' : 'err'); if (r.ok) { const e = Pet.earn(st, d.a, Date.now()); st = e.s; msg += ' +' + e.gain + ' coins'; msg += careReact(d.a); } kick = 1; draw(); later(() => { save(); queueSync(); }); return; }
   if (d.seg) { const [g, v] = d.seg.split(':'); ui[g] = v; if (g === 'wc' || g === 'rc' || g === 'w') ui.wn = 12; draw(); return; }
   if (d.a === 'wmore') { ui.wn = (ui.wn || 12) + 12; draw(); return; }
   if (d.tour) { tour.click(d.tour); return; }
@@ -90,11 +114,11 @@ $.addEventListener('click', e => {
   else if (d.a === 'start') { st = Pet.fresh(draft.species, draft.color, (document.getElementById('nm').value.trim() || 'Mochi').slice(0, 12), Date.now()); st.blank = 1; st.room = { deco: 'none', rug: 'none', left: 'none', right: 'none' }; migrate(); }
   else if (d.a === 'tap') { eggTap(); return; }
   else { const r = Pet.act(st, d.a, Date.now()); st = r.s; msg = r.msg; Sfx.play(r.ok ? 'ok' : 'err'); if (r.ok) { const e = Pet.earn(st, d.a, Date.now()); st = e.s; msg += ' +' + e.gain + ' coins'; msg += careReact(d.a); } }
-  confirmReset = false; if (st) { save(); queueSync(); } draw();
+  confirmReset = false; kick = 1; draw(); if (st) later(() => { save(); queueSync(); });
 });
 setInterval(() => { if (st && st.hatchedAt && !document.hidden) { msg = ''; if (!typing()) { draw(true); save(); } } }, 30000);
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) { try { st = JSON.parse(e.newValue); draw(); } catch (x) {} } });
-document.addEventListener('visibilitychange', () => { if (document.hidden) flushNow(); else { msg = ''; draw(); sync(); } });
+document.addEventListener('visibilitychange', () => { document.documentElement.classList.toggle('hid', document.hidden); if (document.hidden) flushNow(); else { msg = ''; draw(); sync(); } });
 addEventListener('pagehide', flushNow);
 setInterval(() => { if (st && st.hatchedAt) save(); }, 10000); // autosave on the phone every 10 seconds
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}

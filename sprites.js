@@ -51,14 +51,16 @@
     return g;
   }
   // Grid -> SVG rects (fill plus a 1px silhouette outline). off = 1 leaves room for the outline inside a 34x34 viewBox.
+  // Same-colour pixels in a row are merged into one path run, so a sprite is a few dozen paths instead of ~2000 rects.
   function paint(g, ol, off) {
-    const H = g.length, W = g[0].length, at = (x, y) => (g[y] || [])[x] || null; let line = '', fill = '';
+    const H = g.length, W = g[0].length, at = (x, y) => (g[y] || [])[x] || null, by = {};
+    const add = (c, x, y) => { const r = by[c] || (by[c] = []), l = r[r.length - 1]; if (l && l[1] === y && l[0] + l[2] === x) l[2]++; else r.push([x, y, 1]); };
     for (let y = -1; y <= H; y++) for (let x = -1; x <= W; x++) {
       const c = at(x, y);
-      if (c) fill += `<rect x="${x + off}" y="${y + off}" width="1" height="1" fill="${c}"/>`;
-      else if (ol && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, d]) => at(x + a, y + d))) line += `<rect x="${x + off}" y="${y + off}" width="1" height="1" fill="${ol}"/>`;
+      if (c) add(c, x + off, y + off);
+      else if (ol && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, d]) => at(x + a, y + d))) add(ol, x + off, y + off);
     }
-    return line + fill;
+    return Object.keys(by).map(c => `<path fill="${c}" d="${by[c].map(r => `M${r[0]} ${r[1]}h${r[2]}v1h-${r[2]}z`).join('')}"/>`).join('');
   }
   const cache = {};
   const grid = id => cache[id] || (cache[id] = raster(B[id].ops, B[id].pal, N, N));
