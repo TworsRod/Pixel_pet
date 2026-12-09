@@ -46,7 +46,15 @@ const petsBox = () => {
 };
 const petChips = () => (st.others || []).length ? `<div class="chips"><button class="chip sel" disabled>${esc(st.name)}</button>${(st.others || []).map((o, i) => `<button class="chip" data-petsw="${i}">${esc(o.name)}</button>`).join('')}</div>` : '';
 
+// File backup: the save as a .json download, and a validated restore that asks before replacing anything.
+const bkOk = j => j && typeof j === 'object' && typeof j.species === 'string' && +j.hatchedAt > 0 && typeof j.name === 'string';
+document.addEventListener('change', e => { const f = e.target.id === 'bkf' && e.target.files[0]; if (!f) return; e.target.value = '';
+  if (f.size > 2e6) { msg = 'That file is too big to be a backup'; return draw(); }
+  const r = new FileReader(); r.onload = () => { let j; try { j = JSON.parse(r.result); } catch (x) {} if (!bkOk(j)) { msg = 'That does not look like a Pixel Pet backup'; return draw(); }
+    if (!confirm('Replace the pet on this phone with ' + String(j.name).slice(0, 12) + ' from the file?')) return;
+    st = j; migrate(); save(); queueSync(); tab = 'pet'; msg = 'Backup restored. Welcome back, ' + esc(st.name) + '!'; draw(); }; r.readAsText(f); });
 function hubClick(d) {
+  if (d.a === 'bkdl') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(st)], { type: 'application/json' })); a.download = 'pixel-pet-' + Pet.dayKey(Date.now()) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); msg = 'Backup saved to your downloads'; draw(); return true; }
   if (d.ndel) { notes = notes.filter(n => n.id !== d.ndel); draw(); Net.noteDel(d.ndel).catch(() => { net = 'Could not delete that note, try again'; }); return true; }
   if (d.a === 'pnote') { const el = document.getElementById('nt'), text = el ? el.value.trim() : ''; if (!text) { msg = 'Write something first'; draw(); return true; } Net.note(d.to, text.slice(0, 140)).then(() => { msg = 'Note sent'; Sfx.play('ok'); draw(); }).catch(e => { msg = esc(e.message); Sfx.play('err'); draw(); }); return true; }
   if (d.petsw !== undefined) { if (petSwitch(+d.petsw)) { msg = 'Hello again, ' + st.name + '!'; Sfx.play('ok'); save(); queueSync(); } else msg = 'Finish the outing or focus time first'; draw(); return true; }

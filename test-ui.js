@@ -50,5 +50,10 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   await p.evaluate(() => { const r = document.querySelector('.cfx .sd').getBoundingClientRect(); document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); });
   assert.ok(await p.evaluate(() => Object.keys(popped).length >= 1), 'a bubble pops');
   assert.ok(await p.evaluate(() => document.querySelector('details.fold') !== null), 'Today folds');
+  // file backup: download exists, a bad file is refused, a good file restores after the confirm
+  await p.click('[data-tab="friends"]'); await p.click('[data-seg="f:more"]'); assert.ok(await p.$('[data-a="bkdl"]'), 'backup button');
+  const dl = p.waitForEvent('download'); await p.click('[data-a="bkdl"]'); assert.ok((await dl).suggestedFilename().endsWith('.json'), 'backup file name');
+  await p.setInputFiles('#bkf', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"nope":1}') }); await p.waitForTimeout(200); assert.ok((await p.textContent('#app')).includes('does not look like'), 'bad backup refused');
+  p.once('dialog', d => d.accept()); await p.setInputFiles('#bkf', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(Object.assign({}, pet, { name: 'Zed' }))) }); await p.waitForTimeout(300); assert.ok((await p.textContent('#app')).includes('Zed'), 'backup restores');
   assert.ok(await p.evaluate(() => JSON.stringify(pub()).length < 3500), 'synced pet stays under the 4000 char server cap'); assert.deepStrictEqual(errs, []); console.log('ui ok'); await b.close(); srv.kill();
 })().catch(e => { console.error(e); process.exit(1); });
