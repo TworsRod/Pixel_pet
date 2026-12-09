@@ -26,22 +26,25 @@ const noteCompose = f => `<h2 class="grp">Private note</h2><label class="nm">Not
 const PETF = ['species', 'color', 'name', 'hatchedAt', 'createdAt', 't', 'hunger', 'fun', 'energy', 'clean', 'asleep', 'keepBaby', 'dye', 'finish', 'wear', 'buddy', 'care', 'quirk', 'tricks', 'trick', 'prac', 'freeTrick', 'hugAsk', 'sleepAt', 'form'];
 const petSnap = s => Object.fromEntries(PETF.filter(k => s[k] !== undefined).map(k => [k, s[k]]));
 const MAXPETS = 3;
-let adopting = false;
+let rs = 0, rsAt = 0; // reset steps: 0 none, 1 warned, 2 name typed check, 3 final countdown
 const petNames = () => [st.name].concat((st.others || []).map(o => o.name));
 function petSwitch(i) {
   const o = (st.others || [])[i]; if (!o || st.trip || (st.focus && st.focus.end > Date.now())) return false;
   const others = st.others.slice(); others[i] = petSnap(st); const s = Object.assign({}, st); PETF.forEach(k => delete s[k]);
   st = Object.assign(s, o, { others, t: Date.now() }); migrate(); return true;
 }
-function petAdopt(species, color, name) { // the current pet moves to the shelf, the new egg becomes the active pet
-  const fresh = Pet.fresh(species, color, name, Date.now()), others = (st.others || []).concat([petSnap(st)]), s = Object.assign({}, st); PETF.forEach(k => delete s[k]);
-  st = Object.assign(s, fresh, { others, tricks: [], trick: {}, care: { feed: 0, play: 0, wash: 0, sleep: 0 } }); delete st.wear; delete st.dye; delete st.finish; delete st.buddy; delete st.freeTrick; delete st.prac;
-}
+const RSWAIT = 5000;
 const petsBox = () => {
-  const n = petNames().length, busyNow = st.trip || (st.focus && st.focus.end > Date.now());
-  return `<h2 class="grp">Your pets · ${n} of ${MAXPETS}</h2><p class="say" style="text-align:left">Pets share your coins, things, room and level. Each keeps its own needs, tricks and outfit. Only the pet you are with gets hungry.</p>`
-    + ((st.others || []).length ? `<div class="chips">${(st.others || []).map((o, i) => `<button class="chip" data-petsw="${i}"${busyNow ? ' disabled' : ''}>Switch to ${esc(o.name)}</button>`).join('')}</div>${busyNow ? '<p class="say">Finish the outing or focus time before switching.</p>' : ''}` : '')
-    + (n < MAXPETS ? `<div class="chips"><button class="chip" data-a="adopt">Adopt another pet</button></div>` : '<p class="say">That is the most pets for now.</p>');
+  const busyNow = st.trip || (st.focus && st.focus.end > Date.now()), n = esc(st.name);
+  const sw = (st.others || []).length ? `<h2 class="grp">Other pets</h2><div class="chips">${st.others.map((o, i) => `<button class="chip" data-petsw="${i}"${busyNow ? ' disabled' : ''}>Switch to ${esc(o.name)}</button>`).join('')}</div>` : '';
+  const lost = `<p class="say" style="text-align:left">This erases ${n}, your level (${Pet.LVL(st.xp)}), ${st.coins || 0} coins, everything you own, your room, garden and badges, from this phone. It cannot be undone.${Net.enabled() ? ' Save a recovery code first (Friends tab, Backup) if you might want it back.' : ''}</p>`;
+  const cancel = '<button class="chip" data-a="rscancel">Keep my pet</button>';
+  let h = sw + '<h2 class="grp">Start again</h2>';
+  if (rs === 0) h += '<p class="say" style="text-align:left">Want a fresh pet? You can reset and pick a new egg.</p><div class="chips"><button class="chip" data-a="rs1">Reset my pet</button></div>';
+  else if (rs === 1) h += `<p class="say" style="text-align:left"><b>Step 1 of 3.</b> Are you sure you want to reset ${n}?</p>${lost}<div class="chips">${cancel}<button class="chip" data-a="rs2">Yes, carry on</button></div>`;
+  else if (rs === 2) h += `<p class="say" style="text-align:left"><b>Step 2 of 3.</b> Type ${n} below to show it is really you.</p><label class="nm"><input id="rn" maxlength="12" autocomplete="off" autocapitalize="off" placeholder="${n}"></label><div class="chips">${cancel}<button class="chip" data-a="rs3">Next</button></div>`;
+  else { const left = Math.max(0, Math.ceil((rsAt + RSWAIT - Date.now()) / 1000)); h += `<p class="say" style="text-align:left"><b>Step 3 of 3.</b> Last chance. Everything on this phone will be erased.</p><div class="chips">${cancel}<button class="chip" data-a="rsgo"${left ? ' disabled' : ''}>${left ? 'Wait ' + left + 's' : 'Erase everything'}</button></div>`; }
+  return h;
 };
 const petChips = () => (st.others || []).length ? `<div class="chips"><button class="chip sel" disabled>${esc(st.name)}</button>${(st.others || []).map((o, i) => `<button class="chip" data-petsw="${i}">${esc(o.name)}</button>`).join('')}</div>` : '';
 
@@ -49,7 +52,14 @@ function hubClick(d) {
   if (d.ndel) { notes = notes.filter(n => n.id !== d.ndel); draw(); Net.noteDel(d.ndel).catch(() => { net = 'Could not delete that note, try again'; }); return true; }
   if (d.a === 'pnote') { const el = document.getElementById('nt'), text = el ? el.value.trim() : ''; if (!text) { msg = 'Write something first'; draw(); return true; } Net.note(d.to, text.slice(0, 140)).then(() => { msg = 'Note sent'; Sfx.play('ok'); draw(); }).catch(e => { msg = esc(e.message); Sfx.play('err'); draw(); }); return true; }
   if (d.petsw !== undefined) { if (petSwitch(+d.petsw)) { msg = 'Hello again, ' + st.name + '!'; Sfx.play('ok'); save(); queueSync(); } else msg = 'Finish the outing or focus time first'; draw(); return true; }
-  if (d.a === 'adopt') { if (petNames().length >= MAXPETS) return true; adopting = true; draft.name = ''; draw(); return true; }
-  if (d.a === 'adoptcancel') { adopting = false; draw(); return true; }
+  if (/^(rs1|rs2|rs3|rsgo|rscancel)$/.test(d.a)) { // reset steps, each only valid from the step before it
+    if (d.a === 'rs1') rs = 1;
+    else if (d.a === 'rs2' && rs === 1) rs = 2;
+    else if (d.a === 'rs3' && rs === 2) { const v = (document.getElementById('rn') || {}).value || ''; if (v.trim().toLowerCase() !== String(st.name).toLowerCase()) { msg = 'That is not their name, try again'; Sfx.play('err'); draw(); return true; } rs = 3; rsAt = Date.now(); const tick = () => { if (rs === 3) { draw(); if (Date.now() < rsAt + RSWAIT) setTimeout(tick, 1000); } }; setTimeout(tick, 1000); }
+    else if (d.a === 'rsgo' && rs === 3 && Date.now() - rsAt >= RSWAIT) { rs = 0; st = null; draft = { species: 'corgi', color: COLORS[0] }; try { localStorage.removeItem(KEY); } catch (e) {} lastSaved = ''; tab = 'pet'; msg = ''; draw(); return true; }
+    else if (d.a === 'rscancel') rs = 0;
+    else return true;
+    draw(); return true;
+  }
   return false;
 }
