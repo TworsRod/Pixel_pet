@@ -15,6 +15,11 @@
     const j = await (await fetch(window.PET_API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(b) })).json();
     if (j.error) throw new Error(j.error); return j;
   };
+// Supabase email-code calls and the optional Cloudflare Turnstile token.
+const sb = async (path, body) => { const r = await fetch(window.SUPABASE_URL.replace(/\/+$/, '') + '/auth/v1/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: window.SUPABASE_KEY }, body: JSON.stringify(body) }), j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(/rate|too many|only request/i.test(j.msg || j.error_description || '') ? 'Too many emails just now. Wait a minute and try again.' : /expired|invalid/i.test(j.msg || j.error_description || '') ? "That code didn't work. Check the latest email, or send a new one." : (j.msg || j.error_description || 'Sign-in failed, try again')); return j; };
+const captcha = () => !window.TURNSTILE_KEY ? Promise.resolve(undefined) : new Promise(done => { const run = () => { const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;right:0;bottom:110px;display:flex;justify-content:center;z-index:50'; document.body.appendChild(box); const end = t => { box.remove(); done(t); }; setTimeout(() => end(), 60000); turnstile.render(box, { sitekey: window.TURNSTILE_KEY, appearance: 'interaction-only', callback: end, 'error-callback': () => end() }); };
+  if (window.turnstile) return run(); const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.onload = run; s.onerror = () => done(); document.head.appendChild(s); setTimeout(() => done(), 12000); });
   window.Net = {
     enabled: () => !!window.PET_API, joined: () => !!c, id: () => c && c.id,
     async join(code, nick) { const j = await call({ action: 'join', code, nick }); c = { id: j.id, key: j.key }; try { localStorage.setItem(K, JSON.stringify(c)); localStorage.setItem('pixelpet.group', String(code).trim().toUpperCase()); } catch (e) {} },
@@ -25,11 +30,11 @@
     flush(pet, prog) { try { fetch(window.PET_API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'sync', id: c.id, key: c.key, pet, prog, tz: new Date().getTimezoneOffset(), quiet: true }), keepalive: true }).catch(() => {}); } catch (e) {} },
     code: () => c ? c.id + '.' + c.key : '',
     async recover(code) { const [id, key] = String(code || '').trim().split('.'); if (!id || !key) throw new Error('That code does not look right'); const j = await call({ action: 'restore', id, key }); c = { id, key }; try { localStorage.setItem(K, JSON.stringify(c)); } catch (e) {} return j; },
-    open: () => !!window.GOOGLE_CLIENT_ID,
-    // Google sign-in by redirect (works in a Home Screen app, no SDK). The ID token comes back in the address fragment.
-    signInUrl() { const n = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem('pixelpet.nonce', n); } catch (e) {} return 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: window.GOOGLE_CLIENT_ID, redirect_uri: location.origin + location.pathname.replace(/index\.html$/, ''), response_type: 'id_token', scope: 'openid', nonce: n, prompt: 'select_account' }); },
-    takeToken() { const m = /[#&]id_token=([^&]+)/.exec(location.hash); if (!m) return ''; try { history.replaceState(null, '', location.pathname + location.search); const p = JSON.parse(atob(m[1].split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); return p.nonce && p.nonce === localStorage.getItem('pixelpet.nonce') ? m[1] : ''; } catch (e) { return ''; } },
-    async google(token, nick) { const was = c && c.id, j = await call({ action: 'google', token, nick, id: c && c.id, key: c && c.key }); c = { id: j.id, key: j.key }; try { localStorage.setItem(K, JSON.stringify(c)); localStorage.removeItem('pixelpet.nonce'); } catch (e) {} j.same = was === j.id; return j; },
+    open: () => !!window.SUPABASE_URL,
+    // Sign in by emailed code (same as the Splitwise app): works in a Home Screen app, no redirect. Supabase only proves the email; the pet stays in your Sheet.
+    async sendCode(email) { await sb('otp', { email, create_user: true, gotrue_meta_security: { captcha_token: await captcha() } }); },
+    async verifyCode(email, token) { let e; for (const type of ['email', 'signup']) try { return (await sb('verify', { type, email, token: String(token).trim() })).access_token; } catch (x) { e = x; } throw e; },
+    async login(token, nick) { const was = c && c.id, j = await call({ action: 'login', token, nick, id: c && c.id, key: c && c.key }); c = { id: j.id, key: j.key }; try { localStorage.setItem(K, JSON.stringify(c)); } catch (e) {} j.same = was === j.id; return j; },
     restoreMine: () => call({ action: 'restore', id: c.id, key: c.key }),
     find: q => call({ action: 'find', id: c.id, key: c.key, q }),
     block: to => call({ action: 'block', id: c.id, key: c.key, to }), unblock: to => call({ action: 'unblock', id: c.id, key: c.key, to }),

@@ -31,7 +31,7 @@ function friendView(f) {
 }
 function friendsView() {
   if (!Net.enabled()) return '<h1>Friends</h1><p class="say">Friends are not switched on yet.</p>';
-  if (!Net.joined() && Net.open()) return `<h1>Friends</h1><p class="say bub">Sign in with Google to see every other player's pet and let them see yours. Only a private code made from your Google account is kept, never your email.</p><button class="big" data-a="gsign">Sign in with Google</button><p class="say">${esc(net)}</p>`;
+  if (!Net.joined() && Net.open()) return `<h1>Friends</h1><p class="say bub">Sign in with your email to see every other player's pet and let them see yours. Only a private code made from your email is kept, never the address itself.</p>${signForm()}<p class="say">${esc(net)}</p>`;
   if (!Net.joined()) return `<h1>Friends</h1><p class="say bub">Friends here means one shared group. There is no room to make: everyone who types the same group code sees each other.</p>
   <div class="panel" style="margin:0 3px 10px;padding:10px 12px;text-align:left"><b>How it works</b><ol class="how"><li>Someone gets the group code. If that is you, open your Google Sheet "Pixel Pet data", go to the Config tab and copy cell B2.</li><li>Everyone types that code below, once.</li><li>Your pets then show up on each other's Friends tab. Tap one to visit.</li></ol></div>
   <label class="nm">Group code<input id="gc" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="e.g. K7M2QX"></label><button class="big" data-a="join">Join the group</button><p class="say">${esc(net)}</p>`;
@@ -89,7 +89,8 @@ function flushNow() { if (!st || !st.hatchedAt) return; save(); if (Net.joined()
 const typing = () => { const a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'SELECT'); };
 // Open mode: your account, find players by name, who you blocked, and the privacy switches.
 const lsj = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, lss = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-let found = null;
+let found = null, codeFor = '';
+const signForm = () => `<div class="rows"><input id="em" type="email" autocomplete="email" aria-label="Email" placeholder="you@example.com" value="${esc(codeFor)}"><button class="big small" data-a="sendcode">Email me a code</button>${codeFor ? `<input id="cd" inputmode="numeric" autocomplete="one-time-code" aria-label="Code from your email" placeholder="Code from the email"><button class="big small" data-a="verifycode">Sign in</button>` : ''}</div><p class="say">No password. The same email works on every phone.</p>`;
 const accountBox = () => { const bl = lsj('pixelpet.blocked', {}), fl = lsj('pixelpet.follow', []);
   return `<h2 class="grp">Find a player</h2><div class="giftrow"><input id="fq" maxlength="12" autocomplete="off" aria-label="Player name" placeholder="Name"><button class="chip" data-a="find">Search</button></div>` +
     (found ? (found.length ? `<div class="rows">${found.map(f => `<div class="rw"><span><b>${esc(f.nick)}</b><small>${esc(f.pet.name || '')}</small></span>${fl.indexOf(f.id) >= 0 ? '<span></span>' : `<button class="chip" data-a="follow" data-to="${esc(f.id)}">Follow</button>`}</div>`).join('')}</div>` : '<p class="say">Nobody with that name.</p>') : '') +

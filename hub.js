@@ -54,7 +54,9 @@ document.addEventListener('change', e => { const f = e.target.id === 'bkf' && e.
     if (!confirm('Replace the pet on this phone with ' + String(j.name).slice(0, 12) + ' from the file?')) return;
     st = j; migrate(); save(); queueSync(); tab = 'pet'; msg = 'Backup restored. Welcome back, ' + esc(st.name) + '!'; draw(); }; r.readAsText(f); });
 function hubClick(d) {
-  if (d.a === 'gsign') { location.href = Net.signInUrl(); return true; }
+  if (d.a === 'gsign') { tab = 'friends'; draw(); return true; }
+  if (d.a === 'sendcode') { const em = (document.getElementById('em') || {}).value || ''; net = 'Sending...'; draw(); Net.sendCode(em.trim()).then(() => { codeFor = em.trim(); net = 'Check your email and type the code below.'; draw(); }).catch(e => { net = esc(e.message); draw(); }); return true; }
+  if (d.a === 'verifycode') { net = 'Signing in...'; draw(); Net.verifyCode(codeFor, (document.getElementById('cd') || {}).value).then(signedIn).catch(e => { net = esc(e.message); draw(); }); return true; }
   if (d.a === 'find') { Net.find((document.getElementById('fq') || {}).value || '').then(j => { found = j.found.map(f => ({ id: String(f.id), nick: String(f.nick), pet: clean(f.pet) })); draw(); }).catch(e => { net = esc(e.message); draw(); }); return true; }
   if (d.a === 'follow') { const fl = lsj('pixelpet.follow', []); if (fl.indexOf(d.to) < 0 && fl.length < 30) fl.push(d.to); lss('pixelpet.follow', fl); sync(); draw(); return true; }
   if (d.a === 'blk' || d.a === 'rpt') { const f = friends.find(x => x.id === visit); if (!f) return true;

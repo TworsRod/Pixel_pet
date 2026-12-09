@@ -11,17 +11,17 @@ const GIFT_TEXT = { play: ' came over to play', hug: ' sent you a hug', wave: ' 
 const TABS = { Players: ['id', 'nick', 'key_hash', 'joined_at', 'pet_json', 'updated_at', 'last_push', 'tz', 'trip_pushed', 'gsub', 'hidden'], Blocks: ['id', 'blocked'], Reports: ['time', 'from_id', 'target_id'], Progress: ['id', 'updated_at', 'data_json'], Gifts: ['time', 'from_id', 'to_id', 'kind', 'seen'], Config: ['key', 'value'], Notes: ['id', 'time', 'from_id', 'to_id', 'text'] };
 const NOTE_DAYS = 14; // private notes vanish after this many days
 const noteSheet = ss => { let n = ss.getSheetByName('Notes'); if (!n) { n = ss.insertSheet('Notes'); n.appendRow(TABS.Notes); } return n; };
-// Open mode (everyone who signs in with Google can see each other) switches on when the Script property GOOGLE_CLIENT_ID is set.
+// Open mode (everyone who signs in with Google can see each other) switches on when the Script property SUPABASE_URL is set.
 const PROP = k => PropertiesService.getScriptProperties().getProperty(k) || '';
-const isOpen = () => !!PROP('GOOGLE_CLIENT_ID');
+const isOpen = () => !!PROP('SUPABASE_URL');
 const OPEN_LIST = 60; // the street shows the 60 most recently active players, plus anyone you followed
-// Verify a Google ID token with Google and return a private, stable id for that account (a hash, the email is never stored).
+// Ask Supabase who a sign-in token belongs to and return a private, stable id for that account (a hash, the email is never stored).
 function gsubOf(token) {
-  const res = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(String(token || '').slice(0, 4000)), { muteHttpExceptions: true });
-  if (res.getResponseCode() !== 200) throw new Error('Google sign-in failed, try again');
+  const res = UrlFetchApp.fetch(PROP('SUPABASE_URL').replace(/\/+$/, '') + '/auth/v1/user', { headers: { apikey: PROP('SUPABASE_KEY'), Authorization: 'Bearer ' + String(token || '').slice(0, 4000) }, muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('Sign-in failed, try again');
   const t = JSON.parse(res.getContentText());
-  if (t.aud !== PROP('GOOGLE_CLIENT_ID') || !/^(https:\/\/)?accounts\.google\.com$/.test(t.iss) || +t.exp < Date.now() / 1000 || !t.sub) throw new Error('Google sign-in failed, try again');
-  return hash(PROP('SECRET') + ':' + t.sub);
+  if (!t.id || !t.email_confirmed_at) throw new Error('Sign-in failed, try again'); // only confirmed email accounts
+  return hash(PROP('SECRET') + ':' + t.id);
 }
 const keyFor = g => hash('key:' + PROP('SECRET') + g).slice(0, 24); // the same Google account always gets the same key, on any phone
 const cleanNick = (n, ss) => { const s = String(n || '').replace(/[^A-Za-z0-9 _-]/g, '').trim().slice(0, 12); if (!s) return ''; const bad = (ss.getSheetByName('Config').getDataRange().getValues().filter(x => x[0] === 'blocked').map(x => String(x[1]).toLowerCase().trim()).filter(Boolean)); return bad.some(w => s.toLowerCase().indexOf(w) >= 0) ? '' : s; };
@@ -144,7 +144,7 @@ function handle(r) {
     P.appendRow([id, nick, hash(key), new Date(), '', '', '', '', '']);
     return { id, key };
   }
-  if (r.action === 'google') {
+  if (r.action === 'login') {
     // Sign in (or sign up) with Google. A player who already had an id and key (the old group way) is linked to their Google account here.
     if (!isOpen()) throw new Error('Google sign-in is not switched on');
     const g = gsubOf(r.token), key = keyFor(g), at = rows.findIndex((x, n) => n > 0 && String(x[9] || '') === g);

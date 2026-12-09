@@ -6,7 +6,7 @@ function view() { if (st && st.hatchedAt) { if (st.focus && focusOpen && st.focu
 function view0() {
   if (!st) return `<h1>Pick your pet</h1>${Object.entries(Sprites.groups()).map(([g, ids]) => `<h2 class="grp">${g}</h2><div class="pick">${ids.map(k => `<button class="sp${draft.species === k ? ' sel' : ''}" data-sp="${k}" aria-label="${Sprites.name(k)}"><div class="mini">${sprite(k, '', 'happy')}</div>${Sprites.name(k)}</button>`).join('')}</div>`).join('')}
   <label class="nm">Name <input id="nm" maxlength="12" value="${esc(draft.name || '')}" placeholder="Mochi" autocomplete="off"></label>
-  <button class="big" data-a="start">Get my egg</button>${Net.enabled() && Net.open() ? `<h2 class="grp">Already have a pet?</h2><button class="big small" data-a="gsign">Sign in with Google</button>` : ''}${Net.enabled() ? `<h2 class="grp">Restore</h2><p class="say">Already have a pet? Paste your recovery code (Friends tab, Backup).</p><label class="nm">Recovery code<input id="rc" autocomplete="off" autocapitalize="off"></label><button class="link" data-a="recover">Restore my pet</button><p class="say">${esc(net)}</p>` : ''}`;
+  <button class="big" data-a="start">Get my egg</button>${Net.enabled() && Net.open() ? `<h2 class="grp">Already have a pet?</h2><button class="big small" data-a="gsign">Sign in with email</button>` : ''}${Net.enabled() ? `<h2 class="grp">Restore</h2><p class="say">Already have a pet? Paste your recovery code (Friends tab, Backup).</p><label class="nm">Recovery code<input id="rc" autocomplete="off" autocapitalize="off"></label><button class="link" data-a="recover">Restore my pet</button><p class="say">${esc(net)}</p>` : ''}`;
   const now = Date.now();
   if (!st.hatchedAt) return hatching ? hatchView() : eggView();
   if (st.t > now + 6e5) st.t = now;
@@ -136,17 +136,17 @@ addEventListener('storage', e => { if (e.key === KEY && e.newValue) { try { st =
 const SEEN = 'pixelpet.seen';
 function welcome() { try { const t = +localStorage.getItem(SEEN) || 0, g = Date.now() - t; if (st && st.hatchedAt && t && g > 6 * 36e5) msg = g > 2 * 864e5 ? esc(st.name) + ' missed you. Welcome back!' : esc(st.name) + ' is happy to see you again.'; } catch (e) {} }
 const seenNow = () => { try { localStorage.setItem(SEEN, Date.now()); } catch (e) {} };
-document.addEventListener('visibilitychange', () => { document.documentElement.classList.toggle('hid', document.hidden); if (document.hidden) { seenNow(); flushNow(); setBadge(); } else { try { navigator.clearAppBadge && navigator.clearAppBadge(); } catch (e) {} msg = ''; // Back from Google sign-in: link this phone to the account, then load the saved pet if it is a different one.
-function googleIn(tk) {
+document.addEventListener('visibilitychange', () => { document.documentElement.classList.toggle('hid', document.hidden); if (document.hidden) { seenNow(); flushNow(); setBadge(); } else { try { navigator.clearAppBadge && navigator.clearAppBadge(); } catch (e) {} msg = ''; // Back from sign-in: link this phone to the account, then load the saved pet if it is a different one.
+function signedIn(tk) {
   net = 'Signing in...'; draw();
-  Net.google(tk, st && st.hatchedAt ? st.name : '').then(j => {
-    const other = j.existing && !j.same, keep = other && st && st.hatchedAt && !confirm('Use the pet already saved on this Google account (' + j.nick + ')? Cancel keeps the pet on this phone and replaces the saved one.');
+  Net.login(tk, st && st.hatchedAt ? st.name : '').then(j => {
+    const other = j.existing && !j.same, keep = other && st && st.hatchedAt && !confirm('Use the pet already saved on this account (' + j.nick + ')? Cancel keeps the pet on this phone and replaces the saved one.');
     if (other && !keep) return Net.restoreMine().then(applyRestore);
     net = ''; tab = 'friends'; draw(); sync();
   }).catch(x => { net = esc(x.message); draw(); });
 }
 welcome(); seenNow(); draw(); sync();
-{ const tk = Net.open() ? Net.takeToken() : ''; if (tk) googleIn(tk); } } });
+} });
 addEventListener('pagehide', flushNow);
 addEventListener('online', () => { draw(true); sync(); }); addEventListener('offline', () => draw(true));
 setInterval(() => { if (st && st.hatchedAt) save(); }, 10000); // autosave on the phone every 10 seconds
