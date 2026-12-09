@@ -27,12 +27,11 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   assert.ok((await p.textContent('.flist')).includes('feeling good'), 'friend mood on the street');
   await p.click('[data-seg="f:notes"]'); assert.ok((await p.textContent('.letter')).includes('hello <b>x</b>') && !(await p.$('.letter b')), 'note is shown as plain text');
   await p.click('[data-seg="f:street"]'); await p.click('[data-visit="f1"]'); await p.fill('#nt', 'hi there'); await p.click('[data-a="pnote"]'); await p.waitForTimeout(300); assert.ok((await p.textContent('.bub')).includes('Note sent'), 'note sent'); await p.click('[data-a="back"]');
-  await p.click('[data-tab="play"]'); await p.click('[data-seg="p:set"]'); const c0 = await p.evaluate(() => st.coins); await p.click('[data-a="adopt"]'); await p.fill('#nm', 'Tuna'); await p.click('[data-a="start"]'); await p.waitForTimeout(200);
-  let pp = await p.evaluate(() => ({ n: st.name, o: st.others.map(x => x.name), c: st.coins, hatched: st.hatchedAt, pub: JSON.stringify(pub()).indexOf('others') }));
-  assert.deepStrictEqual([pp.n, pp.o, pp.c, !!pp.hatched, pp.pub], ['Tuna', ['Pip'], c0, false, -1], 'adopting keeps coins and shelves the old pet');
-  await p.evaluate(() => { st.hatchedAt = Date.now(); st.t = Date.now(); draw(); }); await p.click('[data-tab="pet"]'); await p.click('[data-petsw="0"]'); await p.waitForTimeout(200);
-  pp = await p.evaluate(() => ({ n: st.name, o: st.others.map(x => x.name), c: st.coins }));
-  assert.deepStrictEqual([pp.n, pp.o, pp.c], ['Pip', ['Tuna'], c0], 'switching back swaps pets, coins stay shared');
+  // Reset takes three steps: warning, typing the pet's name, then a 5 second wait. A wrong name or Keep my pet leaves everything alone.
+  await p.click('[data-tab="play"]'); await p.click('[data-seg="p:set"]'); assert.ok(!(await p.$('[data-a="adopt"]')), 'no Adopt button'); const nm0 = await p.evaluate(() => st.name);
+  await p.click('[data-a="rs1"]'); await p.click('[data-a="rs2"]'); await p.fill('#rn', 'nope'); await p.click('[data-a="rs3"]'); assert.ok(await p.$('#rn'), 'wrong name stays on step 2');
+  await p.fill('#rn', nm0.toUpperCase()); await p.click('[data-a="rs3"]'); assert.ok(await p.$eval('[data-a="rsgo"]', b => b.disabled), 'erase waits 5 seconds');
+  await p.click('[data-a="rscancel"]'); assert.strictEqual(await p.evaluate(() => st && st.name), nm0, 'Keep my pet leaves the pet alone'); await p.click('[data-tab="pet"]');
   // fishing and pop run end to end with scripted taps: a cast, a bite, a reel (hook held in the zone), a catch, then the game ends and pays
   const fz = await p.evaluate(() => { const c = document.createElement('canvas').getContext('2d'); const G = { kind: 'fish', cv: true, score: 0, bubbles: [], items: [], pt: [], fl: [], t: 0, rg: [], pop: 0 }; fishInit(G); const seen = {}; let guard = 0, caught = 0;
     for (let i = 0; i < 20000 && !G.over; i++) { G.t += .03; seen[G.ph] = 1; if (G.ph === 'aim' && G.k > .5) fishTap(G); else if (G.ph === 'bite' && G.k > .3) fishTap(G); else if (G.ph === 'reel') { const r = G.r; if (r.m > r.zc + 2) fishTap(G); } fishStep(c, G, .03); }
