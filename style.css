@@ -199,3 +199,21 @@ html:not(.calm) .pet.t-zoom .pb{animation:k-zoom .5s steps(6) 3}@keyframes k-zoo
 html:not(.calm) .pet.t-peek .pb{animation:k-peek 1.2s steps(6)}@keyframes k-peek{0%,100%{transform:translateY(0)}35%,65%{transform:translateY(16px)}}
 html:not(.calm) .pet.t-kiss .pb{animation:k-kiss .5s steps(2) 2}@keyframes k-kiss{50%{transform:translateY(-3px) rotate(-8deg)}}
 }
+/* ---- outings and focus (Stage 3) ---- */
+.lcd.scene{aspect-ratio:48/30;display:block;background:#9ad7f0}
+.scene .sky{position:absolute;inset:0}.scene .sky svg{position:absolute;inset:0;width:100%;height:100%}
+.scene .lay{position:absolute;left:0;top:0;width:200%;height:100%}.scene .lay svg{display:block;width:100%;height:100%}
+.scene .walker{position:absolute;left:26%;bottom:4%;width:30%}.scene .walker svg{display:block;width:100%;height:auto;image-rendering:pixelated}
+.scene .tag{position:absolute;left:6px;right:6px;top:6px;display:flex;justify-content:space-between;gap:6px;padding:3px 8px;background:var(--panel);color:var(--ink);font-size:16px;box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink)}.scene .tag b{font-weight:400}.scene .tag span{color:var(--soft)}
+.scene .tbar{position:absolute;left:0;right:0;bottom:0;height:8px;background:var(--ink)}.scene .tbar i{display:block;height:100%;background:var(--gold)}
+.cld{position:absolute;left:12%;top:14%;width:18%;height:7%;background:#fff;opacity:.7;box-shadow:6px -6px 0 -1px #fff,14px 0 0 0 #fff}.cld.c2{left:62%;top:30%;opacity:.5}
+.focus{text-align:center}.fscene{aspect-ratio:1;background:#bfe5a8;display:grid;place-items:center}.fscene .fpet{position:absolute;left:6%;bottom:6%;width:44%}.fscene .fpet svg{display:block;width:100%;height:auto;image-rendering:pixelated}
+.tr{width:40px;height:40px;image-rendering:pixelated}.tr.huge{width:62%;height:auto;position:absolute;right:4%;bottom:6%}.trees{display:flex;flex-wrap:wrap;gap:2px;margin:6px 3px}
+.ftime{font-family:var(--head);font-size:56px;line-height:1;margin:14px 0 8px;color:var(--paper)}
+@media(prefers-reduced-motion:no-preference){
+html:not(.calm) .scene .lay.far{animation:scr 36s linear infinite}html:not(.calm) .scene .lay.near{animation:scr 12s linear infinite}
+@keyframes scr{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+html:not(.calm) .scene .walker{animation:wk .4s steps(2) infinite}@keyframes wk{50%{transform:translateY(-3px) rotate(2deg)}}
+html:not(.calm) .cld{animation:cl 40s linear infinite}@keyframes cl{from{transform:translateX(0)}to{transform:translateX(-120%)}}
+html:not(.calm) .fscene .tr.huge{animation:grow .5s steps(4)}@keyframes grow{from{transform:scale(.7)}to{transform:scale(1)}}
+}

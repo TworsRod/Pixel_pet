@@ -7,7 +7,7 @@
   // ---- Garden: seeds from adventures grow in plots, ready hours later. Waiting never wilts anything.
   const ING = { daisy: 'Daisy', tulip: 'Tulip', berry: 'Berries', carrot: 'Carrot', herb: 'Herbs', mushroom: 'Mushroom', honey: 'Honey', nut: 'Acorn', fish: 'Fish', seaweed: 'Seaweed' };
   const SEEDS = { daisy: 6, tulip: 8, herb: 8, berry: 10, carrot: 12, mushroom: 16 }; // hours to grow
-  const LOOT = { garden: ['honey', 'herb', 'daisy'], beach: ['fish', 'seaweed', 'fish'], forest: ['mushroom', 'nut', 'honey'] };
+  const LOOT = { garden: ['honey', 'herb', 'daisy'], beach: ['fish', 'seaweed', 'fish'], forest: ['mushroom', 'nut', 'honey'], town: ['honey', 'nut', 'herb'], mountain: ['herb', 'mushroom', 'nut'], camp: ['mushroom', 'honey', 'berry'] };
   const plots = lv => 2 + (lv >= 5 ? 1 : 0) + (lv >= 10 ? 1 : 0);
   const init = s => s.seeds ? s : cp(s, { seeds: {}, pantry: {}, garden: [] });
   const add = (o, k, n) => cp(o, { [k]: Math.max(0, ((o || {})[k] || 0) + n) });
@@ -24,7 +24,7 @@
   }
   // Adventure loot: always a seed or two and one ingredient found on the way.
   function loot(s, place, rnd) {
-    s = init(s); const ids = Object.keys(SEEDS), seed = ids[Math.floor(rnd() * ids.length)], l = LOOT[place] || LOOT.garden, ing = l[Math.floor(rnd() * l.length)], n = place === 'forest' ? 2 : 1;
+    s = init(s); const ids = Object.keys(SEEDS), seed = ids[Math.floor(rnd() * ids.length)], l = LOOT[place] || LOOT.garden, ing = l[Math.floor(rnd() * l.length)], n = place === 'forest' || place === 'mountain' || place === 'camp' ? 2 : 1;
     return { s: cp(s, { seeds: add(s.seeds, seed, n), pantry: add(s.pantry, ing, 1) }), seed, n, ing };
   }
 

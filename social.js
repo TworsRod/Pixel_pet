@@ -75,7 +75,7 @@ const boardView = () => {
   <div class="lb">${rows.map(({ r }, i) => { const { svg } = pose(r.pet); return `<${r.me ? 'div' : 'button data-visit="' + esc(r.id) + '"'} class="lbr${r.me ? ' me' : ''}"><i class="rk" style="background:${medal[i] || 'var(--panel2)'}">${i + 1}</i><span class="mini sm">${svg}</span><span><b>${esc(r.nick)}${r.me ? ' (you)' : ''}</b><small>${esc(B[3](r.bd))}</small></span></${r.me ? 'div' : 'button'}>`; }).join('')}</div>
   <p class="say" style="font-size:16px">${friends.length ? '' : 'Only you so far. Friends appear once they join and sync. '}${w ? '' : 'Nobody has a score here yet. '}Friends' stats update about once a minute.</p>`;
 };
-const BK = ['coins', 'owned', 'streak', 'quests', 'micro', 'games', 'box', 'xp', 'tickets', 'pity', 'journal', 'visitDay', 'cards', 'monthly', 'album', 'ev', 'best', 'seeds', 'pantry', 'garden', 'recipes', 'museum', 'trick', 'prac', 'freeTrick', 'visAt', 'login', 'hi', 'story', 'stories', 'letters', 'letterWeek', 'qaPaid', 'bday', 'rooms', 'place', 'esc', 'storyAt', 'advDay'];
+const BK = ['coins', 'owned', 'streak', 'quests', 'micro', 'games', 'box', 'xp', 'tickets', 'pity', 'journal', 'visitDay', 'cards', 'monthly', 'album', 'ev', 'best', 'seeds', 'pantry', 'garden', 'recipes', 'museum', 'trick', 'prac', 'freeTrick', 'visAt', 'login', 'hi', 'story', 'stories', 'letters', 'letterWeek', 'qaPaid', 'bday', 'rooms', 'place', 'esc', 'storyAt', 'advDay', 'fday', 'forest'];
 const pickBK = o => Object.fromEntries(BK.filter(k => o && Object.prototype.hasOwnProperty.call(o, k)).map(k => [k, o[k]]));
 let lastProg = '', lastProgAt = 0;
 const progJson = () => JSON.stringify(Object.fromEntries(BK.filter(k => st[k] !== undefined).map(k => [k, st[k]])));
