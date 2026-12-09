@@ -8,7 +8,7 @@
   const ING = { daisy: 'Daisy', tulip: 'Tulip', berry: 'Berries', carrot: 'Carrot', herb: 'Herbs', mushroom: 'Mushroom', honey: 'Honey', nut: 'Acorn', fish: 'Fish', seaweed: 'Seaweed' };
   const SEEDS = { daisy: 6, tulip: 8, herb: 8, berry: 10, carrot: 12, mushroom: 16 }; // hours to grow
   const LOOT = { garden: ['honey', 'herb', 'daisy'], beach: ['fish', 'seaweed', 'fish'], forest: ['mushroom', 'nut', 'honey'], town: ['honey', 'nut', 'herb'], mountain: ['herb', 'mushroom', 'nut'], camp: ['mushroom', 'honey', 'berry'] };
-  const plots = lv => 2 + (lv >= 5 ? 1 : 0) + (lv >= 10 ? 1 : 0);
+  const PLOTLV = [1, 1, 3, 5, 7, 10, 13, 16], plots = lv => PLOTLV.filter(x => lv >= x).length; // 8 beds, each unlocked by level
   const init = s => s.seeds ? s : cp(s, { seeds: {}, pantry: {}, garden: [] });
   const add = (o, k, n) => cp(o, { [k]: Math.max(0, ((o || {})[k] || 0) + n) });
   function plant(s, i, seed, now, lv) {
@@ -129,6 +129,6 @@
   const qToday = now => { let h = 5; for (const c of dk(now)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return QS[h % QS.length]; };
   function answer(s, i, now) { const d = dk(now); if (!(i >= 0 && i < 4)) return { s, ok: false }; const n = cp(s, { qa: { d, a: i } }), first = s.qaPaid !== d; if (first) { n.qaPaid = d; return { s: give(n, 3), ok: true, first }; } return { s: n, ok: true, first: false }; }
 
-  const api = { ING, SEEDS, plots, init, plant, ready, harvest, loot, R, rkey, cook, TRICKS, SEQ, NEED, practice, freeTrick, CATCH, reel, shelve, STORIES, story, startStory, storyNow, choose, GAP, weekKey, letterDue, letter, bday, claimBday, QS, qToday, answer };
+  const api = { ING, SEEDS, PLOTLV, plots, init, plant, ready, harvest, loot, R, rkey, cook, TRICKS, SEQ, NEED, practice, freeTrick, CATCH, reel, shelve, STORIES, story, startStory, storyNow, choose, GAP, weekKey, letterDue, letter, bday, claimBday, QS, qToday, answer };
   if (typeof module !== 'undefined') module.exports = api; else root.Life = api;
 })(this);

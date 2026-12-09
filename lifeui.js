@@ -26,10 +26,8 @@ function gardenView() {
   if (ui.x === 'out') return h + `<p class="say bub" aria-live="polite">${msg || 'Where to today?'}</p>` + advBox() + storyBox() + cardBox();
   h += `<p class="say bub" aria-live="polite">${msg || 'Plant a seed, come back later, harvest. Nothing ever wilts.'}</p><h2 class="grp">Seeds</h2>`;
   h += seeds.length ? `<div class="chips">${seeds.map(k => ingChip(k, st.seeds[k], `data-seed="${k}"`, selSeed === k)).join('')}</div><p class="say">${selSeed ? 'Now tap an empty plot.' : 'Tap a seed, then an empty plot. Adventures bring more seeds.'}</p>` : '<p class="say">No seeds right now. Adventures bring them home.</p>';
-  h += `<div class="plots">${Array.from({ length: n }, (_, i) => { const p = g[i];
-    if (!p) return `<button class="plot" data-plot="${i}"><span class="bigic">${ic('sprout')}</span><b>Empty</b><small>plot ${i + 1}</small></button>`;
-    const r = Life.ready(p, now); return `<button class="plot${r ? ' ripe' : ''}" data-plot="${i}"><span class="bigic">${ic(r ? 'bloom' : 'sprout')}</span><b>${Life.ING[p.seed]}</b><small>${r ? 'Ready, tap to harvest' : 'Ready in ' + left(p.t + Life.SEEDS[p.seed] * 36e5 - now)}</small></button>`; }).join('')}</div>`;
-  if (n < 4) h += `<p class="say">More plots unlock at level ${n < 3 ? 5 : 10}.</p>`;
+  h += gardenScene(n, g, now);
+  if (n < Life.PLOTLV.length) h += `<p class="say">${Life.PLOTLV.length - n} more ${Life.PLOTLV.length - n === 1 ? 'bed' : 'beds'} to unlock. Next one at level ${Life.PLOTLV[n]}.</p>`;
   h += `<h2 class="grp">Pantry and cooking</h2>` + (pan.length ? `<div class="chips">${pan.map(k => ingChip(k, st.pantry[k], `data-ing="${k}"`, cookSel.indexOf(k) >= 0)).join('')}</div>` : '<p class="say">Harvest crops or find ingredients on adventures.</p>');
   if (cookSel.length === 2) h += `<button class="big small" data-a="cook">Cook ${Life.ING[cookSel[0]]} + ${Life.ING[cookSel[1]]}</button>`; else if (pan.length) h += '<p class="say">Pick two ingredients to cook a dish for ' + esc(st.name) + '. Try the same one twice too.</p>';
   const rs = st.recipes || [];

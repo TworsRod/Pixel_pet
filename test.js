@@ -124,6 +124,7 @@ console.log('wardrobe ok');
   const j = Object.assign({}, s, { journal: [{ t: n - H, x: 'Back from an adventure' }, { t: n - 2 * H, x: 'Finished 10 minutes of focus time' }], best: 5 }); if (!L.letterDue(j, n)) throw new Error('letter due'); const lt2 = L.letter(j, n); if (!/1 adventure/.test(lt2.text) || /undefined/.test(lt2.text) || L.letterDue(lt2.s, n + 864e5) || !L.letterDue(lt2.s, n + 8 * 864e5)) throw new Error('letter');
   const hb = Object.assign({}, s, { hatchedAt: new Date(2026, 4, 10, 12).getTime() }); if (!L.bday(hb, n) || L.bday(hb, n + 864e5) || L.bday(Object.assign({}, hb, { hatchedAt: n - 864e5 * 3 }), n)) throw new Error('bday'); const cb = L.claimBday(hb, n); if (!cb.ok || cb.s.coins !== 30 || cb.s.tickets !== 1 || L.claimBday(cb.s, n).ok) throw new Error('claim bday');
   const qq = L.qToday(n); if (qq !== L.qToday(n + 1000) || qq[1].length !== 4) throw new Error('question'); const an = L.answer(s, 2, n); if (an.s.qa.a !== 2 || an.s.coins !== 3 || L.answer(an.s, 1, n).s.coins !== 3) throw new Error('answer');
+  if (L.plots(1) !== 2 || L.plots(5) !== 4 || L.plots(16) !== 8 || L.plots(99) !== 8) throw new Error('beds by level');
   console.log('life ok');
 }
 { // no mashing: every care button needs a reason
