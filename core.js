@@ -65,8 +65,9 @@ function pose(p) {
   const l = look(s, g), v = { m, svg: dyeSvg(sprite(s.species, s.color, m, l.k, s.wear, l.form), s), room: roomView(s, m, g) }; if (poseCache.size > 40) poseCache.clear(); poseCache.set(key, v); return Object.assign({ s }, v);
 }
 const PRICE = { hat: 90, neck: 60, face: 75, back: 150, wall: 45, floor: 45, deco: 60, rug: 60, left: 75, right: 75 }, PRICE_ID = { crown: 180, tophat: 120, shades: 105, wizard: 180, chef: 90, flower: 75, bell: 60, medal: 105, rosy: 90, starry: 135, wings: 195, fairy: 135, sofa: 150, vase: 75, globe: 105, snowman: 90, moon: 75, santa: 120, antlers: 105, pumpkin: 105, xmastree: 120, armchair: 135, bookcase: 120, toybox: 105, fishbowl: 90, teddy: 90, tree: 120, shelf: 90, clock: 75, stars: 75, meadow: 75, heart: 90, catears: 90, bunnyears: 105, halo: 135, cowboy: 120, sprout: 75, pirate: 150, heartg: 105, nerd: 90, goggles: 120, lei: 75, pearls: 135, bandana: 75, scarf3: 60, pendant: 150, backpack: 120, batwings: 195, butterfly: 210, cape2: 150, beanbag: 105, tv: 150, piano: 240, fireplace: 225, palm: 105, telescope: 165, easel: 135, trophy: 180, rainbow: 90, mirror: 120, fairylights: 105, landscape: 135, flag: 75, sun: 120, starrug: 105, leaf: 75, checker: 90, marble: 90, carpet: 75, sand: 60 };
+Object.assign(PRICE_ID, Sprites.PRICES);
 const keyOf = (g, k, id) => g + '.' + k + '.' + id;
-const priceOf = (g, k, id) => !id || id === 'none' || (g === 'room' && (Sprites.DEF[k] === id || defOf(k) === id)) ? 0 : PRICE_ID[id] || PRICE[k];
+const priceOf = (g, k, id) => !id || id === 'none' || (g === 'room' && ((Sprites.DEF[k] === id && (!st.blank || k === 'wall' || k === 'floor')) || (curPlace() !== 'home' && defOf(k) === id))) ? 0 : PRICE_ID[id] || PRICE[k];
 const isOwned = (g, k, id) => priceOf(g, k, id) === 0 || (st.owned || []).indexOf(keyOf(g, k, id)) >= 0;
 // Old saves: everything already worn counts as owned, and a one-time starter purse lets you try the shop.
 function migrate() {

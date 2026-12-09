@@ -29,6 +29,14 @@ console.log('all good');
 const S = require('./sprites.js');
 assert.deepStrictEqual(S.cleanWear({ hat: 'party', neck: '<b>', x: 1 }), { hat: 'party' });
 assert.deepStrictEqual(S.cleanRoom({ wall: 'mint', rug: 'none', left: 'nope', wall2: 1 }), { wall: 'mint', rug: 'none' });
+// Catalogue: 50+ of everything, unique lowercase ids (the server checks ids), every item priced, everything draws.
+const cats = { hat: S.ITEMS.hat, neck: S.ITEMS.neck, face: S.ITEMS.face, back: S.ITEMS.back, wall: S.WALLS, floor: S.FLOORS, deco: S.ROOM.wall, rug: S.ROOM.rug, furniture: S.ROOM.floor }, seen = {};
+Object.keys(cats).forEach(k => { const ids = Object.keys(cats[k]); assert.ok(ids.length >= 50, k + ' has ' + ids.length); ids.forEach(i => { assert.ok(/^[a-z0-9]+$/.test(i), 'id ' + i); if (i !== 'pumpkin') assert.ok(!seen[i], 'duplicate id ' + i); seen[i] = 1; assert.ok(S.nameOf(k === 'furniture' ? 'left' : k, i), 'name ' + i); }); });
+const priced = new Set(Object.keys(S.PRICES)); ['wall', 'floor'].forEach(k => Object.keys(cats[k]).forEach(i => { if (S.DEF[k] !== i && !['ocean', 'sunset', 'forest', 'cocoa', 'mint', 'lilac', 'night', 'sky', 'dusk', 'blush', 'marble', 'carpet', 'sand', 'plank', 'tile', 'grass', 'slate'].includes(i)) assert.ok(priced.has(i), 'unpriced ' + i); }));
+assert.ok(S.ITEMS.hat.unihorn && S.ITEMS.back.uniwings && S.ITEMS.neck.unirainbow && S.ITEMS.face.uniglass && S.ROOM.floor.unicornstat && S.ROOM.rug.unicloudrug && S.WALLS.unicloud && S.FLOORS.unifloor && S.ROOM.wall.unibanner, 'unicorn set');
+assert.deepStrictEqual(S.cleanRoom({ rug: 'r7', deco: 'p12', wall: 'g20', floor: 'h3', left: 'unicornstat' }), { rug: 'r7', deco: 'p12', wall: 'g20', floor: 'h3', left: 'unicornstat' }, 'level unlocks and new furniture pass cleanRoom');
+assert.deepStrictEqual(S.cleanRoom({ rug: 'r99999', deco: 'p-1' }), {}, 'bad generated ids are dropped');
+assert.ok(S.scene({ rug: 'r5', deco: 'p4', wall: 'unicloud', floor: 'unifloor', left: 'popcorn' }, '', '').length > 500, 'scene draws');
 S.ids.forEach(id => { const w = { hat: 'crown', neck: 'bow', face: 'shades', back: 'cape' }; assert.ok(S.scene({ rug: 'none', left: 'none' }, S.inner(id, 'happy', 1, w)).includes('<svg'), id); });
 console.log('wardrobe ok');
 { // adventures
