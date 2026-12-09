@@ -47,7 +47,7 @@ function popAt(e) {
   if (Object.keys(popped).length >= SUDX.length && !cfx.done) { cfx.done = 1; msg = esc(st.name) + ' is squeaky clean. Every bubble popped!'; Sfx.play('sparkle'); draw(); }
 }
 $.addEventListener('pointerdown', popAt); $.addEventListener('pointermove', popAt);
-$.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('.btns button:not(.off)') && navigator.vibrate) { try { navigator.vibrate(8); } catch (x) {} } }, { passive: true });
+$.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('.btns button:not(.off)') && navigator.vibrate && prefs.buzz) { try { navigator.vibrate(8); } catch (x) {} } }, { passive: true });
 const BARFOR = { feed: 'hunger', play: 'fun', wash: 'clean', sleep: 'energy' };
 // What each care button does. Feed drops a food, Play rolls a toy, Wash covers the pet in bubbles you can pop.
 function careReact(a, was) {

@@ -25,9 +25,7 @@ const noteCompose = f => `<h2 class="grp">Private note</h2><label class="nm">Not
 // ---- pets
 const PETF = ['species', 'color', 'name', 'hatchedAt', 'createdAt', 't', 'hunger', 'fun', 'energy', 'clean', 'asleep', 'keepBaby', 'dye', 'finish', 'wear', 'buddy', 'care', 'quirk', 'tricks', 'trick', 'prac', 'freeTrick', 'hugAsk', 'sleepAt', 'form'];
 const petSnap = s => Object.fromEntries(PETF.filter(k => s[k] !== undefined).map(k => [k, s[k]]));
-const MAXPETS = 3;
 let rs = 0, rsAt = 0; // reset steps: 0 none, 1 warned, 2 name typed check, 3 final countdown
-const petNames = () => [st.name].concat((st.others || []).map(o => o.name));
 function petSwitch(i) {
   const o = (st.others || [])[i]; if (!o || st.trip || (st.focus && st.focus.end > Date.now())) return false;
   const others = st.others.slice(); others[i] = petSnap(st); const s = Object.assign({}, st); PETF.forEach(k => delete s[k]);
