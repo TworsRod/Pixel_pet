@@ -9,7 +9,7 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   await p.goto('http://localhost:8131/'); await p.evaluate(v => { localStorage.setItem('pixelpet.v1', v); localStorage.setItem('pixelpet.net', '{"id":"me","key":"k"}'); }, JSON.stringify(pet)); await p.reload(); await p.waitForTimeout(1200);
   assert.ok(await p.$('.tour'), 'tour shows first time'); await p.click('[data-tour="next"]'); await p.click('[data-tour="back"]'); await p.click('[data-tour="skip"]'); await p.waitForTimeout(150); assert.ok(!(await p.$('.tour')), 'tour closes');
   for (const t of ['pet', 'garden', 'play', 'wardrobe', 'friends']) { await p.click(`[data-tab="${t}"]`); await p.waitForTimeout(150); assert.ok((await p.textContent('#app')).length > 50, t); }
-  await p.click('[data-tab="garden"]'); await p.click('[data-seg="x:gar"]'); await p.click('[data-seed="daisy"]'); await p.click('[data-plot="0"]'); assert.ok(await p.$('.plot:not(.ripe) small'), 'planted'); await p.click('[data-ing="daisy"]').catch(() => {});
+  await p.click('[data-tab="garden"]'); await p.click('[data-seg="x:gar"]'); await p.click('[data-seed="daisy"]'); await p.click('[data-plot="0"]'); assert.ok(await p.$('.gp:not(.ripe):not(.lock) small'), 'planted'); await p.click('[data-ing="daisy"]').catch(() => {});
   await p.click('[data-tab="pet"]'); await p.click('[data-place="yard"]'); assert.ok(await p.$('.chip.sel[data-place="yard"]'), 'yard'); await p.click('[data-place="home"]');
   await p.click('[data-tab="wardrobe"]'); await p.click('[data-seg="w:room"]'); await p.click('[data-pc="plant"]'); assert.ok(await p.$('[data-a="pcdel"]'), 'decor piece');
   await p.click('[data-tab="friends"]'); assert.ok(await p.$('svg.map'), 'map');

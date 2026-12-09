@@ -146,7 +146,7 @@ html:not(.calm) .lc.now:not(.done){animation:chipin .5s steps(3) infinite altern
 /* ---- pet reactions (Stage 2) ---- */
 .fxl{position:absolute;inset:0;pointer-events:none;overflow:hidden}.fxl i{position:absolute;left:var(--x);width:22px;height:22px;opacity:0;margin-left:-11px}.fxl i svg{width:100%;height:100%;display:block}
 .fxl.up i{bottom:34%}.fxl.dn i{top:0}
-.dim{position:absolute;inset:0;background:#141a46;opacity:.4;pointer-events:none}
+.nightdim{position:absolute;inset:0;background:#141a46;opacity:.4;pointer-events:none}
 .blanket{position:absolute;left:34%;width:32%;bottom:5%;pointer-events:none;image-rendering:pixelated}
 .zz{position:absolute;right:calc(18% + var(--o) * 7%);top:34%;font-family:var(--head);font-weight:400;font-size:var(--s);color:var(--paper);text-shadow:2px 2px 0 var(--ink);opacity:.9}
 .snore{position:absolute;left:61%;top:50%;width:12px;height:12px;background:#bfe9ff;box-shadow:0 0 0 3px var(--ink)}
@@ -216,4 +216,20 @@ html:not(.calm) .scene .lay.far{animation:scr 36s linear infinite}html:not(.calm
 html:not(.calm) .scene .walker{animation:wk .4s steps(2) infinite}@keyframes wk{50%{transform:translateY(-3px) rotate(2deg)}}
 html:not(.calm) .cld{animation:cl 40s linear infinite}@keyframes cl{from{transform:translateX(0)}to{transform:translateX(-120%)}}
 html:not(.calm) .fscene .tr.huge{animation:grow .5s steps(4)}@keyframes grow{from{transform:scale(.7)}to{transform:scale(1)}}
+}
+/* ---- garden (Stage 4) ---- */
+.garden{position:relative;aspect-ratio:48/60;margin:10px 3px;background:#6fcf6a;box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink);overflow:hidden}
+.gbg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.gp{position:absolute;display:block;padding:0;border:0;background:none;color:var(--ink);text-align:center}.gp .pa{display:block;width:100%;height:auto;image-rendering:pixelated}
+.gp small{display:block;margin-top:2px;font-size:15px;line-height:1;color:var(--ink);background:var(--panel);box-shadow:0 0 0 2px var(--ink);white-space:nowrap;overflow:hidden}
+.gp.lock .pa{opacity:.95}.gp.lock small{background:#c98a5a}
+.gp:not(.lock):active{transform:translateY(2px)}
+.gp.ripe small{background:var(--gold)}
+.gwalk{position:absolute;left:0;top:47%;width:15%;pointer-events:none}.gwalk svg{display:block;width:100%;height:auto;image-rendering:pixelated}
+.gp .sp1,.gp .sp2{position:absolute;width:6px;height:6px;background:#fff;box-shadow:0 0 0 2px #ffd13f;top:8%;left:12%}.gp .sp2{left:72%;top:32%}
+@media(prefers-reduced-motion:no-preference){
+html:not(.calm) .gwalk{animation:gw 24s steps(60) infinite alternate}@keyframes gw{from{transform:translateX(0)}to{transform:translateX(560%)}}
+html:not(.calm) .gwalk svg{animation:wk .4s steps(2) infinite}
+html:not(.calm) .gp.ripe .pa{animation:ripe .8s steps(2) infinite}@keyframes ripe{50%{transform:translateY(-2px)}}
+html:not(.calm) .gp .sp1,html:not(.calm) .gp .sp2{animation:tw 1.2s steps(3) infinite}@keyframes tw{50%{opacity:0;transform:scale(.4)}}
 }
