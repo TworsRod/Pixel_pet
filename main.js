@@ -34,13 +34,14 @@ function view0() {
 let lastHtml = '';
 function draw(idle) { if (idle && (game && game.cv || breathing || hatching || train)) return; const h = view(); if (idle && h === lastHtml) return; $.innerHTML = lastHtml = h; if (game && game.cv) arcMount(); if (showT) { const t = showT; setTimeout(() => { if (showT === t) showT = ''; }, 1500); } }
 $.addEventListener('change', e => { const g = e.target.dataset && e.target.dataset.gen; if (!g) return; const v = e.target.value;
-  if (g === 'dye') st.dye = v === 'd0' ? '' : v; else if (g === 'fin') st.finish = v === 'f0' ? '' : cleanFin(v); else { const o = Object.assign({}, getRoom()); if (/0$/.test(v)) delete o[g]; else o[g] = v; setRoom(o); }
+  if (g === 'dye') st.dye = v === 'd0' ? '' : v; else if (g === 'fin') st.finish = v === 'f0' ? '' : cleanFin(v); else { const o = Object.assign({}, getRoom()); if (/^[a-z]0$/.test(v)) delete o[g]; else o[g] = v; setRoom(o); }
   save(); queueSync(); draw(); });
 $.addEventListener('input', e => { if (e.target.id === 'nm') draft.name = e.target.value; });
 $.addEventListener('click', e => {
   const b = e.target.closest('[data-a],[data-sp],[data-col],[data-tab],[data-visit],[data-set],[data-keep],[data-adv],[data-buddy],[data-focus],[data-hit],[data-hc],[data-pref],[data-note],[data-amb],[data-g],[data-ct],[data-mc],[data-deal],[data-login],[data-mood],[data-snap],[data-roll],[data-giftitem],[data-notesend],[data-seg],[data-seed],[data-plot],[data-ing],[data-story],[data-choose],[data-free],[data-prac],[data-show],[data-watch],[data-qa],[data-fish],[data-place],[data-pc],[data-acc],[data-dec],[data-tour]'); if (!b) return;
   const d = b.dataset; msg = ''; if (prefs.amb && !Sfx.ambOn()) Sfx.amb(prefs.amb);
-  if (d.seg) { const [g, v] = d.seg.split(':'); ui[g] = v; draw(); return; }
+  if (d.seg) { const [g, v] = d.seg.split(':'); ui[g] = v; if (g === 'wc' || g === 'rc' || g === 'w') ui.wn = 12; draw(); return; }
+  if (d.a === 'wmore') { ui.wn = (ui.wn || 12) + 12; draw(); return; }
   if (d.tour) { tour.click(d.tour); return; }
   if (reactClick(d) || outingClick(d) || lifeClick(d) || worldClick(d)) return;
   if (d.tab && game) { arcStop(); clearInterval(gtick); game = null; }
@@ -85,7 +86,7 @@ $.addEventListener('click', e => {
   if (d.deal) { const [g, k, id] = d.deal.split('.'); if (deals().indexOf(d.deal) < 0 || isOwned(g, k, id)) { draw(); return; } const r = Pet.buy(st, d.deal, dealPrice(d.deal)); st = r.s; msg = r.ok ? 'Bought the ' + optName(g, k, id).toLowerCase() + ' at 30% off. Wear it from the lists below.' : r.msg; Sfx.play(r.ok ? 'buy' : 'err'); if (r.ok) { jot('Got a ' + optName(g, k, id).toLowerCase() + ' from the daily deals'); save(); } draw(); return; }
   if (d.sp) { draft.species = d.sp; draft.name = (document.getElementById('nm') || {}).value; draw(); return; }
   if (d.col) { draft.color = d.col; draft.name = (document.getElementById('nm') || {}).value; draw(); return; }
-  if (d.a === 'start') { st = Pet.fresh(draft.species, draft.color, (document.getElementById('nm').value.trim() || 'Mochi').slice(0, 12), Date.now()); migrate(); }
+  if (d.a === 'start') { st = Pet.fresh(draft.species, draft.color, (document.getElementById('nm').value.trim() || 'Mochi').slice(0, 12), Date.now()); st.blank = 1; st.room = { deco: 'none', rug: 'none', left: 'none', right: 'none' }; migrate(); }
   else if (d.a === 'tap') { eggTap(); return; }
   else { const r = Pet.act(st, d.a, Date.now()); st = r.s; msg = r.msg; Sfx.play(r.ok ? 'ok' : 'err'); if (r.ok) { const e = Pet.earn(st, d.a, Date.now()); st = e.s; msg += ' +' + e.gain + ' coins'; msg += careReact(d.a); } }
   confirmReset = false; if (st) { save(); queueSync(); } draw();

@@ -1,6 +1,6 @@
 // Pet art lives in petpx.js (hand-drawn dogs, cats and birds, baby and adult forms). This file draws them,
 // adds the wardrobe (hats, scarves, glasses, cape) and the room. Items and room furniture are small shape lists rasterised at load.
-// ops: ['e',cx,cy,rx,ry,key,'o'] ellipse  ['p',[x,y,x,y,...],key,'o'] polygon  ['r',x,y,w,h,key] rect  ['x',[[x,y],...],key] pixels   ('o' = draw an inner contour)
+// ops: ['g',x,y,['..ab.','.aab.'],] picture rows, one palette key per cell ('.' = empty; room items only)  ['e',cx,cy,rx,ry,key,'o'] ellipse  ['p',[x,y,x,y,...],key,'o'] polygon  ['r',x,y,w,h,key] rect  ['x',[[x,y],...],key] pixels   ('o' = draw an inner contour)
 (function (root) {
   const N = 32;
   const mix = (h, t, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.substr(i, 2), 16) * (1 - k) + parseInt(t.substr(i, 2), 16) * k).toString(16).padStart(2, '0')).join('');
@@ -36,10 +36,11 @@
         const px = x + .5, py = y + .5;
         if (t === 'e') {
           const [, cx, cy, rx, ry, k] = op, dx = (px - cx) / rx, dy = (py - cy) / ry;
-          if (dx * dx + dy * dy <= 1) { const c = pal[k], s = dx + dy; put(x, y, c === null || shade === false ? c : s < -.8 ? mix(c, '#ffffff', .26) : s > .75 ? mix(c, '#000000', .2) : c); }
+          if (dx * dx + dy * dy <= 1) { const c = pal[k], s = dx + dy; put(x, y, c == null || shade === false ? c : s < -.8 ? mix(c, '#ffffff', .26) : s > .75 ? mix(c, '#000000', .2) : c); }
         } else if (t === 'p') { if (inPoly(px, py, op[1])) put(x, y, pal[op[2]]); }
         else if (t === 'r') { const [, rx, ry, w, h, k] = op; if (x >= rx && x < rx + w && y >= ry && y < ry + h) put(x, y, pal[k]); }
         else if (t === 'x') { if (op[1].some(([a, c]) => a === x && c === y)) put(x, y, pal[op[2]]); }
+        else if (t === 'g') { const ch = (op[3][y - op[2]] || '')[x - op[1]]; if (ch && ch !== '.' && pal[ch] !== undefined) put(x, y, pal[ch]); }
       }
     });
     const at = (x, y) => (g[y] || [])[x] || null;
@@ -132,6 +133,7 @@
       const t = op[0];
       if (t === 'e') return ['e', ax + op[1] * s, ay + op[2] * s, op[3] * s, op[4] * s].concat(op.slice(5));
       if (t === 'p') return ['p', op[1].map((v, i) => i % 2 ? ay + v * s : ax + v * s), op[2]].concat(op.slice(3));
+      if (t === 'g') return ['g', R(ax + op[1] * s), R(ay + op[2] * s), op[3]];
       if (t === 'r') return ['r', R(ax + op[1] * s), R(ay + op[2] * s), Math.max(1, R(op[3] * s)), Math.max(1, R(op[4] * s)), op[5]];
       return ['x', op[1].map(([x, y]) => [R(ax + x * s), R(ay + y * s)]), op[2]];
     });
@@ -143,7 +145,8 @@
     let ops;
     if (it.eyes) {
       const e = b.eyes, cs = [e[0], e[e.length - 1]].map(([x, y, w, h]) => [x + w / 2, y + h / 2]), r = Math.max(2.4, Math.max(e[0][2], e[0][3]) / 2 + 1.4);
-      ops = cs.flatMap(c => it.eyes(c, r)).concat([['r', Math.round(cs[0][0] + r - .5), Math.round(cs[0][1] - 1), Math.max(1, Math.round(cs[1][0] - cs[0][0] - 2 * r + 1)), 1, it.bridge]]);
+      ops = cs.flatMap((c, i) => it.which === undefined || it.which === i ? it.eyes(c, r, i) : []);
+      if (it.bridge && it.which === undefined) ops.push(['r', Math.round(cs[0][0] + r - .5), Math.round(cs[0][1] - 1), Math.max(1, Math.round(cs[1][0] - cs[0][0] - 2 * r + 1)), 1, it.bridge]);
     } else ops = place(it.ops, anchors(b)[slot === 'back' ? 'neck' : slot]);
     return (lcache[ck] = paint(raster(ops, it.pal, N, N, false), it.eyes ? null : mix(Object.values(it.pal).filter(Boolean)[0], '#000000', .55), 1));
   }
@@ -226,6 +229,44 @@
   const genRoom = (id, p) => { const m = new RegExp('^' + p + '(\\d{1,4})$').exec(id || ''); if (!m) return null; const h = (m[1] * 47) % 360; return p === 'g' ? ['hsl(' + h + ',55%,88%)', 'hsl(' + h + ',45%,78%)'] : ['hsl(' + (h + 20) % 360 + ',40%,68%)', 'hsl(' + (h + 20) % 360 + ',40%,58%)']; };
   const cleanDye = d => /^d\d{1,3}$/.test(d || '') ? d : '';
   const dye = (markup, d) => cleanDye(d) ? `<g style="filter:hue-rotate(${(d.slice(1) * 37) % 360}deg)">${markup}</g>` : markup;
+  const hexc = (h, sa, l) => { h = (h % 360 + 360) % 360; sa /= 100; l /= 100; const a = sa * Math.min(l, 1 - l), f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); };
+  const GEN = /^([ghrp])(\d{1,4})$/;
+  // Level unlocks r<n> (rug) and p<n> (poster) are drawn from the number, like wallpaper and floors.
+  const genRug = id => { const m = GEN.exec(id || ''); if (!m || m[1] !== 'r') return null; const h = m[2] * 53 % 360, n = m[2] % 4, pal = { a: hexc(h, 55, 62), b: hexc(h + 25, 60, 84), c: hexc(h + 180, 55, 58) };
+    return { name: 'Rug ' + m[2], pal, ops: [['e', 24, 38, 17, 4.5, 'a', 'o'], ['e', 24, 38, 13, 3.2, 'b']].concat(n === 0 ? [['e', 24, 38, 7, 1.8, 'c']] : n === 1 ? [['x', Array.from({ length: 9 }, (_, i) => [14 + i * 3, 38 + (i % 2 ? 1 : -1)]), 'c']] : n === 2 ? [['r', 20, 36, 8, 4, 'c']] : [['x', [[18, 37], [24, 36], [30, 37], [21, 40], [27, 40]], 'c']]) }; };
+  const genPoster = id => { const m = GEN.exec(id || ''); if (!m || m[1] !== 'p') return null; const h = m[2] * 61 % 360, n = m[2] % 5, pal = { f: hexc(h, 40, 40), p: hexc(h + 40, 60, 90), a: hexc(h + 180, 60, 55), b: hexc(h + 90, 65, 65) };
+    return { name: 'Poster ' + m[2], pal, ops: [['r', 32, 6, 10, 9, 'f', 'o'], ['r', 33, 7, 8, 7, 'p']].concat(n === 0 ? [['e', 37, 11, 2.6, 2.6, 'a']] : n === 1 ? [['p', [34, 13, 37, 8, 40, 13], 'a']] : n === 2 ? [['r', 34, 8, 2, 5, 'a'], ['r', 38, 8, 2, 5, 'b']] : n === 3 ? [['x', [[35, 9], [38, 10], [36, 12], [40, 12]], 'a']] : [['e', 37, 11, 3, 1.5, 'b'], ['e', 37, 11, 1.2, 1.2, 'a']]) }; };
+  const nameOf = (k, id) => NAMES[id] || (k === 'wall' || k === 'floor' ? (GEN.test(id) ? (k === 'wall' ? 'Wallpaper ' : 'Floor ') + id.slice(1) : id[0].toUpperCase() + id.slice(1)) : ((({ deco: ROOM.wall, rug: ROOM.rug, left: ROOM.floor, right: ROOM.floor })[k] || {})[id] || genRug(id) || genPoster(id) || {}).name) || id;
+  // Wallpaper and floor patterns. A wall is [base, mark, pattern], a floor is the same.
+  const rc = (x, y, w, h, c, o) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"${o ? ` fill-opacity="${o}"` : ''}/>`;
+  const WP = {
+    stripe: c => { let s = ''; for (let x = 0; x < 48; x += 6) s += rc(x, 0, 3, 30, c, .35); return s; },
+    plain: () => '',
+    hstripe: c => { let s = ''; for (let y = 2; y < 28; y += 6) s += rc(0, y, 48, 3, c, .35); return s; },
+    dots: c => { let s = ''; for (let y = 2, r = 0; y < 28; y += 5, r++) for (let x = r % 2 ? 4 : 1; x < 48; x += 6) s += rc(x, y, 2, 2, c, .5); return s; },
+    check: c => { let s = ''; for (let y = 0; y < 30; y += 5) for (let x = 0; x < 48; x += 5) if ((x / 5 + y / 5) % 2) s += rc(x, y, 5, 5, c, .3); return s; },
+    brick: c => { let s = ''; for (let y = 3, r = 0; y < 30; y += 4, r++) { s += rc(0, y, 48, 1, c, .55); for (let x = r % 2 ? 3 : 0; x < 48; x += 6) s += rc(x, y - 3, 1, 3, c, .55); } return s; },
+    diamond: c => { let s = ''; for (let y = 0; y < 30; y += 8) for (let x = (y / 8 % 2) * 4; x < 48; x += 8) s += `<path d="M${x} ${y + 4}L${x + 4} ${y}L${x + 8} ${y + 4}L${x + 4} ${y + 8}Z" fill="${c}" fill-opacity=".25"/>`; return s; },
+    star: c => { let s = ''; for (let y = 3, r = 0; y < 28; y += 8, r++) for (let x = r % 2 ? 8 : 4; x < 46; x += 9) s += rc(x, y + 1, 3, 1, c, .7) + rc(x + 1, y, 1, 3, c, .7); return s; },
+    heart: c => { let s = ''; for (let y = 3, r = 0; y < 28; y += 8, r++) for (let x = r % 2 ? 8 : 4; x < 46; x += 9) s += rc(x, y, 1, 1, c, .7) + rc(x + 2, y, 1, 1, c, .7) + rc(x, y + 1, 3, 1, c, .7) + rc(x + 1, y + 2, 1, 1, c, .7); return s; },
+    panel: c => { let s = rc(0, 21, 48, 1, c, .6); for (let x = 0; x < 48; x += 8) s += rc(x, 0, 1, 30, c, .55); return s; },
+    bands: c => rc(0, 8, 48, 8, c, .22) + rc(0, 16, 48, 14, c, .22),
+    sparkle: () => { let s = ''; [[4, 3], [13, 9], [22, 4], [31, 12], [40, 5], [8, 17], [18, 21], [27, 18], [36, 24], [44, 15], [3, 26], [12, 28], [30, 27]].forEach(([x, y]) => { s += rc(x, y, 1, 1, '#ffffff', .9); }); return s; },
+    wave: c => { let s = ''; for (let y = 4; y < 30; y += 6) for (let x = 0; x < 48; x += 2) s += rc(x, y + (x / 2 % 2), 2, 1, c, .6); return s; },
+    zig: c => { let s = ''; for (let y = 3; y < 30; y += 6) for (let x = 0; x < 48; x += 2) s += rc(x, y + (x / 2 % 4 < 2 ? x / 2 % 2 : 1 - x / 2 % 2), 2, 1, c, .6); return s; }
+  };
+  const FP = {
+    plank: c => { let s = ''; for (let y = 33; y < 44; y += 4) s += rc(0, y, 48, 1, c, .6); for (let y = 30, r = 0; y < 44; y += 4, r++) for (let x = (r % 2) * 5; x < 48; x += 10) s += rc(x, y, 1, 4, c, .6); return s; },
+    tile: c => { let s = ''; for (let y = 36; y < 44; y += 6) s += rc(0, y, 48, 1, c, .7); for (let x = 0; x < 48; x += 8) s += rc(x, 30, 1, 14, c, .7); return s; },
+    check: c => { let s = ''; for (let y = 30, r = 0; y < 44; y += 4, r++) for (let x = (r % 2) * 4; x < 48; x += 8) s += rc(x, y, 4, 4, c, .55); return s; },
+    stripe: c => { let s = ''; for (let y = 31; y < 44; y += 4) s += rc(0, y, 48, 2, c, .5); return s; },
+    cobble: c => { let s = ''; for (let y = 30, r = 0; y < 44; y += 4, r++) for (let x = (r % 2) * 4; x < 48; x += 8) s += rc(x + 1, y + 1, 6, 2, c, .5); return s; },
+    herring: c => { let s = ''; for (let y = 30; y < 44; y += 4) for (let x = 0; x < 48; x += 4) s += rc(x, y + (x / 4 % 2) * 2, 3, 1, c, .7) + rc(x + 3, y + (x / 4 % 2) * 2 + 1, 1, 2, c, .5); return s; },
+    plain: () => '',
+    grass: c => { let s = ''; for (let y = 31, r = 0; y < 44; y += 3, r++) for (let x = r % 2 ? 2 : 5; x < 48; x += 7) s += rc(x, y, 1, 2, c, .8) + rc(x + 1, y + 1, 1, 1, c, .8); return s; },
+    sand: c => { let s = ''; for (let y = 31, r = 0; y < 44; y += 4, r++) for (let x = r % 2 ? 3 : 9; x < 48; x += 12) s += rc(x, y, 2, 1, c, .7); return s; }
+  };
+  const PRICES = {}, NAMES = {};
   const roomWardrobe = () => ({ wall: Object.keys(ROOM.wall), rug: Object.keys(ROOM.rug), floor: Object.keys(ROOM.floor), walls: Object.keys(WALLS), floors: Object.keys(FLOORS) });
   const rcache = {};
   const rlayer = (key, def, ax, ay) => { const ck = key + ax + ay; return rcache[ck] || (rcache[ck] = paint(raster(ax === undefined ? def.ops : place(def.ops, [ax, ay, 16]), def.pal, 48, 44), mix(Object.values(def.pal).filter(Boolean)[0], '#000000', .55), 0)); };
@@ -233,13 +274,10 @@
   function scene(room, pet, buddy) {
     room = Object.assign({ wall: 'cream', floor: 'wood', deco: 'window', rug: 'round', left: 'plant', right: 'lamp' }, room || {});
     const w = WALLS[room.wall] || genRoom(room.wall, 'g') || WALLS.cream, f = FLOORS[room.floor] || genRoom(room.floor, 'h') || FLOORS.wood; let s = '';
-    s += `<rect width="48" height="30" fill="${w[0]}"/>`;
-    for (let x = 0; x < 48; x += 6) s += `<rect x="${x}" y="0" width="3" height="30" fill="${w[1]}" fill-opacity=".35"/>`;
-    s += `<rect y="28" width="48" height="2" fill="${f[1]}"/><rect y="30" width="48" height="14" fill="${f[0]}"/>`;
-    for (let y = 33; y < 44; y += 4) s += `<rect y="${y}" width="48" height="1" fill="${f[1]}" fill-opacity=".6"/>`;
-    for (let y = 30, r = 0; y < 44; y += 4, r++) for (let x = (r % 2) * 5; x < 48; x += 10) s += `<rect x="${x}" y="${y}" width="1" height="4" fill="${f[1]}" fill-opacity=".6"/>`;
-    const D = ROOM.wall[room.deco]; if (D) s += rlayer('w' + room.deco, D);
-    const Rg = ROOM.rug[room.rug]; if (Rg) s += rlayer('r' + room.rug, Rg);
+    s += `<rect width="48" height="30" fill="${w[0]}"/>${(WP[w[2]] || WP.stripe)(w[1])}`;
+    s += `<rect y="28" width="48" height="2" fill="${f[1]}"/><rect y="30" width="48" height="14" fill="${f[0]}"/>${(FP[f[2]] || FP.plank)(f[1])}`;
+    const D = ROOM.wall[room.deco] || genPoster(room.deco); if (D) s += rlayer('w' + room.deco, D);
+    const Rg = ROOM.rug[room.rug] || genRug(room.rug); if (Rg) s += rlayer('r' + room.rug, Rg);
     const fl = (k, x) => { const d = ROOM.floor[k]; return d ? rlayer('f' + k, d, x, 38) : ''; };
     s += fl(room.left, 9) + fl(room.right, 40);
     (room.pcs || []).slice().sort((a, b) => a.y - b.y).forEach(p => { if (ROOM.floor[p.id]) s += rlayer('f' + p.id, ROOM.floor[p.id], p.x, p.y); });
@@ -248,11 +286,11 @@
   const WEAR = ['hat', 'neck', 'face', 'back'], RK = { wall: WALLS, floor: FLOORS, deco: ROOM.wall, rug: ROOM.rug, left: ROOM.floor, right: ROOM.floor };
   // Keep only ids that exist, so a friend's pet data can never smuggle anything else into the page.
   const cleanWear = w => WEAR.reduce((o, s) => ((w && ITEMS[s][w[s]]) && (o[s] = w[s]), o), {});
-  const cleanRoom0 = r => Object.keys(RK).reduce((o, k) => ((r && (RK[k][r[k]] || (k === 'wall' && genRoom(r[k], 'g')) || (k === 'floor' && genRoom(r[k], 'h')) || (r[k] === 'none' && k !== 'wall' && k !== 'floor'))) && (o[k] = r[k]), o), {});
+  const cleanRoom0 = r => Object.keys(RK).reduce((o, k) => ((r && (RK[k][r[k]] || (k === 'wall' && genRoom(r[k], 'g')) || (k === 'floor' && genRoom(r[k], 'h')) || (k === 'rug' && genRug(r[k])) || (k === 'deco' && genPoster(r[k])) || (r[k] === 'none' && k !== 'wall' && k !== 'floor'))) && (o[k] = r[k]), o), {});
   // Free-placed floor pieces: up to 6, each an item id with a spot, clamped to the room.
   const cleanPcs = p => Array.isArray(p) ? p.slice(0, 6).filter(x => x && ROOM.floor[x.id]).map(x => ({ id: x.id, x: Math.max(4, Math.min(44, Math.round(+x.x) || 24)), y: Math.max(30, Math.min(42, Math.round(+x.y) || 38)) })) : [];
   const cleanRoom = r => { const o = cleanRoom0(r), p = cleanPcs(r && r.pcs); if (p.length) o.pcs = p; return o; };
   const DEF = { wall: 'cream', floor: 'wood', deco: 'window', rug: 'round', left: 'plant', right: 'lamp' };
-  const api = { dye, cleanDye, forms: id => !!(B[id] && B[id].px), DEF, cleanWear, cleanRoom, RK, WEAR, render, inner, scene, ITEMS, ROOM, WALLS, FLOORS, wardrobe, roomWardrobe, ids: Object.keys(B), name: id => (B[id] || B.corgi).name, has: id => !!B[id], main: id => (B[id] || B.corgi).pal.m, groups: () => ['Dogs', 'Cats', 'Birds'].reduce((o, g) => (o[g] = Object.keys(B).filter(id => B[id].group === g), o), {}), LEGACY: { dog: 'corgi', cat: 'tabby', bird: 'budgie', reptile: 'corgi', mammal: 'corgi', gecko: 'corgi', turtle: 'corgi', dragon: 'corgi', hamster: 'corgi', rabbit: 'corgi', fox: 'corgi' } };
-  if (typeof module !== 'undefined') module.exports = api; else root.Sprites = api;
+  const api = { PRICES, NAMES, nameOf, dye, cleanDye, forms: id => !!(B[id] && B[id].px), DEF, cleanWear, cleanRoom, RK, WEAR, render, inner, scene, ITEMS, ROOM, WALLS, FLOORS, wardrobe, roomWardrobe, ids: Object.keys(B), name: id => (B[id] || B.corgi).name, has: id => !!B[id], main: id => (B[id] || B.corgi).pal.m, groups: () => ['Dogs', 'Cats', 'Birds'].reduce((o, g) => (o[g] = Object.keys(B).filter(id => B[id].group === g), o), {}), LEGACY: { dog: 'corgi', cat: 'tabby', bird: 'budgie', reptile: 'corgi', mammal: 'corgi', gecko: 'corgi', turtle: 'corgi', dragon: 'corgi', hamster: 'corgi', rabbit: 'corgi', fox: 'corgi' } };
+  if (typeof module !== 'undefined') { module.exports = api; ['./catalog.js', './catalog2.js', './catalog3.js'].forEach(f => require(f)(api)); } else root.Sprites = api;
 })(this);
