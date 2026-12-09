@@ -20,7 +20,7 @@ const gameView = () => {
   if (game.cv) return `<div class="arcwrap"><canvas id="gc" width="120" height="160" aria-label="${GNAME[game.kind]} game"></canvas></div><button class="link" data-a="gquit">Stop without paying out</button>`;
   if (game.kind === 'pop') return `<p class="say">${secs}s · ${game.score} popped</p><div class="pop">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<button class="cell${game.cell === i ? ' on' : ''}" data-hit="${i}" aria-label="${game.cell === i ? 'Bubble' : 'Empty'}"></button>`).join('')}</div>`;
   if (game.kind === 'catch') return `<p class="say">${secs}s · ${game.score} caught. Tap the treats before they land.</p><div class="pop catch">${game.f.map((v, i) => `<button class="cell${v ? ' on' : ''}" data-ct="${i}" aria-label="${v ? 'Treat' : 'Empty'}">${v ? ic('feed') : ''}</button>`).join('')}</div>`;
-  return `<p class="say">${game.score} move${game.score === 1 ? "" : "s"}. Find the matching pairs.</p><div class="pop mem">${game.cards.map((c, i) => { const up = game.open.indexOf(i) >= 0 || game.done.indexOf(i) >= 0; return `<button class="cell${up ? ' on' : ''}" data-mc="${i}" aria-label="${up ? c : 'Card'}">${up ? ic(c) : ''}</button>`; }).join('')}</div>`;
+  return `<p class="say" id="mv">${game.score} move${game.score === 1 ? "" : "s"}. Find the matching pairs.</p><div class="pop mem">${game.cards.map((c, i) => { const up = game.open.indexOf(i) >= 0 || game.done.indexOf(i) >= 0; return `<button class="cell${up ? ' on' : ''}" data-mc="${i}" aria-label="${up ? c : 'Card'}">${up ? ic(c) : ''}</button>`; }).join('')}</div>`;
 };
 const playView = () => {
   const left = st.focus ? Math.max(0, Math.ceil((st.focus.end - Date.now()) / 60000)) : 0;
@@ -37,3 +37,10 @@ const playView = () => {
 };
 const GIC = { pop: 'play', catch: 'feed', memory: 'star', fish: 'minnow' };
 // Seasonal items only appear in the shop in their window (month, day to month, day); once owned they stay.
+
+// Memory cards update in place. Redrawing the whole page on every flip (all icons, all cards) is what made it stutter.
+function memPaint() {
+  const cs = document.querySelectorAll('[data-mc]'); if (!game || !game.cards || cs.length !== game.cards.length) return false;
+  cs.forEach((b, i) => { const up = game.open.indexOf(i) >= 0 || game.done.indexOf(i) >= 0, was = b.classList.contains('on'); if (up === was) return; b.classList.toggle('on', up); b.innerHTML = up ? ic(game.cards[i]) : ''; b.setAttribute('aria-label', up ? game.cards[i] : 'Card'); });
+  const m = document.getElementById('mv'); if (m) m.textContent = game.score + ' move' + (game.score === 1 ? '' : 's') + '. Find the matching pairs.'; lastHtml = $.innerHTML; return true;
+}

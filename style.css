@@ -26,7 +26,7 @@ button{font:inherit;color:inherit;cursor:pointer;border-radius:0}
 .lcd.room{aspect-ratio:48/44}.lcd.room .pet{width:100%}
 .z{position:absolute;right:8px;top:6px;font-size:27px;color:var(--paper);text-shadow:2px 2px 0 var(--ink)}
 .say{text-align:center;min-height:1.4em;margin:14px 3px;color:var(--paper)}
-.say.bub{background:var(--panel);color:var(--ink);padding:8px 12px;margin:12px 3px 10px;box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink);position:relative}
+.say.bub{background:var(--bg2);color:var(--paper);text-align:left;padding:6px 12px 6px 14px;margin:12px 3px 10px;border-left:6px solid var(--gold);font-size:19px}
 .panel .say,.bars .say,.jr .say,details .say,.tcard .say,.offer .say{color:var(--ink)}
 /* four care buttons, one colour each so they read without labels */
 .btns{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 3px}
@@ -136,7 +136,7 @@ b,strong{font-weight:400}
 html:not(.calm) .lc.now:not(.done){animation:chipin .5s steps(3) infinite alternate}
 .arcwrap{margin:8px 3px;background:var(--ink);padding:3px;box-shadow:0 0 0 3px var(--ink)}
 #gc{display:block;width:100%;max-width:360px;margin:0 auto;image-rendering:pixelated;image-rendering:crisp-edges;background:#2b4a7a;cursor:pointer}
-.mem .cell:not(.on){background:#8a5be0;color:#fff;font-size:26px}.mem .cell:not(.on)::after{content:"?";font-family:"Jersey 10","Jersey 15",monospace}
+.mem .cell:not(.on){background:#8a5be0;color:#fff;font-size:26px}.mem .cell:not(.on)::after{content:"?";font-family:var(--head);font-size:34px;line-height:1}
 .mem .cell.on{background:var(--panel)}html:not(.calm) .mem .cell.on{animation:flip .24s steps(4)}@keyframes flip{from{transform:scaleX(.1)}to{transform:scaleX(1)}}
 .lb{display:flex;flex-direction:column;gap:10px;margin:12px 3px 4px}
 .lbr{display:grid;grid-template-columns:34px 52px 1fr;align-items:center;gap:10px;padding:6px 10px 6px 6px;background:var(--panel);color:var(--ink);text-align:left;border:0;box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink),inset 0 -4px 0 0 var(--panel2)}
