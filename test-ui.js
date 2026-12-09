@@ -39,5 +39,14 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
     const pg = { kind: 'pop', cv: true, score: 0, bubbles: [{ k: 's', x: 50, y: 50, r: 8, vy: 0, ph: 0 }, { k: 'n', x: 50, y: 70, r: 8, vy: 0, ph: 0 }, { k: 'i', x: 20, y: 20, r: 8, vy: 0, ph: 0 }], items: [], pt: [], fl: [], t: 1, rg: [], lastPop: -9, combo: 0, slow: 0, dur: 20, spawn: 9, shake: 0 }; popTap(pg, 50, 50); popTap(pg, 20, 20); popStep(c, pg, .03);
     return { over: G.over, score: G.score, n: G.n, seen: Object.keys(seen), popScore: pg.score, popDur: pg.dur, popLeft: pg.bubbles.length }; });
   assert.ok(fz.over && fz.n >= 1 && fz.score >= fz.n && ['aim', 'cast', 'wait', 'bite', 'reel', 'res'].every(x => fz.seen.includes(x)), 'fishing plays through ' + JSON.stringify(fz)); assert.strictEqual(fz.popScore, 5, 'star pops its neighbour, ice scores 2'); assert.strictEqual(fz.popDur, 23, 'ice adds 3s'); assert.strictEqual(fz.popLeft, 0, 'pop bubbles cleared');
+  // Care moments: Feed drops a food, Play rolls a toy, Wash makes poppable bubbles; the room picture is kept, not rebuilt.
+  await p.click('[data-tab="pet"]'); await p.evaluate(() => { st.hunger = 30; st.fun = 30; st.clean = 30; st.energy = 90; draw(); });
+  const room0 = await p.evaluateHandle(() => document.querySelector('.lcd.room svg'));
+  await p.click('[data-a="feed"]'); assert.ok(await p.$('.cfx.feed .food svg'), 'feed drops a food'); assert.ok(await p.evaluate(r => r === document.querySelector('.lcd.room svg'), room0), 'room picture kept on tap');
+  await p.click('[data-a="play"]'); assert.ok(await p.$('.cfx.play .toy svg'), 'play rolls a toy');
+  await p.click('[data-a="wash"]'); assert.strictEqual((await p.$$('.cfx .sd')).length, 8, 'wash makes bubbles');
+  await p.evaluate(() => { const r = document.querySelector('.cfx .sd').getBoundingClientRect(); document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); });
+  assert.ok(await p.evaluate(() => Object.keys(popped).length >= 1), 'a bubble pops');
+  assert.ok(await p.evaluate(() => document.querySelector('details.fold') !== null), 'Today folds');
   assert.ok(await p.evaluate(() => JSON.stringify(pub()).length < 3500), 'synced pet stays under the 4000 char server cap'); assert.deepStrictEqual(errs, []); console.log('ui ok'); await b.close(); srv.kill();
 })().catch(e => { console.error(e); process.exit(1); });

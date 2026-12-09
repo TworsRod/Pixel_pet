@@ -29,6 +29,8 @@ console.log('all good');
 const S = require('./sprites.js');
 assert.deepStrictEqual(S.cleanWear({ hat: 'party', neck: '<b>', x: 1 }), { hat: 'party' });
 assert.deepStrictEqual(S.cleanRoom({ wall: 'mint', rug: 'none', left: 'nope', wall2: 1 }), { wall: 'mint', rug: 'none' });
+// Speed: sprites are merged path runs, so a pet picture stays small and has few separate shapes.
+{ const svg = S.render('corgi', 'happy', 1, {}, undefined); assert.ok((svg.match(/<path /g) || []).length >= 5, 'pet is drawn as paths'); assert.ok((svg.match(/<rect /g) || []).length < 40, 'pet has no per-pixel rects'); assert.ok(svg.length < 30000, 'pet svg stays small: ' + svg.length); }
 // Catalogue: 50+ of everything, unique lowercase ids (the server checks ids), every item priced, everything draws.
 const cats = { hat: S.ITEMS.hat, neck: S.ITEMS.neck, face: S.ITEMS.face, back: S.ITEMS.back, wall: S.WALLS, floor: S.FLOORS, deco: S.ROOM.wall, rug: S.ROOM.rug, furniture: S.ROOM.floor }, seen = {};
 Object.keys(cats).forEach(k => { const ids = Object.keys(cats[k]); assert.ok(ids.length >= 50, k + ' has ' + ids.length); ids.forEach(i => { assert.ok(/^[a-z0-9]+$/.test(i), 'id ' + i); if (i !== 'pumpkin') assert.ok(!seen[i], 'duplicate id ' + i); seen[i] = 1; assert.ok(S.nameOf(k === 'furniture' ? 'left' : k, i), 'name ' + i); }); });

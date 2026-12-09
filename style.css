@@ -235,3 +235,36 @@ html:not(.calm) .gp .sp1,html:not(.calm) .gp .sp2{animation:tw 1.2s steps(3) inf
 }
 
 .hid *,.hid *::before,.hid *::after{animation-play-state:paused!important}
+/* care moments: food, toys, soap bubbles, glow */
+html{touch-action:manipulation}
+.cfx{position:absolute;inset:0;pointer-events:none;overflow:hidden}.cfx i{position:absolute;display:block}.cfx i svg{display:block;width:100%;height:100%;image-rendering:pixelated}
+.cfx .food{left:50%;top:-12%;width:13%;margin-left:-6.5%}
+.cfx .cr{left:50%;top:57%;width:3.5%;opacity:0}
+.cfx .hv{left:var(--x);bottom:36%;width:7%;margin-left:-3.5%;opacity:0}
+.cfx .spx{left:var(--x);top:var(--y);width:6%;margin:-3% 0 0 -3%;opacity:0}
+.cfx .toy{left:-8%;top:70%;width:11%}
+.cfx.suds{pointer-events:auto;touch-action:none}.cfx .sd{left:var(--x);top:var(--y);width:var(--w);margin:-6% 0 0 -6%;pointer-events:auto;opacity:0;animation:cf-sud 4s steps(4) var(--d) both}
+.cfx .sd::before{content:"";position:absolute;inset:-30%}.cfx .sd.pp{animation:cf-pop .3s steps(3) both;pointer-events:none}
+html:not(.calm) .cfx .food{animation:cf-drop .6s steps(6) both}
+html:not(.calm) .cfx .cr{animation:cf-crumb .7s steps(7) var(--d) both}
+html:not(.calm) .cfx .hv{animation:fxup 1.6s steps(8) var(--d) both}
+html:not(.calm) .cfx .spx{animation:cf-spark .8s steps(8) var(--d) both}
+html:not(.calm) .cfx .toy{animation:cf-toy 1.5s steps(15) both}
+.calm .cfx .sd,.calm .cfx .food,.calm .cfx .toy,.calm .cfx .cr,.calm .cfx .hv,.calm .cfx .spx{animation:none}.calm .cfx .cr,.calm .cfx .hv,.calm .cfx .spx{display:none}.calm .cfx .sd{opacity:1}.calm .cfx .sd.pp{opacity:0}.calm .cfx .food{top:50%}.calm .cfx .toy{left:45%}
+@media(prefers-reduced-motion:reduce){.cfx .cr,.cfx .hv,.cfx .spx{display:none}.cfx .sd{animation:none;opacity:1}.cfx .sd.pp{opacity:0}}
+@keyframes cf-drop{from{top:-12%;opacity:1}85%{top:50%;opacity:1}to{top:54%;opacity:0}}
+@keyframes cf-crumb{from{opacity:1;transform:translate(0,0)}to{opacity:0;transform:translate(var(--dx),var(--dy))}}
+@keyframes cf-spark{0%{opacity:0;transform:scale(.3)}30%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.5) translateY(-10px)}}
+@keyframes cf-toy{0%{left:-8%;top:70%}25%{left:24%;top:46%}50%{left:46%;top:70%}75%{left:70%;top:46%}100%{left:96%;top:70%}}
+@keyframes cf-sud{0%{opacity:0;transform:scale(.2)}12%{opacity:1;transform:scale(1)}85%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.2)}}
+@keyframes cf-pop{0%{opacity:1;transform:scale(1)}50%{opacity:1;transform:scale(1.5)}100%{opacity:0;transform:scale(1.9)}}
+/* button press feel, and the stat that just went up */
+.btns button:not(.off):active{filter:brightness(1.18)}.btns button:active .ic{transform:scale(1.2) rotate(-6deg)}
+.trk{position:relative}.trk.up::after{content:var(--g);position:absolute;right:2px;top:-18px;font-size:15px;color:var(--ink);background:var(--gold);padding:0 5px;line-height:1.25}
+html:not(.calm) .trk.up{animation:barup .9s steps(6)}html:not(.calm) .trk.up::after{animation:gainup 1.6s steps(8) both}
+@keyframes barup{0%,40%,80%{filter:brightness(1.7)}20%,60%,100%{filter:none}}
+@keyframes gainup{from{transform:translateY(4px);opacity:0}20%{transform:none;opacity:1}85%{opacity:1}to{opacity:0}}
+
+.fold{background:none;box-shadow:none;padding:0;margin:0 0 10px;color:var(--paper)}.fold>summary{list-style:none;cursor:pointer;font-family:var(--head);font-size:20px;text-transform:uppercase;letter-spacing:.08em;color:var(--gold);margin:22px 3px 8px;gap:10px}.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::before{content:"+";display:inline-block;width:22px;height:22px;line-height:20px;text-align:center;background:var(--bg2);color:var(--paper);box-shadow:0 -2px 0 0 var(--ink),0 2px 0 0 var(--ink),-2px 0 0 0 var(--ink),2px 0 0 0 var(--ink)}.fold[open]>summary::before{content:"-"}
+.fold>summary .bd{position:static;display:inline-block;margin:0}

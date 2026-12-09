@@ -1,6 +1,6 @@
 function bars(s) {
   return [['Hunger', 'hunger'], ['Fun', 'fun'], ['Energy', 'energy'], ['Clean', 'clean']].map(([l, k]) =>
-    `<div class="row"><span>${l}</span><div class="trk ${k}${s[k] < 25 ? ' low' : ''}" role="img" aria-label="${l} ${Math.round(s[k])} out of 100"><i style="width:${Math.round(s[k])}%"></i></div></div>`).join('');
+    `<div class="row"><span>${l}</span><div class="trk ${k}${s[k] < 25 ? ' low' : ''}${barUp && barUp.k === k && s === st ? ' up' : ''}"${barUp && barUp.k === k && s === st ? ` style="--g:'+${barUp.g}'"` : ''} role="img" aria-label="${l} ${Math.round(s[k])} out of 100"><i style="width:${Math.round(s[k])}%"></i></div></div>`).join('');
 }
 function view() { if (st && st.hatchedAt) { if (st.focus && focusOpen && st.focus.end > Date.now()) return focusView(); if (breathing) return breatheView(); if (train) return trainView(); } const v = view0(); return st && st.hatchedAt && !adopting ? v + tabs() : v; }
 function view0() {
@@ -28,10 +28,14 @@ function view0() {
   <p class="say bub" aria-live="polite">${msg || esc(moodLine() || Pet.status(st))}</p>
   <div class="btns">${[['feed', 'Feed'], ['play', 'Play'], ['wash', 'Wash'], ['sleep', st.asleep ? 'Wake' : 'Sleep']].map(([a, l]) => `<button data-a="${a}"${Pet.why(st, a) || st.asleep && a !== 'sleep' ? ' class="off"' : ''}>${ic(a)}<span>${l}</span></button>`).join('')}</div>
   <div class="bars">${bars(st)}</div>${friendStrip()}
-  ${dailyBox()}${bdayBox()}${letterBox()}${a2hsBox()}
+  ${todayFold()}${bdayBox()}${letterBox()}${a2hsBox()}
   <button class="link" data-snap="1">Save a photo of the room</button>`;
 }
 let lastHtml = '';
+// "Today" (login streak, mood, events) folds away once it's all done, and stays open while something is waiting
+const todayFold = () => { const todo = badge('pet') || !todayMood(), open = ui.today === undefined ? todo : ui.today; return `<details class="fold" data-fold="today"${open ? ' open' : ''}><summary>Today${todo ? '<i class="bd" aria-label="Something to do"></i>' : ''}</summary>${dailyBox().replace('<h2 class="grp">Today</h2>', '')}</details>`; };
+// remember only the player's own open/close, not the automatic one (the click fires before the browser flips it)
+$.addEventListener('click', e => { const f = e.target.closest && e.target.closest('.fold > summary'); if (f) ui.today = !f.parentNode.open; }, true);
 const later = f => requestAnimationFrame(() => setTimeout(f, 0));
 // Patch the page in place: untouched parts (the big room picture, icons) stay put, only what changed is updated.
 const tpl = document.createElement('template');
@@ -48,6 +52,9 @@ function morph(a, b) {
   const t = a.nodeName; if (t === 'INPUT' || t === 'TEXTAREA') { if (a.value !== b.value) a.value = b.value; if (a.checked !== b.checked) a.checked = b.checked; } else if (t === 'SELECT' && a.value !== b.value) a.value = b.value;
 }
 let kick = 0;
+// Add ?perf=1 to the address to see how long the last tap took to paint (off by default).
+const PERF = /[?&]perf=1/.test(location.search); let perfEl = null; const perfN = [];
+function perfTap(t0) { if (!PERF) return; requestAnimationFrame(() => { const ms = performance.now() - t0; perfN.push(ms); if (perfN.length > 20) perfN.shift(); if (!perfEl) { perfEl = document.createElement('div'); perfEl.style.cssText = 'position:fixed;top:2px;left:2px;z-index:9999;background:#000c;color:#9f9;font:12px monospace;padding:2px 6px;pointer-events:none'; document.body.appendChild(perfEl); } perfEl.textContent = 'tap ' + ms.toFixed(0) + 'ms  avg ' + (perfN.reduce((a, b) => a + b, 0) / perfN.length).toFixed(0) + 'ms'; }); }
 function draw(idle) {
   if (idle && (game && game.cv || breathing || hatching || train)) return;
   const h = view(); if (idle && h === lastHtml) return; lastHtml = h;
@@ -61,9 +68,10 @@ $.addEventListener('change', e => { const g = e.target.dataset && e.target.datas
   save(); queueSync(); draw(); });
 $.addEventListener('input', e => { if (e.target.id === 'nm') draft.name = e.target.value; });
 $.addEventListener('click', e => {
+  perfTap(performance.now());
   const b = e.target.closest('[data-a],[data-sp],[data-col],[data-tab],[data-visit],[data-set],[data-keep],[data-adv],[data-buddy],[data-focus],[data-hit],[data-hc],[data-pref],[data-note],[data-amb],[data-g],[data-ct],[data-mc],[data-deal],[data-login],[data-mood],[data-snap],[data-roll],[data-giftitem],[data-notesend],[data-seg],[data-seed],[data-plot],[data-ing],[data-story],[data-choose],[data-free],[data-prac],[data-show],[data-watch],[data-qa],[data-ndel],[data-petsw],[data-place],[data-pc],[data-acc],[data-dec],[data-tour]'); if (!b) return;
   const d = b.dataset; msg = ''; if (prefs.amb && !Sfx.ambOn()) Sfx.amb(prefs.amb);
-  if (d.a === 'feed' || d.a === 'play' || d.a === 'wash' || d.a === 'sleep') { const r = Pet.act(st, d.a, Date.now()); st = r.s; msg = r.msg; Sfx.play(r.ok ? 'ok' : 'err'); if (r.ok) { const e = Pet.earn(st, d.a, Date.now()); st = e.s; msg += ' +' + e.gain + ' coins'; msg += careReact(d.a); } kick = 1; draw(); later(() => { save(); queueSync(); }); return; }
+  if (d.a === 'feed' || d.a === 'play' || d.a === 'wash' || d.a === 'sleep') { const was = st, r = Pet.act(st, d.a, Date.now()); st = r.s; msg = r.msg; Sfx.play(r.ok ? 'ok' : 'err'); if (r.ok) { const e = Pet.earn(st, d.a, Date.now()); st = e.s; msg += ' +' + e.gain + ' coins'; msg += careReact(d.a, was); } kick = 1; draw(); later(() => { save(); queueSync(); }); return; }
   if (d.seg) { const [g, v] = d.seg.split(':'); ui[g] = v; if (g === 'wc' || g === 'rc' || g === 'w') ui.wn = 12; draw(); return; }
   if (d.a === 'wmore') { ui.wn = (ui.wn || 12) + 12; draw(); return; }
   if (d.tour) { tour.click(d.tour); return; }
@@ -116,7 +124,7 @@ $.addEventListener('click', e => {
   else { const r = Pet.act(st, d.a, Date.now()); st = r.s; msg = r.msg; Sfx.play(r.ok ? 'ok' : 'err'); if (r.ok) { const e = Pet.earn(st, d.a, Date.now()); st = e.s; msg += ' +' + e.gain + ' coins'; msg += careReact(d.a); } }
   confirmReset = false; kick = 1; draw(); if (st) later(() => { save(); queueSync(); });
 });
-setInterval(() => { if (st && st.hatchedAt && !document.hidden) { msg = ''; if (!typing()) { draw(true); save(); } } }, 30000);
+setInterval(() => { if (st && st.hatchedAt && !document.hidden && !prefs.low) { msg = ''; if (!typing()) { draw(true); save(); } } }, 30000);
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) { try { st = JSON.parse(e.newValue); draw(); } catch (x) {} } });
 document.addEventListener('visibilitychange', () => { document.documentElement.classList.toggle('hid', document.hidden); if (document.hidden) flushNow(); else { msg = ''; draw(); sync(); } });
 addEventListener('pagehide', flushNow);
