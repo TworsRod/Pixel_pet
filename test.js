@@ -159,6 +159,11 @@ console.log('wardrobe ok');
     const a = A.claimLogin(s, n); if (!a.ok || a.n !== 1 || a.s.coins !== 8 || A.claimLogin(a.s, n).ok) throw new Error('login day 1 once a day');
     let t = a.s; for (let d = 1; d < 7; d++) t = A.claimLogin(t, n + d * D).s; if (t.login.n !== 7 || t.tickets !== 1) throw new Error('day 7 gives a ticket ' + JSON.stringify(t.login));
     const w = A.claimLogin(t, n + 7 * D); if (w.n !== 8 || A.loginState(w.s, n + 7 * D).cur !== 0) throw new Error('cycle restarts');
-    const b = A.claimLogin(w.s, n + 9 * D); if (b.n !== 1 || b.s.login.best !== 8) throw new Error('missed day resets, best kept'); }
+    const b = A.claimLogin(w.s, n + 10 * D); if (b.n !== 1 || b.s.login.best !== 8) throw new Error('missed day resets, best kept'); }
+  { const A = require('./logic.js'), D = 864e5, n = new Date(2026, 5, 10, 12).getTime(); let s = A.claimLogin(A.fresh('corgi', '#8a63e8', 'Pip', n - 9 * D), n - 3 * D).s;
+    const r = A.claimLogin(s, n - D); if (!r.ok || r.n !== 2 || !r.rest || r.s.login.rt !== n - D) throw new Error('rest day keeps the streak ' + JSON.stringify(r.s.login));
+    const r2 = A.claimLogin(r.s, n + D); if (r2.n !== 1) throw new Error('a second gap within 7 days resets: ' + r2.n);
+    const r3 = A.claimLogin(r.s, n - D + 8 * D - 2 * D + 2 * D); if (r3.n !== 1) throw new Error('gap after a long wait resets (no streak left)');
+    const e1 = A.earn(A.earn(A.fresh('corgi', '#8a63e8', 'Pip', n), 'feed', n - 3 * D).s, 'feed', n - D); if (e1.s.streak.n !== 2 || !e1.s.streak.rt) throw new Error('care streak rest day'); }
   console.log('audit logic ok');
 }

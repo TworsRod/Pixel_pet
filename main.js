@@ -2,7 +2,7 @@ function bars(s) {
   return [['Hunger', 'hunger'], ['Fun', 'fun'], ['Energy', 'energy'], ['Clean', 'clean']].map(([l, k]) =>
     `<div class="row"><span>${l}</span><div class="trk ${k}${s[k] < 25 ? ' low' : ''}${barUp && barUp.k === k && s === st ? ' up' : ''}"${barUp && barUp.k === k && s === st ? ` style="--g:'+${barUp.g}'"` : ''} role="img" aria-label="${l} ${Math.round(s[k])} out of 100"><i style="width:${Math.round(s[k])}%"></i></div></div>`).join('');
 }
-function view() { if (st && st.hatchedAt) { if (st.focus && focusOpen && st.focus.end > Date.now()) return focusView(); if (breathing) return breatheView(); if (train) return trainView(); } const v = view0(); return st && st.hatchedAt ? (navigator.onLine === false ? '<p class="say off">Offline. Everything is saved on this phone and will sync later.</p>' : '') + v + tabs() : v; }
+function view() { if (st && st.hatchedAt) { if (st.focus && focusOpen && st.focus.end > Date.now()) return focusView(); if (breathing) return breatheView(); if (train) return trainView(); } const v = view0(); return st && st.hatchedAt ? (navigator.onLine === false ? '<p class="say off">Offline. Everything is saved on this phone and will sync later.</p>' : '') + (upd ? '<p class="say off">A new version is ready. <button class="link" data-a="reload">Refresh now</button></p>' : '') + v + tabs() : v; }
 function view0() {
   if (!st) return `<h1>Pick your pet</h1>${Object.entries(Sprites.groups()).map(([g, ids]) => `<h2 class="grp">${g}</h2><div class="pick">${ids.map(k => `<button class="sp${draft.species === k ? ' sel' : ''}" data-sp="${k}" aria-label="${Sprites.name(k)}"><div class="mini">${sprite(k, '', 'happy')}</div>${Sprites.name(k)}</button>`).join('')}</div>`).join('')}
   <label class="nm">Name <input id="nm" maxlength="12" value="${esc(draft.name || '')}" placeholder="Mochi" autocomplete="off"></label>
@@ -31,7 +31,11 @@ function view0() {
   ${todayFold()}${bdayBox()}${letterBox()}${a2hsBox()}
   <button class="link" data-snap="1">Save a photo of the room</button>`;
 }
-let lastHtml = '';
+let lastHtml = '', upd = false;
+// A new service worker took over: offer a refresh instead of asking friends to hard-refresh.
+try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { upd = true; draw(true); }); } catch (e) {}
+// Badge on the app icon (unread notes and hugs), set when the app is put away.
+const setBadge = () => { try { const n = st && st.hatchedAt ? unreadNotes() + friends.filter(needsHug).length : 0; if (n && navigator.setAppBadge) navigator.setAppBadge(n); else if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch (e) {} };
 // "Today" (login streak, mood, events) folds away once it's all done, and stays open while something is waiting
 const todayFold = () => { const todo = badge('pet') || !todayMood(), open = ui.today === undefined ? todo : ui.today; return `<details class="fold" data-fold="today"${open ? ' open' : ''}><summary>Today${todo ? '<i class="bd" aria-label="Something to do"></i>' : ''}</summary>${dailyBox().replace('<h2 class="grp">Today</h2>', '')}</details>`; };
 // remember only the player's own open/close, not the automatic one (the click fires before the browser flips it)
@@ -64,8 +68,9 @@ function draw(idle) {
   if (showT) { const t = showT; setTimeout(() => { if (showT === t) showT = ''; }, 1500); }
 }
 $.addEventListener('change', e => { const g = e.target.dataset && e.target.dataset.gen; if (!g) return; const v = e.target.value;
-  if (g === 'dye') st.dye = v === 'd0' ? '' : v; else if (g === 'fin') st.finish = v === 'f0' ? '' : cleanFin(v); else { const o = Object.assign({}, getRoom()); if (/^[a-z]0$/.test(v)) delete o[g]; else o[g] = v; setRoom(o); }
+  if (g === 'dye') st.dye = v === 'd0' ? '' : v; else if (g === 'fin') st.finish = v === 'f0' ? '' : cleanFin(v); else if (g === 'mark') st.mark = v === 'm0' ? '' : cleanMk(v); else { const o = Object.assign({}, getRoom()); if (/^[a-z]0$/.test(v)) delete o[g]; else o[g] = v; setRoom(o); }
   save(); queueSync(); draw(); });
+$.addEventListener('click', e => { if (e.target.closest && e.target.closest('.lcd.room .pet')) boop(); });
 $.addEventListener('input', e => { if (e.target.id === 'nm') draft.name = e.target.value; });
 $.addEventListener('click', e => {
   perfTap(performance.now());
@@ -81,13 +86,14 @@ $.addEventListener('click', e => {
   if (d.roll) { const r = Pet.roll(st, Math.random, rollPool()); st = r.s; if (!r.ok) { msg = r.msg; Sfx.play('err'); } else if (r.dust) { msg = 'You own everything! +45 coins instead'; Sfx.play('ok'); } else { const n = itemName(r.key); msg = (r.tier === 'epic' ? 'Epic! ' : r.tier === 'rare' ? 'Rare! ' : '') + 'You got a ' + n.toLowerCase(); jot('Lucky roll gave me a ' + n.toLowerCase() + ' (' + r.tier + ')'); Sfx.play(r.tier === 'common' ? 'buy' : 'fanfare'); } save(); draw(); return; }
   if (d.giftitem) { const key = (document.getElementById('gi') || {}).value, [g, k, id] = (key || '').split('.'), p = key ? priceOf(g, k, id) : 0; if (!key) return; if ((st.coins || 0) < p) { msg = 'Need ' + (p - (st.coins || 0)) + ' more coins'; draw(); return; } Net.gift(visit, 'item:' + key).then(() => { st.coins -= p; jot('Gave a ' + itemName(key).toLowerCase() + ' to a friend'); save(); msg = 'Sent a ' + esc(itemName(key).toLowerCase()) + '!'; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
   if (d.snap) { snapshot(); return; }
-  if (d.login) { const r = Pet.claimLogin(st, Date.now()); if (r.ok) { st = r.s; Sfx.play('fanfare'); msg = 'Day ' + r.n + ' of your login streak: +' + r.reward.c + ' coins' + (r.reward.t ? ' and a free lucky roll' : ''); jot('Logged in, day ' + r.n + ' of the streak'); save(); } draw(); return; }
+  if (d.login) { const r = Pet.claimLogin(st, Date.now()); if (r.ok) { st = r.s; Sfx.play('fanfare'); msg = (r.rest ? 'A rest day kept your streak. ' : '') + 'Day ' + r.n + ' of your login streak: +' + r.reward.c + ' coins' + (r.reward.t ? ' and a free lucky roll' : ''); jot('Logged in, day ' + r.n + ' of the streak'); save(); } draw(); return; }
   if (d.mood) { const r = Pet.checkin(st, d.mood, Date.now()); if (r.ok) { st = r.s; moodMsg = MOODMSG[d.mood]; Sfx.play('ok'); if (r.first) msg = '+3 coins'; save(); moodReact(d.mood); } draw(); return; }
   if (d.notesend) { const i = +(document.getElementById('note') || {}).value || 0; Net.gift(visit, 'note:' + i).then(() => { msg = 'Postcard sent: ' + NOTES[i]; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
   if (d.note !== undefined) { const i = +d.note; Net.gift(visit, 'note:' + i).then(() => { msg = 'Postcard sent: ' + NOTES[i]; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
   if (d.a === 'playdate') { const f = friends.find(x => x.id === visit), day = Pet.dayKey(Date.now()); if (!f) return; const ids = st.play && st.play.day === day ? st.play.ids : []; if (ids.indexOf(f.id) >= 0) return; Net.gift(visit, 'play').then(() => { st.play = { day, ids: ids.concat(f.id) }; st = Object.assign({}, st, Pet.grantCoins(st, 5)); jot('Played with ' + f.nick + '\'s pet'); msg = 'You had a lovely playdate! +5 coins'; Sfx.play('fanfare'); save(); draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
   if (d.a === 'evclaim') { const r = Pet.claimEvent(st, Date.now()); if (r.ok) { st = r.s; const [g, k, id] = r.key.split('.'); msg = r.had ? 'You already had it, +20 coins instead' : 'Event prize: ' + optName(g, k, id) + '!'; jot('Finished the ' + Pet.eventNow(Date.now())[0] + ' event'); Sfx.play('fanfare'); save(); } draw(); return; }
   if (d.a === 'recap') { recap(); return; }
+  if (d.a === 'year') { yearCard(); return; }
   if (d.amb !== undefined) { prefs.amb = d.amb; applyPrefs(); Sfx.amb(prefs.amb); draw(); return; }
   if (d.pref) { prefs[d.pref] = !prefs[d.pref]; applyPrefs(); Sfx.play('ok'); draw(); return; }
   if (d.focus) { const r = Pet.focusStart(st, +d.focus, Date.now()); if (r.ok) st = r.s; save(); draw(); return; }
@@ -129,7 +135,7 @@ addEventListener('storage', e => { if (e.key === KEY && e.newValue) { try { st =
 const SEEN = 'pixelpet.seen';
 function welcome() { try { const t = +localStorage.getItem(SEEN) || 0, g = Date.now() - t; if (st && st.hatchedAt && t && g > 6 * 36e5) msg = g > 2 * 864e5 ? esc(st.name) + ' missed you. Welcome back!' : esc(st.name) + ' is happy to see you again.'; } catch (e) {} }
 const seenNow = () => { try { localStorage.setItem(SEEN, Date.now()); } catch (e) {} };
-document.addEventListener('visibilitychange', () => { document.documentElement.classList.toggle('hid', document.hidden); if (document.hidden) { seenNow(); flushNow(); } else { msg = ''; welcome(); seenNow(); draw(); sync(); } });
+document.addEventListener('visibilitychange', () => { document.documentElement.classList.toggle('hid', document.hidden); if (document.hidden) { seenNow(); flushNow(); setBadge(); } else { try { navigator.clearAppBadge && navigator.clearAppBadge(); } catch (e) {} msg = ''; welcome(); seenNow(); draw(); sync(); } });
 addEventListener('pagehide', flushNow);
 addEventListener('online', () => { draw(true); sync(); }); addEventListener('offline', () => draw(true));
 setInterval(() => { if (st && st.hatchedAt) save(); }, 10000); // autosave on the phone every 10 seconds

@@ -50,6 +50,12 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   await p.evaluate(() => { const r = document.querySelector('.cfx .sd').getBoundingClientRect(); document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); });
   assert.ok(await p.evaluate(() => Object.keys(popped).length >= 1), 'a bubble pops');
   assert.ok(await p.evaluate(() => document.querySelector('details.fold') !== null), 'Today folds');
+  // boop, markings, year card, update bar
+  await p.click('[data-tab="pet"]'); await p.click('.lcd.room .pet'); assert.ok(/Woof|Boof|Wags/.test(await p.textContent('.bub')), 'boop reply');
+  await p.evaluate(() => { st.boop = { day: Pet.dayKey(Date.now()), n: 19 }; }); await p.click('.lcd.room .pet'); assert.ok((await p.textContent('.bub')).includes('shiny coin'), 'tap 20 surprise');
+  await p.evaluate(() => { st.mark = 'm1'; st.xp = Math.max(st.xp, 9000); draw(); }); assert.ok(await p.$('.lcd.room mask'), 'markings drawn'); await p.screenshot({ path: process.env.SHOTS ? process.env.SHOTS + '/marks.png' : '/dev/null' });
+  await p.evaluate(() => { upd = true; draw(true); }); assert.ok(await p.$('[data-a="reload"]'), 'update bar'); await p.evaluate(() => { upd = false; draw(true); });
+  assert.ok(await p.evaluate(() => { let called = 0; const o = HTMLCanvasElement.prototype.toBlob; HTMLCanvasElement.prototype.toBlob = function () { called++; }; yearCard(); HTMLCanvasElement.prototype.toBlob = o; return called === 1; }), 'year card draws');
   // file backup: download exists, a bad file is refused, a good file restores after the confirm
   await p.click('[data-tab="friends"]'); await p.click('[data-seg="f:more"]'); assert.ok(await p.$('[data-a="bkdl"]'), 'backup button');
   const dl = p.waitForEvent('download'); await p.click('[data-a="bkdl"]'); assert.ok((await dl).suggestedFilename().endsWith('.json'), 'backup file name');

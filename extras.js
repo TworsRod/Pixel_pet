@@ -33,7 +33,18 @@ const stickerBox = () => { const l = stickers(), n = l.filter(x => x[2]).length;
 // Mood history: the last 14 days as quiet coloured squares (stays on this phone). Also the weekly card.
 const MCOL = { great: '#6fbf73', good: '#b5d98a', okay: '#ffd978', low: '#f5a96a', rough: '#e87a7a' };
 const dayAgo = n => Pet.dayKey(Date.now() - n * 864e5);
-const moodBox = () => `<h2 class="grp">Your last two weeks</h2><div class="mstrip" role="img" aria-label="Mood check-ins, oldest first">${Array.from({ length: 14 }, (_, i) => { const m = (st.moods || {})[dayAgo(13 - i)]; return `<i style="background:${MCOL[m] || '#f0e4d4'}" title="${m || 'no check-in'}"></i>`; }).join('')}</div><p class="say">Green is a good day, yellow okay, red rough. Empty means no check-in, which is fine.</p><button class="link" data-a="recap">Save my week as a picture</button>`;
+const moodBox = () => `<h2 class="grp">Your last two weeks</h2><div class="mstrip" role="img" aria-label="Mood check-ins, oldest first">${Array.from({ length: 14 }, (_, i) => { const m = (st.moods || {})[dayAgo(13 - i)]; return `<i style="background:${MCOL[m] || '#f0e4d4'}" title="${m || 'no check-in'}"></i>`; }).join('')}</div><p class="say">Green is a good day, yellow okay, red rough. Empty means no check-in, which is fine.</p><button class="link" data-a="recap">Save my week as a picture</button><button class="link" data-a="year">Save my year as a picture</button>`;
+const shareCanvas = (c, name) => c.toBlob(b => { const f = new File([b], name, { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).catch(() => {}); else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); } });
+// Year in review: days together, level, streak, collection and the most common mood.
+function yearCard() {
+  const c = document.createElement('canvas'); c.width = 800; c.height = 520; const x = c.getContext('2d'), lv = Pet.LVL(st.xp), sk = stickers(), days = Math.max(1, Math.floor((Date.now() - (st.hatchedAt || st.createdAt || Date.now())) / 864e5));
+  const cnt = {}; Object.keys(st.moods || {}).forEach(k => { const m = st.moods[k]; cnt[m] = (cnt[m] || 0) + 1; }); const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+  x.fillStyle = '#35466b'; x.fillRect(0, 0, 800, 520); x.fillStyle = '#f0b02e'; x.fillRect(0, 0, 800, 12);
+  x.fillStyle = '#f7efd6'; x.font = '400 56px JerseyHead, monospace'; x.fillText(st.name + '\'s year', 48, 90);
+  x.font = '400 32px Jersey, monospace'; x.fillStyle = '#c9c2dc'; x.fillText(nm(st.species) + ' · Level ' + lv + ' · ' + Pet.title(lv), 48, 140);
+  [['Days together', String(days)], ['Best streak', (st.best || 0) + ' days'], ['Micropets', (st.micro || []).length + ' of ' + Micro.ids.length], ['Stickers', sk.filter(y => y[2]).length + ' of ' + sk.length], ['Tricks', String((st.tricks || []).length)], ['Common mood', top ? NMOOD[top] : 'no check-ins yet']].forEach(([a, b], i) => { x.font = '400 30px Jersey, monospace'; x.fillStyle = '#c9c2dc'; x.fillText(a, 48, 210 + i * 52); x.fillStyle = '#f7efd6'; x.font = '400 36px JerseyHead, monospace'; x.fillText(b, 330, 212 + i * 52); });
+  shareCanvas(c, 'my-pixel-year.png');
+}
 function recap() {
   const c = document.createElement('canvas'); c.width = 800; c.height = 520; const x = c.getContext('2d'), lv = Pet.LVL(st.xp), sk = stickers();
   x.fillStyle = '#35466b'; x.fillRect(0, 0, 800, 520); x.fillStyle = '#f0b02e'; x.fillRect(0, 0, 800, 12);

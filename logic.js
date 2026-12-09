@@ -59,7 +59,7 @@
   function earn(s, a, now) {
     const d = dayKey(now); // day rolls over at 4 am (dayKey)
     const n = Object.assign({}, s), st = Object.assign({ n: 0, day: '' }, n.streak); let gain = 2;
-    if (st.day !== d) { st.n = st.day === dayKey(now - DAY) ? st.n + 1 : 1; st.day = d; gain += Math.min(st.n, 7); }
+    if (st.day !== d) { const rest = st.day === dayKey(now - 2 * DAY) && restOk(st, now); st.n = st.day === dayKey(now - DAY) || rest ? st.n + 1 : 1; if (rest) st.rt = now; st.day = d; gain += Math.min(st.n, 7); }
     n.streak = st; n.best = Math.max(n.best || 0, st.n);
     const ek = monthKey(now); n.ev = n.ev && n.ev.m === ek ? Object.assign({}, n.ev) : { m: ek, n: 0 }; n.ev.n = Math.min(EVGOAL, n.ev.n + 1);
     n.quests = n.quests && n.quests.day === d ? { day: d, done: Object.assign({}, n.quests.done) } : { day: d, done: {} };
@@ -146,15 +146,17 @@
   }
   // Login streak: claim once a day. Miss a day and it starts again at day 1. A 7-day cycle; day 7 also gives a free lucky roll.
   const LOGIN = [{ c: 8 }, { c: 10 }, { c: 12 }, { c: 15 }, { c: 18 }, { c: 22 }, { c: 30, t: 1 }];
+  // Rest day: one missed day in any 7 keeps a streak alive (L.rt = when it was last used).
+  const restOk = (L, now) => L.n > 0 && (!L.rt || now - L.rt >= 7 * DAY);
   function loginState(s, now) {
-    const d = dayKey(now), L = s.login || { n: 0, day: '' }, claimed = L.day === d, live = claimed || L.day === dayKey(now - DAY), n = claimed ? L.n : live ? L.n + 1 : 1;
-    return { claimed, n, cur: (n - 1) % 7, total: live ? L.n : 0, best: L.best || 0 };
+    const d = dayKey(now), L = s.login || { n: 0, day: '' }, claimed = L.day === d, rest = !claimed && L.day === dayKey(now - 2 * DAY) && restOk(L, now), live = claimed || L.day === dayKey(now - DAY) || rest, n = claimed ? L.n : live ? L.n + 1 : 1;
+    return { claimed, n, cur: (n - 1) % 7, total: live ? L.n : 0, best: L.best || 0, rest };
   }
   function claimLogin(s, now) {
     const q = loginState(s, now); if (q.claimed) return { s, ok: false };
-    const r = LOGIN[q.cur], n = Object.assign({}, s, grant(s, r.c), { login: { n: q.n, day: dayKey(now), best: Math.max(q.best, q.n) } });
+    const r = LOGIN[q.cur], n = Object.assign({}, s, grant(s, r.c), { login: { n: q.n, day: dayKey(now), best: Math.max(q.best, q.n), rt: q.rest ? now : (s.login || {}).rt } });
     if (r.t) n.tickets = (n.tickets || 0) + 1;
-    return { s: n, ok: true, reward: r, n: q.n };
+    return { s: n, ok: true, reward: r, n: q.n, rest: q.rest };
   }
   // Monthly micropet: free for everyone, one per calendar month. ids is Micro's monthly order (January first).
   const monthKey = now => { const d = new Date(now); return d.getFullYear() + '-' + (d.getMonth() + 1); };

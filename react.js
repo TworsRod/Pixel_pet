@@ -4,6 +4,16 @@ let hatching = 0, popIn = 0, fxK = '', train = null, breathing = null, btimer = 
 const FX = { star: ['star', 'up', [18, 34, 50, 66, 82]], love: ['heart', 'up', [26, 42, 58, 74, 50]] };
 const TFX = { dance: 'play', jump: 'play', flip: 'play', sing: 'play', spin: 'play', zoom: 'play', kiss: 'love', wiggle: 'play' };
 const fxHtml = () => { const f = FX[fxK === 'play' ? 'star' : fxK]; return (f ? `<div class="fxl ${f[1]}">${f[2].map((x, i) => `<i style="--x:${x}%;--d:${(i * .13).toFixed(2)}s">${ic(f[0])}</i>`).join('')}</div>` : '') + cfxHtml(); };
+// Tap the pet: a species noise, a hop, and one small surprise on the 20th tap of the day.
+const BOOP = { Dogs: ['Woof!', 'Boof!', 'Wags happily'], Cats: ['Mrrp!', 'Purrrr...', 'Blinks slowly'], Birds: ['Tweet!', 'Chirp chirp!', 'Fluffs up'] };
+function boop() {
+  if (!st || !st.hatchedAt || st.trip || st.asleep || tab !== 'pet') return;
+  const day = Pet.dayKey(Date.now()), g = Object.entries(Sprites.groups()).find(([, ids]) => ids.indexOf(LEGACY[st.species] || st.species) >= 0), set = BOOP[g ? g[0] : 'Dogs'];
+  st.boop = st.boop && st.boop.day === day ? { day, n: st.boop.n + 1 } : { day, n: 1 };
+  if (st.boop.n === 20) { st.coins = (st.coins || 0) + 5; msg = esc(st.name) + ' found a shiny coin! +5 coins'; react('hop', 'star'); Sfx.play('fanfare'); }
+  else { msg = esc(st.name) + ': ' + set[st.boop.n % set.length]; react('hop', st.boop.n % 5 === 0 ? 'love' : ''); Sfx.play('pop'); }
+  kick = 1; draw(); later(save);
+}
 function react(anim, fx) { showT = anim; fxK = fx || ''; const k = fxK; if (k) setTimeout(() => { if (fxK === k) fxK = ''; }, 2200); }
 
 // ---- care moments: little pixel-art foods, toys and soap bubbles (all original), drawn as merged paths like the sprites

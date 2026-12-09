@@ -23,7 +23,7 @@ const notesView = () => {
 const noteCompose = f => `<h2 class="grp">Private note</h2><label class="nm">Note for ${esc(f.nick)}<input id="nt" maxlength="140" autocomplete="off" placeholder="Up to 140 characters"></label><button class="big small" data-a="pnote" data-to="${esc(f.id)}">Send note</button><p class="say">Only ${esc(f.nick)} can read it. It disappears after 14 days.</p>`;
 
 // ---- pets
-const PETF = ['species', 'color', 'name', 'hatchedAt', 'createdAt', 't', 'hunger', 'fun', 'energy', 'clean', 'asleep', 'keepBaby', 'dye', 'finish', 'wear', 'buddy', 'care', 'quirk', 'tricks', 'trick', 'prac', 'freeTrick', 'hugAsk', 'sleepAt', 'form'];
+const PETF = ['species', 'color', 'name', 'hatchedAt', 'createdAt', 't', 'hunger', 'fun', 'energy', 'clean', 'asleep', 'keepBaby', 'dye', 'finish', 'wear', 'mark', 'buddy', 'care', 'quirk', 'tricks', 'trick', 'prac', 'freeTrick', 'hugAsk', 'sleepAt', 'form'];
 const petSnap = s => Object.fromEntries(PETF.filter(k => s[k] !== undefined).map(k => [k, s[k]]));
 let rs = 0, rsAt = 0; // reset steps: 0 none, 1 warned, 2 name typed check, 3 final countdown
 function petSwitch(i) {
@@ -54,6 +54,7 @@ document.addEventListener('change', e => { const f = e.target.id === 'bkf' && e.
     if (!confirm('Replace the pet on this phone with ' + String(j.name).slice(0, 12) + ' from the file?')) return;
     st = j; migrate(); save(); queueSync(); tab = 'pet'; msg = 'Backup restored. Welcome back, ' + esc(st.name) + '!'; draw(); }; r.readAsText(f); });
 function hubClick(d) {
+  if (d.a === 'reload') { location.reload(); return true; }
   if (d.a === 'bkdl') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(st)], { type: 'application/json' })); a.download = 'pixel-pet-' + Pet.dayKey(Date.now()) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); msg = 'Backup saved to your downloads'; draw(); return true; }
   if (d.ndel) { notes = notes.filter(n => n.id !== d.ndel); draw(); Net.noteDel(d.ndel).catch(() => { net = 'Could not delete that note, try again'; }); return true; }
   if (d.a === 'pnote') { const el = document.getElementById('nt'), text = el ? el.value.trim() : ''; if (!text) { msg = 'Write something first'; draw(); return true; } Net.note(d.to, text.slice(0, 140)).then(() => { msg = 'Note sent'; Sfx.play('ok'); draw(); }).catch(e => { msg = esc(e.message); Sfx.play('err'); draw(); }); return true; }
