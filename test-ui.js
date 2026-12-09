@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 400, height: 860 } })).newPage(), errs = [];
   p.on('pageerror', e => errs.push(e.message));
   const now = Date.now(), pet = { species: 'corgi', name: 'Pip', hatchedAt: now - 20 * 864e5, createdAt: now - 20 * 864e5, t: now, hunger: 80, fun: 80, energy: 90, clean: 90, coins: 300, xp: 3000, tickets: 1, micro: ['bee'], seeds: { daisy: 2 }, care: { play: 9 } };
-  await p.route(/script\.google\.com/, r => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ friends: [{ id: 'f1', nick: 'Bo', pet: Object.assign({}, pet, { name: 'Mochi', species: 'tabby', hugAsk: Date.now() }) }], gifts: [] }) }));
+  await p.route(/script\.google\.com/, r => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ friends: [{ id: 'f1', nick: 'Bo', pet: Object.assign({}, pet, { name: 'Mochi', species: 'tabby', hugAsk: Date.now() }) }], gifts: [], notes: [{ id: 'n1abc', fid: 'f1', from: 'Bo', t: Date.now(), text: 'hello <b>x</b>' }] }) }));
   await p.goto('http://localhost:8131/'); await p.evaluate(v => { localStorage.setItem('pixelpet.v1', v); localStorage.setItem('pixelpet.net', '{"id":"me","key":"k"}'); }, JSON.stringify(pet)); await p.reload(); await p.waitForTimeout(1200);
   assert.ok(await p.$('.tour'), 'tour shows first time'); await p.click('[data-tour="next"]'); await p.click('[data-tour="back"]'); await p.click('[data-tour="skip"]'); await p.waitForTimeout(150); assert.ok(!(await p.$('.tour')), 'tour closes');
   for (const t of ['pet', 'garden', 'play', 'wardrobe', 'friends']) { await p.click(`[data-tab="${t}"]`); await p.waitForTimeout(150); assert.ok((await p.textContent('#app')).length > 50, t); }
@@ -22,6 +22,17 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   assert.strictEqual(sw.r, '', 'unsolicited swapok ignored'); assert.deepStrictEqual(sw.owned, ['wear.hat.crown']); assert.ok(sw.r2.length && sw.owned2.indexOf('room.left.sofa') >= 0 && sw.esc2 === 0, 'matching swapok pays out');
   const ck = await p.evaluate(() => { const raw = Clock.raw; Clock.check(raw() - 3 * 864e5, raw()); const a = raw() - Date.now(); Clock.check(raw(), raw()); return [a, raw() - Date.now()]; });
   assert.ok(Math.abs(ck[0] - 3 * 864e5) < 5e3 && Math.abs(ck[1]) < 5e3, 'clock follows server time ' + ck);
+  // stage 7: friend mood, private notes, up to three pets
+  await p.click('[data-tab="friends"]'); await p.click('[data-seg="f:street"]'); await p.waitForTimeout(500); await p.evaluate(() => { friends[0].pet.md = Pet.dayKey(Date.now()) + ':good'; draw(); });
+  assert.ok((await p.textContent('.flist')).includes('feeling good'), 'friend mood on the street');
+  await p.click('[data-seg="f:notes"]'); assert.ok((await p.textContent('.letter')).includes('hello <b>x</b>') && !(await p.$('.letter b')), 'note is shown as plain text');
+  await p.click('[data-seg="f:street"]'); await p.click('[data-visit="f1"]'); await p.fill('#nt', 'hi there'); await p.click('[data-a="pnote"]'); await p.waitForTimeout(300); assert.ok((await p.textContent('.bub')).includes('Note sent'), 'note sent'); await p.click('[data-a="back"]');
+  await p.click('[data-tab="play"]'); await p.click('[data-seg="p:set"]'); const c0 = await p.evaluate(() => st.coins); await p.click('[data-a="adopt"]'); await p.fill('#nm', 'Tuna'); await p.click('[data-a="start"]'); await p.waitForTimeout(200);
+  let pp = await p.evaluate(() => ({ n: st.name, o: st.others.map(x => x.name), c: st.coins, hatched: st.hatchedAt, pub: JSON.stringify(pub()).indexOf('others') }));
+  assert.deepStrictEqual([pp.n, pp.o, pp.c, !!pp.hatched, pp.pub], ['Tuna', ['Pip'], c0, false, -1], 'adopting keeps coins and shelves the old pet');
+  await p.evaluate(() => { st.hatchedAt = Date.now(); st.t = Date.now(); draw(); }); await p.click('[data-tab="pet"]'); await p.click('[data-petsw="0"]'); await p.waitForTimeout(200);
+  pp = await p.evaluate(() => ({ n: st.name, o: st.others.map(x => x.name), c: st.coins }));
+  assert.deepStrictEqual([pp.n, pp.o, pp.c], ['Pip', ['Tuna'], c0], 'switching back swaps pets, coins stay shared');
   // fishing and pop run end to end with scripted taps: a cast, a bite, a reel (hook held in the zone), a catch, then the game ends and pays
   const fz = await p.evaluate(() => { const c = document.createElement('canvas').getContext('2d'); const G = { kind: 'fish', cv: true, score: 0, bubbles: [], items: [], pt: [], fl: [], t: 0, rg: [], pop: 0 }; fishInit(G); const seen = {}; let guard = 0, caught = 0;
     for (let i = 0; i < 20000 && !G.over; i++) { G.t += .03; seen[G.ph] = 1; if (G.ph === 'aim' && G.k > .5) fishTap(G); else if (G.ph === 'bite' && G.k > .3) fishTap(G); else if (G.ph === 'reel') { const r = G.r; if (r.m > r.zc + 2) fishTap(G); } fishStep(c, G, .03); }

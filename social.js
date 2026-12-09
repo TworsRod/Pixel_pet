@@ -6,7 +6,7 @@ function pushBox() {
 const ago = t => { const m = Math.max(0, Math.round((Date.now() - t) / 6e4)); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 const needsHug = f => f.pet.hugAsk && Date.now() - f.pet.hugAsk < 864e5;
 const friendRow = f => { const { s, m, room } = pose(f.pet), b = Life.bday(f.pet, Date.now());
-  return `<button class="fr" data-visit="${esc(f.id)}"><div class="mini">${room}</div><span><b>${esc(f.nick)}</b><small><i class="dot ${m}"></i>${esc(Pet.status(s))}</small><small>Lv ${f.pet.lv} · seen ${ago(f.pet.t)}${needsHug(f) ? ' · wants a hug' : ''}${b ? ' · birthday' : ''}</small></span><span class="go">&gt;</span></button>`; };
+  return `<button class="fr" data-visit="${esc(f.id)}"><div class="mini">${room}</div><span><b>${esc(f.nick)}</b><small><i class="dot ${m}"></i>${esc(Pet.status(s))}${moodOf(f.pet) ? ' · ' + moodDot(f.pet) + NMOOD[moodOf(f.pet)] : ''}</small><small>Lv ${f.pet.lv} · seen ${ago(f.pet.t)}${needsHug(f) ? ' · wants a hug' : ''}${b ? ' · birthday' : ''}</small></span><span class="go">&gt;</span></button>`; };
 // A thin row of friends on Home so a visit is one tap away.
 const friendStrip = () => {
   if (!Net.enabled()) return '';
@@ -19,14 +19,14 @@ function friendView(f) {
   return `<div class="backrow"><button class="chip" data-a="back">&lt; Friends</button><span>Lv ${f.pet.lv} · seen ${ago(f.pet.t)}</span></div>
   <div class="top"><h1>${esc(f.nick)}</h1><span>${esc(f.pet.name)} the ${nm(s.species).toLowerCase()}</span></div>
   <div class="lcd room"><div class="pet ${m}${showT ? ' t-' + showT : ''}">${room}</div></div>
-  <p class="say bub" aria-live="polite">${msg || esc(Pet.status(s))}</p>
+  <p class="say bub" aria-live="polite">${msg || esc(Pet.status(s))}</p>${moodOf(f.pet) ? `<p class="say">${moodDot(f.pet)} ${esc(f.nick)} is ${NMOOD[moodOf(f.pet)]} today.</p>` : ''}
   <div class="bars">${bars(s)}</div>
   <div class="btns"><button data-a="hug"${hug ? ' class="ask"' : ''}>${ic('heart')}<span>Hug</span></button><button data-a="wave">${ic('flower')}<span>Wave</span></button><button data-a="snack">${ic('feed')}<span>Snack</span></button><button data-a="cheer">${ic('star')}<span>Cheer</span></button></div>
   ${hug ? `<p class="say">${esc(f.nick)}'s pet could use a hug.</p>` : ''}
   ${b ? `<button class="big small" data-a="cake">It is their birthday. Send a cake</button>` : ''}
   ${tricks.length ? `<h2 class="grp">Tricks</h2><div class="chips">${tricks.map(t => `<button class="chip" data-watch="${t}">${Life.TRICKS[t]}</button>`).join('')}</div>` : ''}
   <h2 class="grp">Do together</h2>${friendExtras(f)}
-  <h2 class="grp">Give</h2><div class="rows"><button class="rw" data-a="coins">${ic('coin')}<span><b>10 coins</b><small>From your purse, up to 5 a day</small></span><span class="go">&gt;</span></button></div>${giftPicker()}${swapBox(f)}`;
+  ${noteCompose(f)}<h2 class="grp">Give</h2><div class="rows"><button class="rw" data-a="coins">${ic('coin')}<span><b>10 coins</b><small>From your purse, up to 5 a day</small></span><span class="go">&gt;</span></button></div>${giftPicker()}${swapBox(f)}`;
 }
 function friendsView() {
   if (!Net.enabled()) return '<h1>Friends</h1><p class="say">Friends are not switched on yet.</p>';
@@ -35,10 +35,13 @@ function friendsView() {
   <label class="nm">Group code<input id="gc" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="e.g. K7M2QX"></label><button class="big" data-a="join">Join the group</button><p class="say">${esc(net)}</p>`;
   const f = visit && friends.find(x => x.id === visit); if (f) return friendView(f);
   const now = Date.now(), hugs = friends.filter(needsHug), bdays = friends.filter(x => Life.bday(x.pet, now)), alerts = hugs.map(x => row('heart', esc(x.nick) + ' could use a hug', esc(x.pet.name) + ' is waiting', `data-visit="${esc(x.id)}"`, 1)).concat(bdays.map(x => row('star', esc(x.nick) + '\'s pet has a birthday', 'Send a cake', `data-visit="${esc(x.id)}"`, 1)));
-  if (ui.f === 'board') return `<h1>Friends</h1>${seg('f', [['street', 'Street'], ['board', 'Leaderboard']])}${boardView()}`;
-  return `<h1>Friends</h1>${seg('f', [['street', 'Street'], ['board', 'Leaderboard']])}${msg ? `<p class="say bub">${msg}</p>` : ''}${groupBox()}${alerts.length ? `<div class="rows">${alerts.join('')}</div>` : ''}${inboxBox()}
+  const tabs = () => seg('f', [['street', 'Street'], ['notes', 'Notes' + (unreadNotes() ? ' (' + unreadNotes() + ')' : '')], ['board', 'Leaderboard'], ['more', 'More']]), top = `<h1>Friends</h1>${tabs()}${msg ? `<p class="say bub">${msg}</p>` : ''}`;
+  if (ui.f === 'board') return `<h1>Friends</h1>${tabs()}${boardView()}`;
+  if (ui.f === 'notes') return top + notesView();
+  if (ui.f === 'more') return top + `${groupBox()}${inboxBox()}${qaBox()}<p class="say">${esc(net)}</p>${hugBox()}${pushBox()}${backupBox()}`;
+  return top + `${alerts.length ? `<div class="rows">${alerts.join('')}</div>` : ''}
   <h2 class="grp">Your street${friends.length ? ' · ' + friends.length : ''}</h2>${friends.length ? `<div class="flist">${friends.map(friendRow).join('')}</div>` : '<p class="say">No friends yet. Ask them to hatch a pet and join with the group code.</p>'}
-  ${feedBox()}${friends.length ? `<h2 class="grp">Map</h2>${mapView()}` : ''}${qaBox()}<p class="say">${esc(net)}</p>${hugBox()}${pushBox()}${backupBox()}`;
+  ${feedBox()}${friends.length ? `<h2 class="grp">Map</h2>${mapView()}` : ''}<p class="say">${esc(net)}</p>`;
 }
 const groupBox = () => { const g = Net.group(); return `<div class="panel" style="margin:0 3px 10px;padding:10px 12px;text-align:left"><b>Your group${g ? ': ' + esc(g) : ''}</b><br><small>${g ? 'To add a friend, send them this code. They hatch a pet, open Friends and type it.' : 'Friends join with the group code from the Sheet (Config tab, cell B2).'}</small>${g ? '<div class="chips" style="margin-top:8px"><button class="chip" data-a="copycode">Copy code</button><button class="chip" data-a="sharecode">Share invite</button></div>' : ''}</div>`; };
 const FK = 'pixelpet.feed';
@@ -75,7 +78,7 @@ const boardView = () => {
   <div class="lb">${rows.map(({ r }, i) => { const { svg } = pose(r.pet); return `<${r.me ? 'div' : 'button data-visit="' + esc(r.id) + '"'} class="lbr${r.me ? ' me' : ''}"><i class="rk" style="background:${medal[i] || 'var(--panel2)'}">${i + 1}</i><span class="mini sm">${svg}</span><span><b>${esc(r.nick)}${r.me ? ' (you)' : ''}</b><small>${esc(B[3](r.bd))}</small></span></${r.me ? 'div' : 'button'}>`; }).join('')}</div>
   <p class="say" style="font-size:16px">${friends.length ? '' : 'Only you so far. Friends appear once they join and sync. '}${w ? '' : 'Nobody has a score here yet. '}Friends' stats update about once a minute.</p>`;
 };
-const BK = ['coins', 'owned', 'streak', 'quests', 'micro', 'games', 'box', 'xp', 'tickets', 'pity', 'journal', 'visitDay', 'cards', 'monthly', 'album', 'ev', 'best', 'seeds', 'pantry', 'garden', 'recipes', 'museum', 'trick', 'prac', 'freeTrick', 'visAt', 'login', 'hi', 'story', 'stories', 'letters', 'letterWeek', 'qaPaid', 'bday', 'rooms', 'place', 'esc', 'storyAt', 'advDay', 'fday', 'forest', 'blank'];
+const BK = ['coins', 'owned', 'streak', 'quests', 'micro', 'games', 'box', 'xp', 'tickets', 'pity', 'journal', 'visitDay', 'cards', 'monthly', 'album', 'ev', 'best', 'seeds', 'pantry', 'garden', 'recipes', 'museum', 'trick', 'prac', 'freeTrick', 'visAt', 'login', 'hi', 'story', 'stories', 'letters', 'letterWeek', 'qaPaid', 'bday', 'rooms', 'place', 'esc', 'storyAt', 'advDay', 'fday', 'forest', 'blank', 'others'];
 const pickBK = o => Object.fromEntries(BK.filter(k => o && Object.prototype.hasOwnProperty.call(o, k)).map(k => [k, o[k]]));
 let lastProg = '', lastProgAt = 0;
 const progJson = () => JSON.stringify(Object.fromEntries(BK.filter(k => st[k] !== undefined).map(k => [k, st[k]])));
@@ -86,7 +89,7 @@ async function sync() {
   if (!Net.joined() || !st || !st.hatchedAt || busy) return; busy = true;
   try {
     const pj = progJson(), sendP = pj !== lastProg && Date.now() - lastProgAt > 6e4, j = await Net.sync(pub(), sendP ? pj : undefined); if (sendP) { lastProg = pj; lastProgAt = Date.now(); }
-    friends = j.friends.map(f => ({ id: String(f.id), nick: String(f.nick), pet: clean(f.pet) })).filter(f => f.pet.hatchedAt);
+    friends = j.friends.map(f => ({ id: String(f.id), nick: String(f.nick), pet: clean(f.pet) })).filter(f => f.pet.hatchedAt); notesIn(j.notes);
     feedScan();
     j.gifts.forEach(g => { if (/^item:/.test(g.kind)) { msg = receiveItem(g.from, g.kind) || msg; return; } if (/^swap(ok)?:/.test(g.kind)) { msg = receiveSwap(g.from, g.kind) || msg; return; } if (/^note:[0-5]$/.test(g.kind)) { const t = NOTES[+g.kind.slice(5)]; jot(g.from + ' sent a postcard: ' + t); msg = esc(g.from) + ' sent you a postcard: ' + esc(t); return; } st = Pet.gift(st, g.kind, Date.now()); msg = esc(g.from) + ({ wave: ' waved at you', snack: ' left you a snack', coins: ' sent you 10 coins', cheer: ' cheered your pet on', hug: ' sent you a hug', play: '\'s pet came over to play', cake: ' sent you a slice of birthday cake' }[g.kind] || ' said hi'); });
     net = ''; save(); Push.resume(Net.id());

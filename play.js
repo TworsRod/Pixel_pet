@@ -34,6 +34,7 @@ const playView = () => {
   }
   if (ui.p === 'book') return h + stickerBox() + museumBox() + lettersList() + journalBox() + moodBox();
   h += `<h2 class="grp">Comfort</h2><div class="chips"><button class="chip${prefs.sound ? ' sel' : ''}" data-pref="sound">Sound ${prefs.sound ? 'on' : 'off'}</button><button class="chip${prefs.big ? ' sel' : ''}" data-pref="big">Bigger text ${prefs.big ? 'on' : 'off'}</button><button class="chip${prefs.calm ? ' sel' : ''}" data-pref="calm">Calm motion ${prefs.calm ? 'on' : 'off'}</button></div><h2 class="grp">Ambience</h2><div class="chips">${[['', 'None'], ['rain', 'Rain'], ['fire', 'Fireside'], ['night', 'Crickets']].map(([k, l]) => `<button class="chip${prefs.amb === k ? ' sel' : ''}" data-amb="${k}">${l}</button>`).join('')}</div>`;
+  h += petsBox();
   h += `<h2 class="grp">Help</h2><div class="chips"><button class="chip" data-tour="replay">How to play</button></div>`;
   return h + `<h2 class="grp">Hardcore mode</h2><div class="chips"><button class="chip${st.hardcore ? ' sel' : ''}" data-hc="${st.hardcore ? 0 : 1}">${st.hardcore ? 'On, tap to turn off' : 'Off, tap to turn on'}</button></div><p class="say" style="text-align:left">Stats can fall all the way to 0 instead of stopping at 10. ${esc(st.name)} still never dies.</p>`;
 };

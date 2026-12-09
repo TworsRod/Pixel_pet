@@ -1,7 +1,7 @@
 // Run: node apps-script/test.js  (checks the backend rules against an in-memory fake of Google Sheets)
 const fs=require('fs'),crypto=require('crypto'),assert=require('assert');
-const mk=(h)=>{const d=[h.slice()];return{d,getDataRange:()=>({getValues:()=>d.map(r=>r.slice())}),appendRow:r=>d.push(r),getRange:(a,b,c,e)=>typeof a==='string'?{getValue:()=>(d[+a.slice(1)-1]||[])[a[0]==='A'?0:1],setValues:v=>{const [A,B]=a.split(':');d[+A.slice(1)-1]=v[0]}}:({setValues:v=>{v[0].forEach((x,k)=>d[a-1][b-1+k]=x)},setValue:v=>{d[a-1][b-1]=v}})}};
-const sheets={Players:mk(['id','nick','key_hash','joined_at','pet_json','updated_at','last_push','tz','trip_pushed']),Progress:mk(['id','updated_at','data_json']),Gifts:mk(['time','from_id','to_id','kind','seen']),Config:mk(['key','value'])};sheets.Config.d[1]=['group_code','ABC234'];sheets.Config.d[2]=['quiet_start',22];sheets.Config.d[3]=['quiet_end',8];
+const mk=(h)=>{const d=[h.slice()];return{d,getDataRange:()=>({getValues:()=>d.map(r=>r.slice())}),appendRow:r=>d.push(r),deleteRow:n=>{d.splice(n-1,1)},getRange:(a,b,c,e)=>typeof a==='string'?{getValue:()=>(d[+a.slice(1)-1]||[])[a[0]==='A'?0:1],setValues:v=>{const [A,B]=a.split(':');d[+A.slice(1)-1]=v[0]}}:({setValues:v=>{v[0].forEach((x,k)=>d[a-1][b-1+k]=x)},setValue:v=>{d[a-1][b-1]=v}})}};
+const sheets={Players:mk(['id','nick','key_hash','joined_at','pet_json','updated_at','last_push','tz','trip_pushed']),Progress:mk(['id','updated_at','data_json']),Gifts:mk(['time','from_id','to_id','kind','seen']),Config:mk(['key','value']),Notes:mk(['id','time','from_id','to_id','text'])};sheets.Config.d[1]=['group_code','ABC234'];sheets.Config.d[2]=['quiet_start',22];sheets.Config.d[3]=['quiet_end',8];
 global.SpreadsheetApp={getActiveSpreadsheet:()=>({getSheetByName:n=>sheets[n]})};
 global.Utilities={DigestAlgorithm:{SHA_256:1},computeDigest:(a,s)=>[...crypto.createHash('sha256').update(s).digest()].map(b=>b>127?b-256:b)};
 const sent=[];global.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='ONESIGNAL_APP_ID'?'app':'key'})};global.UrlFetchApp={fetch:(u,o)=>sent.push(JSON.parse(o.payload))};global.Session={getScriptTimeZone:()=>'UTC'};let HOUR=12;global.Utilities.formatDate=()=>String(HOUR);global.Utilities.getUuid=()=>'u';
@@ -72,4 +72,21 @@ console.log('gift kinds ok');
   assert.ok(typeof call({ action: 'sync', id: d.id, key: d.key }).now === 'number', 'server time returned');
   for (let i = 0; i < 45; i++) sheets.Gifts.d.push([new Date(), e.id, d.id, 'wave', true]); assert.ok(/plenty of gifts/.test(call({ action: 'gift', id: e.id, key: e.key, to: d.id, kind: 'snack' }).error), 'daily gift cap');
   console.log('round 2 script ok');
+}
+
+{ // private notes
+  const x = call({ action: 'join', code: 'ABC234', nick: 'Di' }), y = call({ action: 'join', code: 'ABC234', nick: 'Ed' }); sent.length = 0;
+  assert.ok(call({ action: 'note', id: x.id, key: x.key, to: y.id, text: '   ' }).error, 'empty note');
+  assert.ok(call({ action: 'note', id: x.id, key: x.key, to: x.id, text: 'hi me' }).error, 'not to yourself');
+  assert.ok(call({ action: 'note', id: x.id, key: x.key, to: y.id, text: 'a'.repeat(300) }).ok, 'long note is cut, not refused');
+  assert.strictEqual(sent.length, 1, 'first note pings'); assert.ok(!/aaa/.test(sent[0].contents.en) && sent[0].contents.en === 'Di left you a note', 'push never carries the text');
+  call({ action: 'note', id: x.id, key: x.key, to: y.id, text: 'second' }); assert.strictEqual(sent.length, 1, 'one push an hour per friend');
+  for (let n = 0; n < 3; n++) call({ action: 'note', id: x.id, key: x.key, to: y.id, text: 'n' + n });
+  assert.ok(call({ action: 'note', id: x.id, key: x.key, to: y.id, text: 'too many' }).error, 'five an hour per friend');
+  const got = call({ action: 'sync', id: y.id, key: y.key }).notes; assert.strictEqual(got.length, 5); assert.strictEqual(got[0].text.length, 140); assert.strictEqual(got[0].from, 'Di');
+  assert.strictEqual(call({ action: 'sync', id: x.id, key: x.key }).notes.length, 0, 'the sender cannot read it back');
+  call({ action: 'notedel', id: x.id, key: x.key, nid: got[0].id }); assert.strictEqual(call({ action: 'sync', id: y.id, key: y.key }).notes.length, 5, 'someone else cannot delete it');
+  call({ action: 'notedel', id: y.id, key: y.key, nid: got[0].id }); assert.strictEqual(call({ action: 'sync', id: y.id, key: y.key }).notes.length, 4, 'recipient deletes');
+  sheets.Notes.d[1][1] = new Date(Date.now() - 15 * 864e5); assert.strictEqual(call({ action: 'sync', id: y.id, key: y.key }).notes.length, 3, 'notes older than 14 days are hidden');
+  console.log('notes ok');
 }
