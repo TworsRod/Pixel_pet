@@ -1,7 +1,8 @@
+@font-face{font-family:PixelifySans;src:url(fonts/pixelify-sans-latin-wght-normal.woff2) format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+20-2F,U+3A-7E,U+A0-FF,U+2018-201D,U+2026}
 @font-face{font-family:Jersey;src:url(fonts/jersey-15-latin-400-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:JerseyHead;src:url(fonts/jersey-10-latin-400-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
 /* Pixel-native chrome: flat colour, 3px ink outlines with notched corners, hard bevels, no gradients, no blur, no pills. */
-:root{--bg:#35466b;--bg2:#2e3d60;--panel:#f7efd6;--panel2:#e6d8ae;--ink:#231d33;--soft:#5d5370;--paper:#f7efd6;--red:#d9503f;--blue:#3d7fd8;--teal:#2fa58c;--violet:#7456cf;--gold:#f0b02e;--green:#5aa84a;--font:system-ui,-apple-system,sans-serif;--head:system-ui,-apple-system,sans-serif}
+:root{--bg:#35466b;--bg2:#2e3d60;--panel:#f7efd6;--panel2:#e6d8ae;--ink:#231d33;--soft:#5d5370;--paper:#f7efd6;--red:#d9503f;--blue:#3d7fd8;--teal:#2fa58c;--violet:#7456cf;--gold:#f0b02e;--green:#5aa84a;--font:PixelifySans,Jersey,system-ui,sans-serif;--head:Jersey,system-ui,sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 var(--font);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 body{background-color:var(--bg);background-image:linear-gradient(45deg,var(--bg2) 25%,transparent 25%,transparent 75%,var(--bg2) 75%),linear-gradient(45deg,var(--bg2) 25%,transparent 25%,transparent 75%,var(--bg2) 75%);background-size:8px 8px;background-position:0 0,4px 4px}

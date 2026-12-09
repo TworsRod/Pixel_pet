@@ -1,5 +1,6 @@
 // Patch notes. Add a new entry at the TOP for every update (bump v by 1): players see it once as "What's new", and can reopen it from Play > Help.
 const CHANGES = [
+  { v: 3, d: '9 Dec', items: ['A new look for the text: pixel lettering that matches the art, with the chunky pixel font on headings and buttons.'] },
   { v: 2, d: '9 Dec', items: ['The three little boxes next to your level now say what they are: F, P and W turn green when you have fed, played with and washed your pet today.', 'Rewrote How to play and the Friends help in plain words.', 'Added this What\'s new page. It shows once after each update, and lives in Play > Help.'] },
   { v: 1, d: '8 Dec', items: ['Your streak now forgives one missed day in any week.', 'Boop your pet\'s nose for a happy reaction.', 'Coat markings: spots, patches and more in the Wardrobe.', 'A year-in-review card, plus a backup you can save as a file.', 'A bar appears when a new version is ready, and the app icon shows a badge when your pet needs you.'] }
 ];
