@@ -1,17 +1,79 @@
 // Pet reactions: egg hatching, care-button reactions, sleeping scene, mood check-in response (breathing), swipe trick lessons.
 let hatching = 0, popIn = 0, fxK = '', train = null, breathing = null, btimer = 0;
 // ---- floating pixel particles over the room (food, bubbles, hearts, stars)
-const FX = { feed: ['feed', 'dn', [36, 50, 62, 44, 56]], play: ['star', 'up', [18, 34, 50, 66, 82]], wash: ['wash', 'up', [16, 30, 46, 60, 74, 86]], love: ['heart', 'up', [26, 42, 58, 74, 50]] };
+const FX = { star: ['star', 'up', [18, 34, 50, 66, 82]], love: ['heart', 'up', [26, 42, 58, 74, 50]] };
 const TFX = { dance: 'play', jump: 'play', flip: 'play', sing: 'play', spin: 'play', zoom: 'play', kiss: 'love', wiggle: 'play' };
-const fxHtml = () => { const f = FX[fxK]; return f ? `<div class="fxl ${f[1]}">${f[2].map((x, i) => `<i style="--x:${x}%;--d:${(i * .13).toFixed(2)}s">${ic(f[0])}</i>`).join('')}</div>` : ''; };
+const fxHtml = () => { const f = FX[fxK === 'play' ? 'star' : fxK]; return (f ? `<div class="fxl ${f[1]}">${f[2].map((x, i) => `<i style="--x:${x}%;--d:${(i * .13).toFixed(2)}s">${ic(f[0])}</i>`).join('')}</div>` : '') + cfxHtml(); };
 function react(anim, fx) { showT = anim; fxK = fx || ''; const k = fxK; if (k) setTimeout(() => { if (fxK === k) fxK = ''; }, 2200); }
-// What each care button does. Play shows off a trick the pet already knows.
-function careReact(a) {
-  if (a === 'feed') { react('eat', 'feed'); Sfx.play('munch'); return ''; }
-  if (a === 'wash') { react('shake', 'wash'); Sfx.play('splash'); return ''; }
-  if (a === 'play') { const t = st.tricks || []; Sfx.play('boing'); if (t.length) { const k = t[Math.floor(Math.random() * t.length)]; react(k, TFX[k] || 'play'); return ' ' + st.name + TMSG[k] + '!'; } react('jump', 'play'); return ''; }
-  if (a === 'sleep') { if (st.asleep) { react('sink'); Sfx.play('yawn'); } else { react('stretch'); Sfx.play('wake'); } }
-  return '';
+
+// ---- care moments: little pixel-art foods, toys and soap bubbles (all original), drawn as merged paths like the sprites
+const INK = '#231d33', APAL = { w: '#fff6e0', r: '#e8473f', D: '#a82a2a', p: '#ff8fb0', t: '#e0a85a', d: '#a8742f', b: '#5aa9e6', g: '#4fbf6a', y: '#ffd23f', v: '#8f6fe8', V: '#5f45b8', c: '#bfeaff', s: '#7fc4e8' };
+const ART = {
+  bone: ['.ww...ww.', 'wwwwwwwww', '.ww...ww.'], sausage: ['.rrrrrr.', 'rrpprrrr', 'rrrrrrrr', '.rrrrrr.'], biscuit: ['.tttt.', 'tttttt', 'ttdttt', 'tttttt', 'ttttdt', '.tttt.'],
+  fish: ['...bbb....', '.bbbbbbb.b', 'bwbbbbbbbb', '.bbbbbbb.b', '...bbb....'], milk: ['.wwwwww.', '.wwwwww.', 'bbbbbbbb', '.bbbbbb.'], treat: ['.pp.pp.', 'ppppppp', 'ppppppp', '.ppppp.', '..ppp..', '...p...'],
+  seed: ['..t..', '.ttt.', '.tdt.', '.ttt.', '..t..'], berry: ['..gg..', '.gg...', '.rrrr.', 'rrrrrr', 'rrwrrr', '.rrrr.'], cracker: ['tttttt', 'tdttdt', 'tttttt', 'tdttdt', 'tttttt'],
+  ball: ['.rrrr.', 'rrwrrr', 'rwrrrr', 'rrrrrr', 'rrrrDr', '.rrrr.'], yarn: ['.vvvv.', 'vvwvvv', 'vwvvvv', 'vvvvvv', 'vvvvVv', '.vvvv.'], bell: ['.yyyy.', 'ywyyyy', 'yyyyyy', 'yyyydy', '.yyyy.', '..dd..'],
+  bub: ['.cc.', 'cwcc', 'cccc', '.cc.'], spark: ['..y..', '..y..', 'yywyy', '..y..', '..y..'], crumb: ['tt', 'td']
+};
+const artCache = {};
+function art(k, line) {
+  const ck = k + (line || ''); if (artCache[ck]) return artCache[ck];
+  const g = ART[k], H = g.length, W = g[0].length, at = (x, y) => { const c = (g[y] || '')[x]; return c && c !== '.' ? APAL[c] : null; }, by = {};
+  const add = (c, x, y) => { const r = by[c] || (by[c] = []), l = r[r.length - 1]; if (l && l[1] === y && l[0] + l[2] === x) l[2]++; else r.push([x, y, 1]); };
+  for (let y = -1; y <= H; y++) for (let x = -1; x <= W; x++) { const c = at(x, y); if (c) add(c, x + 1, y + 1); else if (line !== 0 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => at(x + a, y + b))) add(line || INK, x + 1, y + 1); }
+  return artCache[ck] = `<svg viewBox="0 0 ${W + 2} ${H + 2}" shape-rendering="crispEdges" aria-hidden="true">${Object.keys(by).map(c => `<path fill="${c}" d="${by[c].map(r => `M${r[0]} ${r[1]}h${r[2]}v1h-${r[2]}z`).join('')}"/>`).join('')}</svg>`;
+}
+const FOODS = { Dogs: ['bone', 'sausage', 'biscuit'], Cats: ['fish', 'milk', 'treat'], Birds: ['seed', 'berry', 'cracker'] }, TOYS = { Dogs: 'ball', Cats: 'yarn', Birds: 'bell' };
+const PLAYMSG = { Dogs: ' chases the ball', Cats: ' pounces on the yarn', Birds: ' flutters round the bell' }, PLAYPOSE = { Dogs: 'zoom', Cats: 'jump', Birds: 'hop' };
+let kindCache = null;
+const kindOf = sp => { if (!kindCache) kindCache = Sprites.groups(); const id = LEGACY[sp] || sp; return ['Dogs', 'Cats', 'Birds'].find(g => kindCache[g].indexOf(id) >= 0) || 'Dogs'; };
+const favIdx = p => [...(p.name + p.species)].reduce((a, c) => a + c.charCodeAt(0), 0) % 3;
+let cfx = null, popped = {}, barUp = null, combo = { day: '', t: 0, done: {} };
+const SUDX = [34, 46, 58, 40, 52, 64, 30, 62], SUDY = [48, 42, 48, 58, 56, 58, 66, 66];
+const sparkles = (n, d0) => Array.from({ length: n }, (_, i) => `<i class="spx" style="--x:${22 + (i * 53) % 58}%;--y:${26 + (i * 37) % 44}%;--d:${(d0 + i * .12).toFixed(2)}s">${art('spark', 0)}</i>`).join('');
+function cfxHtml() {
+  const c = cfx; if (!c) return '';
+  const glow = c.glow ? `<div class="cfx glow">${sparkles(7, 0)}</div>` : '';
+  if (c.a === 'feed') return `<div class="cfx feed"><i class="food">${art(c.k)}</i>${[0, 1, 2, 3].map(i => `<i class="cr" style="--dx:${[-22, -8, 10, 24][i]}px;--dy:${[10, 22, 18, 8][i]}px;--d:${(.5 + i * .04).toFixed(2)}s">${art('crumb', 0)}</i>`).join('')}${c.fav ? `<div class="cfx fav">${[28, 44, 58, 72].map((x, i) => `<i class="hv" style="--x:${x}%;--d:${(.7 + i * .12).toFixed(2)}s">${ic('heart')}</i>`).join('')}${sparkles(4, .6)}</div>` : ''}</div>${glow}`;
+  if (c.a === 'play') return `<div class="cfx play"><i class="toy">${art(c.k)}</i>${sparkles(3, 1.1)}</div>${glow}`;
+  if (c.a === 'wash') return `<div class="cfx suds">${SUDX.map((x, i) => `<i class="sd${popped[i] ? ' pp' : ''}" data-sd="${i}" style="--x:${x}%;--y:${SUDY[i]}%;--d:${(i * .08).toFixed(2)}s;--w:${i % 3 === 0 ? 15 : 11}%">${art('bub', '#7fc4e8')}</i>`).join('')}</div>${glow}`;
+  return glow;
+}
+// pop the soap bubbles by tapping or dragging across them
+function popAt(e) {
+  if (!cfx || cfx.a !== 'wash') return; if (e.type === 'pointermove' && e.pointerType === 'mouse' && !e.buttons) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY), b = el && el.closest && el.closest('.sd'); if (!b || popped[b.dataset.sd]) return;
+  popped[b.dataset.sd] = 1; b.classList.add('pp'); Sfx.play('bubble');
+  if (Object.keys(popped).length >= SUDX.length && !cfx.done) { cfx.done = 1; msg = st.name + ' is squeaky clean. Every bubble popped!'; Sfx.play('sparkle'); draw(); }
+}
+$.addEventListener('pointerdown', popAt); $.addEventListener('pointermove', popAt);
+$.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('.btns button:not(.off)') && navigator.vibrate) { try { navigator.vibrate(8); } catch (x) {} } }, { passive: true });
+const BARFOR = { feed: 'hunger', play: 'fun', wash: 'clean', sleep: 'energy' };
+// What each care button does. Feed drops a food, Play rolls a toy, Wash covers the pet in bubbles you can pop.
+function careReact(a, was) {
+  const k = kindOf(st.species), baby = Pet.stage(st, Date.now()) === 'baby', out = [], now = Date.now(), c = cfx = { a, k: '' }; popped = {};
+  const kk = BARFOR[a]; if (kk && was) { const g = Math.round(st[kk] - was[kk]); if (g > 0) barUp = { k: kk, g }; setTimeout(() => { if (barUp && barUp.k === kk) barUp = null; }, 1800); }
+  setTimeout(() => { if (cfx === c) { cfx = null; if (tab === 'pet') draw(true); } }, a === 'wash' ? 4300 : 3000);
+  if (a === 'feed') {
+    const i = Math.floor(Math.random() * 3); c.k = FOODS[k][i]; c.fav = i === favIdx(st);
+    if (was && was.hunger < 25) { react('eat', 'love'); out.push(st.name + ' gobbles it down'); } else react('eat', c.fav ? 'love' : '');
+    Sfx.play('munch'); if (c.fav) { out.push(st.name + ' loves the ' + c.k + ', their favourite'); setTimeout(() => Sfx.play('sparkle'), 350); }
+  } else if (a === 'wash') {
+    react('shake', ''); Sfx.play('splash'); if (was && was.clean < 25) out.push(st.name + ' was so muddy');
+    setTimeout(() => { if (cfx === c && tab === 'pet') { react('shake', 'love'); kick = 1; Sfx.play('splash'); draw(true); } }, 2600);
+  } else if (a === 'play') {
+    c.k = TOYS[k]; const t = st.tricks || []; Sfx.play('boing');
+    if (was && was.energy < 35) { react('sit', ''); out.push(st.name + ' plays sleepily'); }
+    else if (baby) { react('hop', 'star'); out.push(st.name + ' bats the ' + c.k + ' about'); }
+    else if (t.length) { const x = t[Math.floor(Math.random() * t.length)]; react(x, TFX[x] || 'star'); out.push(st.name + TMSG[x]); }
+    else { react(PLAYPOSE[k], 'star'); out.push(st.name + PLAYMSG[k]); }
+  } else if (a === 'sleep') { if (st.asleep) { react('sink'); Sfx.play('yawn'); } else { react('stretch'); Sfx.play('wake'); } cfx = null; }
+  // a little glow for looking after all three needs within 20 minutes (once a day, no coins)
+  if (a === 'feed' || a === 'play' || a === 'wash') {
+    const day = Pet.dayKey(now); if (now - combo.t > 12e5) combo.done = {}; combo.t = now; combo.done[a] = 1;
+    if (combo.done.feed && combo.done.play && combo.done.wash && combo.day !== day) { combo.day = day; c.glow = 1; out.push('Perfect care! ' + st.name + ' is glowing'); jot('Fed, played and washed ' + st.name + ' in one go'); setTimeout(() => Sfx.play('fanfare'), 500); }
+  }
+  return out.length ? ' ' + out.map(x => x + '!').join(' ') : '';
 }
 // ---- sleeping: dim room, tucked-in blanket, rising z's and a snore bubble
 const sleepFx = () => `<div class="nightdim"></div><svg class="blanket" viewBox="0 0 28 9" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 2h28v5h-2v2h-4V7h-4v2h-4V7h-4v2H6V7H2v2H0Z" fill="#7456cf" stroke="#231d33" stroke-width="1"/><path d="M1 3h26" stroke="#a58df0"/><g fill="#d8cdfa"><rect x="5" y="4" width="2" height="2"/><rect x="13" y="4" width="2" height="2"/><rect x="21" y="4" width="2" height="2"/></g></svg><i class="snore"></i><b class="zz" style="--o:0;--s:18px;animation-delay:0s">z</b><b class="zz" style="--o:1;--s:24px;animation-delay:1s">z</b><b class="zz" style="--o:2;--s:30px;animation-delay:2s">Z</b>`;
