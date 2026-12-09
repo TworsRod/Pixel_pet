@@ -61,7 +61,11 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   assert.ok(await p.evaluate(() => Net.open()), 'open mode on');
   await p.click('[data-tab="friends"]'); await p.click('[data-seg="f:more"]'); assert.ok(await p.$('#fq'), 'find box'); assert.ok(!(await p.$('[data-seg="f:notes"]')), 'notes tab hidden in open mode');
   await p.click('[data-seg="f:street"]'); await p.click('[data-visit]'); assert.ok(await p.$('[data-a="blk"]') && await p.$('[data-a="rpt"]'), 'block and report buttons'); assert.ok(!(await p.$('#nt')), 'no free-text note box');
-  await p.click('[data-a="back"]'); await p.evaluate(() => { window.OPEN_STREET = false; draw(); });
+  // signed out in open mode: email form, then the code box after "Email me a code"
+  await p.evaluate(() => { localStorage.removeItem('pixelpet.net'); }); await p.reload(); await p.waitForTimeout(400); await p.evaluate(() => { window.OPEN_STREET = true; tab = 'friends'; draw(); });
+  assert.ok(await p.$('#em') && !(await p.$('#cd')), 'email form, no code box yet');
+  await p.fill('#em', 'a@b.co'); await p.click('[data-a="sendcode"]'); await p.waitForSelector('#cd', { timeout: 3000 }); assert.ok((await p.textContent('#app')).includes('Check your email'), 'code box appears after sending');
+  await p.evaluate(() => { localStorage.setItem('pixelpet.net', '{"id":"me","key":"k"}'); }); await p.reload(); await p.waitForTimeout(400);
   // file backup: download exists, a bad file is refused, a good file restores after the confirm
   await p.click('[data-tab="friends"]'); await p.click('[data-seg="f:more"]'); assert.ok(await p.$('[data-a="bkdl"]'), 'backup button');
   const dl = p.waitForEvent('download'); await p.click('[data-a="bkdl"]'); assert.ok((await dl).suggestedFilename().endsWith('.json'), 'backup file name');
