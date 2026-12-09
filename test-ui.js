@@ -77,10 +77,23 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   const dl = p.waitForEvent('download'); await p.click('[data-a="bkdl"]'); assert.ok((await dl).suggestedFilename().endsWith('.json'), 'backup file name');
   await p.setInputFiles('#bkf', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"nope":1}') }); await p.waitForTimeout(200); assert.ok((await p.textContent('#app')).includes('does not look like'), 'bad backup refused');
   p.once('dialog', d => d.accept()); await p.setInputFiles('#bkf', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(Object.assign({}, pet, { name: 'Zed' }))) }); await p.waitForTimeout(300); assert.ok((await p.textContent('#app')).includes('Zed'), 'backup restores');
+  // friendly network errors: no connection, and Google's own errors, never show raw text
+  const netMsgs = await p.evaluate(async () => { const out = [], f = window.fetch; window.fetch = () => Promise.reject(new TypeError('Load failed')); try { await Net.find('ab'); } catch (e) { out.push(e.message); }
+    window.fetch = async () => new Response('{"error":"Exception: Service invoked too many times for one day"}'); try { await Net.find('ab'); } catch (e) { out.push(e.message); }
+    window.fetch = async () => new Response('{"error":"Someone already has that name"}'); try { await Net.find('ab'); } catch (e) { out.push(e.message); } window.fetch = f; return out; });
+  assert.deepStrictEqual(netMsgs, ["Couldn't reach the game server. Try again in a bit.", 'The game server is busy. Try again in a minute.', 'Someone already has that name'], 'network errors in plain words');
+  // away summary lists what is waiting
+  const away = await p.evaluate(() => { localStorage.setItem('pixelpet.seen', Date.now() - 3 * 864e5); st.unread = 1; st.inbox = [{ from: 'Bo', give: 'a', want: 'b', t: Date.now() }]; welcome(); const m = msg; delete st.unread; st.inbox = []; save(); return m; });
+  assert.ok(/missed you.*While you were away: a letter is waiting, 1 swap offer\./.test(away), 'away summary: ' + away);
+  // backup reminder: only with no online save, a week-old pet and no recent backup file
+  await p.evaluate(() => { localStorage.removeItem('pixelpet.net'); const pr = JSON.parse(localStorage.getItem('pixelpet.prefs') || '{}'); pr.a2hs = true; delete pr.bkAt; localStorage.setItem('pixelpet.prefs', JSON.stringify(pr)); }); await p.reload(); await p.waitForTimeout(600); await p.click('[data-tab="pet"]').catch(() => {});
+  assert.ok(await p.$('[data-a="bkno"]'), 'backup reminder shows');
+  await p.click('[data-a="bkno"]'); await p.waitForTimeout(150); assert.ok(!(await p.$('[data-a="bkno"]')), 'Not now hides it');
+  await p.evaluate(() => localStorage.setItem('pixelpet.net', '{"id":"me","key":"k"}')); await p.reload(); await p.waitForTimeout(600);
   // broken saves: a corrupt main copy falls back to the rolling backup; junk that parses is not mistaken for a pet
-  await p.evaluate(v => { localStorage.setItem('pixelpet.v1', '{"species":"corgi","na'); localStorage.setItem('pixelpet.v1.bak', v); }, JSON.stringify(Object.assign({}, pet, { name: 'Backup Pip' }))); await p.reload(); await p.waitForTimeout(500);
+  await p.goto('http://localhost:8131/manifest.webmanifest'); /* no game running here, so nothing saves over the test data */ await p.evaluate(v => { localStorage.setItem('pixelpet.v1', '{"species":"corgi","na'); localStorage.setItem('pixelpet.v1.bak', v); }, JSON.stringify(Object.assign({}, pet, { name: 'Backup Pip' }))); await p.goto('http://localhost:8131/'); await p.waitForTimeout(500);
   assert.ok((await p.evaluate(() => st && st.name)) === 'Backup Pip', 'corrupt save falls back to the backup');
-  await p.evaluate(() => { localStorage.setItem('pixelpet.v1', '{}'); localStorage.removeItem('pixelpet.v1.bak'); }); await p.reload(); await p.waitForTimeout(500);
+  await p.goto('http://localhost:8131/manifest.webmanifest'); await p.evaluate(() => { localStorage.setItem('pixelpet.v1', '{}'); localStorage.removeItem('pixelpet.v1.bak'); }); await p.goto('http://localhost:8131/'); await p.waitForTimeout(500);
   assert.ok((await p.textContent('#app')).includes('Pick your pet') && !(await p.textContent('#app')).includes('undefined'), 'an empty object is not a pet');
   await p.evaluate(v => localStorage.setItem('pixelpet.v1', v), JSON.stringify(pet)); await p.reload(); await p.waitForTimeout(500);
   assert.ok(await p.evaluate(() => JSON.stringify(pub()).length < 3500), 'synced pet stays under the 4000 char server cap'); assert.deepStrictEqual(errs, []); console.log('ui ok'); await b.close(); srv.kill();

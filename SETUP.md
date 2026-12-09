@@ -27,6 +27,8 @@ The Street shows the 60 most recently active players plus anyone you follow; the
 
 ## What's new
 
+- **Away summary, backup reminder, plain error messages.** The welcome-back line lists ripe plants, a waiting letter and swap offers. Players with no online save and a pet over a week old see a backup-file reminder on Home (at most every 14 days). Network failures and Google's own server errors (quota, timeouts) now show plain messages; the raw text goes to the browser console.
+
 - **Safer saves and a quicker start.** A spare copy of the save is kept on the phone (refreshed every 5 minutes) and used if the main one is damaged; a reset clears both. A save that is not a real pet is no longer shown as "undefined's egg". The service worker no longer re-fetches fonts and icons on every launch, and the two fonts are preloaded.
 
 - **New text look.** Body text is now Pixelify Sans (pixel lettering, bundled in /fonts so it works offline) and headings and buttons use the Jersey pixel font. Pixelify draws a "5" like an "S", so numbers use Jersey instead.

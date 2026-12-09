@@ -12,7 +12,10 @@
   try { c = JSON.parse(localStorage.getItem(K)); } catch (e) {}
   const lsj = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
   const call = async b => {
-    const j = await (await fetch(window.PET_API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(b) })).json();
+    let j; try { j = await (await fetch(window.PET_API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(b) })).json(); }
+    catch (e) { console.warn(e); throw new Error(navigator.onLine === false ? 'You are offline. Try again when you have internet.' : "Couldn't reach the game server. Try again in a bit."); }
+    // Our own server errors are written for players; Google's internal ones (quota, locks, timeouts) are not
+    if (j.error && /^Exception|Service|Lock|timed out|invoked too many/i.test(j.error)) { console.warn(j.error); throw new Error('The game server is busy. Try again in a minute.'); }
     if (j.error) throw new Error(j.error); return j;
   };
   window.Net = {

@@ -29,7 +29,7 @@ function view0() {
   <p class="say bub" aria-live="polite">${msg || esc(moodLine() || Pet.status(st))}</p>
   <div class="btns">${[['feed', 'Feed'], ['play', 'Play'], ['wash', 'Wash'], ['sleep', st.asleep ? 'Wake' : 'Sleep']].map(([a, l]) => `<button data-a="${a}"${Pet.why(st, a) || st.asleep && a !== 'sleep' ? ' class="off"' : ''}>${ic(a)}<span>${l}</span></button>`).join('')}</div>
   <div class="bars">${bars(st)}</div>${friendStrip()}
-  ${todayFold()}${bdayBox()}${letterBox()}${a2hsBox()}
+  ${todayFold()}${bdayBox()}${letterBox()}${a2hsBox() || bkBox()}
   <button class="link" data-snap="1">Save a photo of the room</button>`;
 }
 const applyRestore = j => { if (!j.pet) throw new Error('No pet saved under that code'); st = Object.assign({}, clean(j.pet), { hardcore: !!j.pet.hardcore }, pickBK((() => { try { return JSON.parse(j.prog); } catch (e) { return {}; } })())); net = ''; migrate(); save(); tab = 'pet'; msg = j.prog ? 'Welcome back! Your coins, items and journal are restored.' : 'Welcome back! (No progress backup found, only the pet.)'; draw(); sync(); };
@@ -121,6 +121,7 @@ $.addEventListener('click', e => {
   if (d.a === 'join') { const code = document.getElementById('gc').value; net = 'Joining...'; draw(); Net.join(code, st.name).then(sync).catch(x => { net = x.message; draw(); document.getElementById('gc').value = code; }); return; }
   if (['wave', 'snack', 'cheer', 'coins', 'hug', 'cake'].indexOf(d.a) >= 0) { if (d.a === 'coins' && (st.coins || 0) < 10) { msg = 'Need 10 coins to send'; draw(); return; } Net.gift(visit, d.a).then(() => { if (d.a === 'coins') { st.coins -= 10; save(); } msg = { wave: 'Waved!', snack: 'Snack sent!', cheer: 'Cheered!', coins: 'Sent 10 coins!', hug: 'Hug sent!', cake: 'Cake sent!' }[d.a]; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
   if (d.a === 'hugask') { const r = Pet.askHug(st, Date.now()); if (r.ok) { st = r.s; save(); queueSync(); msg = 'Asked. Friends can see it and send a hug.'; } else msg = 'Already asked a little while ago'; draw(); return; }
+  if (d.a === 'bkno') { prefs.bkAt = Date.now(); applyPrefs(); draw(); return; }
   if (d.a === 'a2hs') { prefs.a2hs = true; applyPrefs(); draw(); return; }
   if (d.a === 'showcode') { showCode = !showCode; draw(); return; }
   if (d.a === 'recover') { const code = (document.getElementById('rc') || {}).value; net = 'Looking for your pet...'; draw(); Net.recover(code).then(applyRestore).catch(x => { net = esc(x.message); draw(); }); return; }
@@ -136,7 +137,10 @@ setInterval(() => { if (st && st.hatchedAt && !document.hidden && !prefs.low) { 
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) { try { st = JSON.parse(e.newValue); draw(); } catch (x) {} } });
 // Away greeting: the time of the last close lives outside the save so it never syncs
 const SEEN = 'pixelpet.seen';
-function welcome() { try { const t = +localStorage.getItem(SEEN) || 0, g = Date.now() - t; if (st && st.hatchedAt && t && g > 6 * 36e5) msg = g > 2 * 864e5 ? esc(st.name) + ' missed you. Welcome back!' : esc(st.name) + ' is happy to see you again.'; } catch (e) {} }
+function welcome() { try { const t = +localStorage.getItem(SEEN) || 0, g = Date.now() - t, now = Date.now(); if (!(st && st.hatchedAt && t && g > 6 * 36e5)) return;
+  const ready = (st.garden || []).filter(p => p && Life.ready(p, now)).length, swaps = (st.inbox || []).filter(x => now - x.t < 2592e5).length, news = [];
+  if (ready) news.push(ready + (ready > 1 ? ' plants are' : ' plant is') + ' ready in the garden'); if (st.unread) news.push('a letter is waiting'); if (swaps) news.push(swaps + ' swap offer' + (swaps > 1 ? 's' : ''));
+  msg = (g > 2 * 864e5 ? esc(st.name) + ' missed you. Welcome back!' : esc(st.name) + ' is happy to see you again.') + (news.length ? ' While you were away: ' + news.join(', ') + '.' : ''); } catch (e) {} }
 const seenNow = () => { try { localStorage.setItem(SEEN, Date.now()); } catch (e) {} };
 document.addEventListener('visibilitychange', () => { document.documentElement.classList.toggle('hid', document.hidden); if (document.hidden) { seenNow(); flushNow(); setBadge(); } else { try { navigator.clearAppBadge && navigator.clearAppBadge(); } catch (e) {} msg = ''; // Back from sign-in: link this phone to the account, then load the saved pet if it is a different one.
 function signedIn(j) {
