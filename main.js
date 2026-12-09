@@ -28,10 +28,13 @@ function view0() {
   <p class="say bub" aria-live="polite">${msg || esc(moodLine() || Pet.status(st))}</p>
   <div class="btns">${[['feed', 'Feed'], ['play', 'Play'], ['wash', 'Wash'], ['sleep', st.asleep ? 'Wake' : 'Sleep']].map(([a, l]) => `<button data-a="${a}"${Pet.why(st, a) || st.asleep && a !== 'sleep' ? ' class="off"' : ''}>${ic(a)}<span>${l}</span></button>`).join('')}</div>
   <div class="bars">${bars(st)}</div>${friendStrip()}
-  ${dailyBox()}${bdayBox()}${letterBox()}${a2hsBox()}
+  ${todayFold()}${bdayBox()}${letterBox()}${a2hsBox()}
   <button class="link" data-snap="1">Save a photo of the room</button>`;
 }
 let lastHtml = '';
+// "Today" (login streak, mood, events) folds away once it's all done, and stays open while something is waiting
+const todayFold = () => { const todo = badge('pet') || !todayMood(), open = ui.today === undefined ? todo : ui.today; return `<details class="fold" data-fold="today"${open ? ' open' : ''}><summary>Today${todo ? '<i class="bd" aria-label="Something to do"></i>' : ''}</summary>${dailyBox().replace('<h2 class="grp">Today</h2>', '')}</details>`; };
+$.addEventListener('toggle', e => { const f = e.target; if (f && f.dataset && f.dataset.fold === 'today') ui.today = f.open; }, true);
 const later = f => requestAnimationFrame(() => setTimeout(f, 0));
 // Patch the page in place: untouched parts (the big room picture, icons) stay put, only what changed is updated.
 const tpl = document.createElement('template');
@@ -116,7 +119,7 @@ $.addEventListener('click', e => {
   else { const r = Pet.act(st, d.a, Date.now()); st = r.s; msg = r.msg; Sfx.play(r.ok ? 'ok' : 'err'); if (r.ok) { const e = Pet.earn(st, d.a, Date.now()); st = e.s; msg += ' +' + e.gain + ' coins'; msg += careReact(d.a); } }
   confirmReset = false; kick = 1; draw(); if (st) later(() => { save(); queueSync(); });
 });
-setInterval(() => { if (st && st.hatchedAt && !document.hidden) { msg = ''; if (!typing()) { draw(true); save(); } } }, 30000);
+setInterval(() => { if (st && st.hatchedAt && !document.hidden && !prefs.low) { msg = ''; if (!typing()) { draw(true); save(); } } }, 30000);
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) { try { st = JSON.parse(e.newValue); draw(); } catch (x) {} } });
 document.addEventListener('visibilitychange', () => { document.documentElement.classList.toggle('hid', document.hidden); if (document.hidden) flushNow(); else { msg = ''; draw(); sync(); } });
 addEventListener('pagehide', flushNow);

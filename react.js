@@ -44,7 +44,7 @@ function popAt(e) {
   if (!cfx || cfx.a !== 'wash') return; if (e.type === 'pointermove' && e.pointerType === 'mouse' && !e.buttons) return;
   const el = document.elementFromPoint(e.clientX, e.clientY), b = el && el.closest && el.closest('.sd'); if (!b || popped[b.dataset.sd]) return;
   popped[b.dataset.sd] = 1; b.classList.add('pp'); Sfx.play('bubble');
-  if (Object.keys(popped).length >= SUDX.length && !cfx.done) { cfx.done = 1; msg = st.name + ' is squeaky clean. Every bubble popped!'; Sfx.play('sparkle'); draw(); }
+  if (Object.keys(popped).length >= SUDX.length && !cfx.done) { cfx.done = 1; msg = esc(st.name) + ' is squeaky clean. Every bubble popped!'; Sfx.play('sparkle'); draw(); }
 }
 $.addEventListener('pointerdown', popAt); $.addEventListener('pointermove', popAt);
 $.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('.btns button:not(.off)') && navigator.vibrate) { try { navigator.vibrate(8); } catch (x) {} } }, { passive: true });
@@ -56,22 +56,22 @@ function careReact(a, was) {
   setTimeout(() => { if (cfx === c) { cfx = null; if (tab === 'pet') draw(true); } }, a === 'wash' ? 4300 : 3000);
   if (a === 'feed') {
     const i = Math.floor(Math.random() * 3); c.k = FOODS[k][i]; c.fav = i === favIdx(st);
-    if (was && was.hunger < 25) { react('eat', 'love'); out.push(st.name + ' gobbles it down'); } else react('eat', c.fav ? 'love' : '');
-    Sfx.play('munch'); if (c.fav) { out.push(st.name + ' loves the ' + c.k + ', their favourite'); setTimeout(() => Sfx.play('sparkle'), 350); }
+    if (was && was.hunger < 25) { react('eat', 'love'); out.push(esc(st.name) + ' gobbles it down'); } else react('eat', c.fav ? 'love' : '');
+    Sfx.play('munch'); if (c.fav) { out.push(esc(st.name) + ' loves the ' + c.k + ', their favourite'); setTimeout(() => Sfx.play('sparkle'), 350); }
   } else if (a === 'wash') {
-    react('shake', ''); Sfx.play('splash'); if (was && was.clean < 25) out.push(st.name + ' was so muddy');
+    react('shake', ''); Sfx.play('splash'); if (was && was.clean < 25) out.push(esc(st.name) + ' was so muddy');
     setTimeout(() => { if (cfx === c && tab === 'pet') { react('shake', 'love'); kick = 1; Sfx.play('splash'); draw(true); } }, 2600);
   } else if (a === 'play') {
     c.k = TOYS[k]; const t = st.tricks || []; Sfx.play('boing');
-    if (was && was.energy < 35) { react('sit', ''); out.push(st.name + ' plays sleepily'); }
-    else if (baby) { react('hop', 'star'); out.push(st.name + ' bats the ' + c.k + ' about'); }
-    else if (t.length) { const x = t[Math.floor(Math.random() * t.length)]; react(x, TFX[x] || 'star'); out.push(st.name + TMSG[x]); }
-    else { react(PLAYPOSE[k], 'star'); out.push(st.name + PLAYMSG[k]); }
+    if (was && was.energy < 35) { react('sit', ''); out.push(esc(st.name) + ' plays sleepily'); }
+    else if (baby) { react('hop', 'star'); out.push(esc(st.name) + ' bats the ' + c.k + ' about'); }
+    else if (t.length) { const x = t[Math.floor(Math.random() * t.length)]; react(x, TFX[x] || 'star'); out.push(esc(st.name) + TMSG[x]); }
+    else { react(PLAYPOSE[k], 'star'); out.push(esc(st.name) + PLAYMSG[k]); }
   } else if (a === 'sleep') { if (st.asleep) { react('sink'); Sfx.play('yawn'); } else { react('stretch'); Sfx.play('wake'); } cfx = null; }
   // a little glow for looking after all three needs within 20 minutes (once a day, no coins)
   if (a === 'feed' || a === 'play' || a === 'wash') {
     const day = Pet.dayKey(now); if (now - combo.t > 12e5) combo.done = {}; combo.t = now; combo.done[a] = 1;
-    if (combo.done.feed && combo.done.play && combo.done.wash && combo.day !== day) { combo.day = day; c.glow = 1; out.push('Perfect care! ' + st.name + ' is glowing'); jot('Fed, played and washed ' + st.name + ' in one go'); setTimeout(() => Sfx.play('fanfare'), 500); }
+    if (combo.done.feed && combo.done.play && combo.done.wash && combo.day !== day) { combo.day = day; c.glow = 1; out.push('Perfect care! ' + esc(st.name) + ' is glowing'); jot('Fed, played and washed ' + st.name + ' in one go'); setTimeout(() => Sfx.play('fanfare'), 500); }
   }
   return out.length ? ' ' + out.map(x => x + '!').join(' ') : '';
 }
@@ -133,6 +133,6 @@ function reactClick(d) {
 { // swipe pad: the dominant axis of the drag decides the direction
   let sx = 0, sy = 0, on = false;
   $.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('#pad')) { on = true; sx = e.clientX; sy = e.clientY; } });
-  $.addEventListener('pointerup', e => { if (!on) return; on = false; const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.hypot(dx, dy) < 30) return; trainDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U')); });
+  $.addEventListener('pointerup', e => { if (!on) return; on = false; const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.hypot(dx, dy) < 22) return; trainDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U')); });
   $.addEventListener('pointercancel', () => { on = false; });
 }

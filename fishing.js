@@ -1,7 +1,7 @@
 // Fishing, canvas version. Each cast: lock the side, lock the distance, wait for a shadow to bite, tap the bite, then keep the hook inside the green zone to reel it in.
 // Bigger shadows are rarer fish and fight harder. Five casts a play; points pay out through Pet.gameDone like the other games.
 const FPTS = id => { const w = Life.CATCH[id][1]; return w >= 15 ? 1 : w >= 8 ? 2 : w >= 4 ? 3 : 5; };
-const FZONE = { 1: 18, 2: 14, 3: 11, 5: 8 }, FLEN = { 1: 8, 2: 10, 3: 12, 5: 14 }, WTOP = 48, RTOP = 56, RBOT = 148, ORX = 60, ORY = AH - 8;
+const FZONE = { 1: 20, 2: 16, 3: 13, 5: 10 }, FLEN = { 1: 8, 2: 10, 3: 12, 5: 14 }, WTOP = 48, RTOP = 56, RBOT = 148, ORX = 60, ORY = AH - 8;
 const fwave = u => { u = ((u % 2) + 2) % 2; return u < 1 ? u : 2 - u; };
 function fishSpawn(G, awayX) {
   const id = Life.reel(Math.random), x = Math.random() * AW; if (awayX !== undefined && Math.abs(x - awayX) < 30) return fishSpawn(G, awayX);
