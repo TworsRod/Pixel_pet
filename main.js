@@ -2,13 +2,13 @@ function bars(s) {
   return [['Hunger', 'hunger'], ['Fun', 'fun'], ['Energy', 'energy'], ['Clean', 'clean']].map(([l, k]) =>
     `<div class="row"><span>${l}</span><div class="trk ${k}${s[k] < 25 ? ' low' : ''}" role="img" aria-label="${l} ${Math.round(s[k])} out of 100"><i style="width:${Math.round(s[k])}%"></i></div></div>`).join('');
 }
-function view() { const v = view0(); return st && st.hatchedAt ? v + tabs() : v; }
+function view() { if (st && st.hatchedAt) { if (breathing) return breatheView(); if (train) return trainView(); } const v = view0(); return st && st.hatchedAt ? v + tabs() : v; }
 function view0() {
   if (!st) return `<h1>Pick your pet</h1>${Object.entries(Sprites.groups()).map(([g, ids]) => `<h2 class="grp">${g}</h2><div class="pick">${ids.map(k => `<button class="sp${draft.species === k ? ' sel' : ''}" data-sp="${k}" aria-label="${Sprites.name(k)}"><div class="mini">${sprite(k, '', 'happy')}</div>${Sprites.name(k)}</button>`).join('')}</div>`).join('')}
   <label class="nm">Name <input id="nm" maxlength="12" value="${esc(draft.name || '')}" placeholder="Mochi" autocomplete="off"></label>
   <button class="big" data-a="start">Get my egg</button>${Net.enabled() ? `<h2 class="grp">Restore</h2><p class="say">Already have a pet? Paste your recovery code (Friends tab, Backup).</p><label class="nm">Recovery code<input id="rc" autocomplete="off" autocapitalize="off"></label><button class="link" data-a="recover">Restore my pet</button><p class="say">${esc(net)}</p>` : ''}`;
   const now = Date.now();
-  if (!st.hatchedAt) return `<h1>${esc(st.name)}'s egg</h1><div class="lcd"><div class="egg ${taps ? 'wob' : ''}" data-a="tap" role="button" tabindex="0" aria-label="Tap the egg">${egg(Sprites.main(LEGACY[st.species] || st.species))}</div></div><p class="say">${taps ? 'Something is moving... ' + taps + '/5' : 'Tap the egg to help it hatch'}</p>`;
+  if (!st.hatchedAt) return hatching ? hatchView() : eggView();
   if (st.t > now + 6e5) st.t = now;
   st = Pet.decay(st, now); if (st.hatchedAt) rollWild();
   if (st.levelUp) { msg = 'Level ' + st.levelUp + ', ' + Pet.title(st.levelUp) + '! New colours unlocked and a free lucky roll (Wardrobe tab)'; jot('Reached level ' + st.levelUp); delete st.levelUp; Sfx.play('fanfare'); save(); }
@@ -24,15 +24,15 @@ function view0() {
   if (tab === 'wardrobe') return wardrobeView();
   const m = Pet.mood(st), sg = Pet.stage(st, now);
   return `<div class="top"><h1>${esc(st.name)}</h1><span>${nm(st.species)} · ${sg}${look(st, sg).fm ? ' · ' + Pet.FORMS[look(st, sg).fm].toLowerCase() : ''} · ${Pet.quirkOf(st)}</span></div>${questBar()}
-  <div class="lcd room"><div class="pet ${m}${showT ? ' t-' + showT : ''}">${roomView(st, m, sg, true)}${m === 'sleep' ? '<b class="z">z z</b>' : ''}</div></div>${placeBox()}
-  <p class="say bub" aria-live="polite">${msg || esc(Pet.status(st))}</p>
+  <div class="lcd room"><div class="pet ${m}${showT ? ' t-' + showT : ''}${popIn ? ' pop-in' : ''}">${roomView(st, m, sg, true)}</div>${m === 'sleep' ? sleepFx() : ''}${fxHtml()}</div>${placeBox()}
+  <p class="say bub" aria-live="polite">${msg || esc(moodLine() || Pet.status(st))}</p>
   <div class="btns">${[['feed', 'Feed'], ['play', 'Play'], ['wash', 'Wash'], ['sleep', st.asleep ? 'Wake' : 'Sleep']].map(([a, l]) => `<button data-a="${a}"${Pet.why(st, a) || st.asleep && a !== 'sleep' ? ' class="off"' : ''}>${ic(a)}<span>${l}</span></button>`).join('')}</div>
   <div class="bars">${bars(st)}</div>${friendStrip()}
   ${dailyBox()}${bdayBox()}${letterBox()}${a2hsBox()}
   <button class="link" data-snap="1">Save a photo of the room</button>`;
 }
 let lastHtml = '';
-function draw(idle) { if (idle && game && game.cv) return; const h = view(); if (idle && h === lastHtml) return; $.innerHTML = lastHtml = h; if (game && game.cv) arcMount(); if (showT) { const t = showT; setTimeout(() => { if (showT === t) showT = ''; }, 1500); } }
+function draw(idle) { if (idle && (game && game.cv || breathing || hatching || train)) return; const h = view(); if (idle && h === lastHtml) return; $.innerHTML = lastHtml = h; if (game && game.cv) arcMount(); if (showT) { const t = showT; setTimeout(() => { if (showT === t) showT = ''; }, 1500); } }
 $.addEventListener('change', e => { const g = e.target.dataset && e.target.dataset.gen; if (!g) return; const v = e.target.value;
   if (g === 'dye') st.dye = v === 'd0' ? '' : v; else if (g === 'fin') st.finish = v === 'f0' ? '' : cleanFin(v); else { const o = Object.assign({}, getRoom()); if (/0$/.test(v)) delete o[g]; else o[g] = v; setRoom(o); }
   save(); queueSync(); draw(); });
@@ -42,14 +42,14 @@ $.addEventListener('click', e => {
   const d = b.dataset; msg = ''; if (prefs.amb && !Sfx.ambOn()) Sfx.amb(prefs.amb);
   if (d.seg) { const [g, v] = d.seg.split(':'); ui[g] = v; draw(); return; }
   if (d.tour) { tour.click(d.tour); return; }
-  if (lifeClick(d) || worldClick(d)) return;
+  if (reactClick(d) || lifeClick(d) || worldClick(d)) return;
   if (d.tab && game) { arcStop(); clearInterval(gtick); game = null; }
   if (d.tab) { tab = d.tab; visit = null; Sfx.play('tab'); draw(); if (tab === 'friends') sync(); return; }
   if (d.roll) { const r = Pet.roll(st, Math.random, rollPool()); st = r.s; if (!r.ok) { msg = r.msg; Sfx.play('err'); } else if (r.dust) { msg = 'You own everything! +45 coins instead'; Sfx.play('ok'); } else { const n = itemName(r.key); msg = (r.tier === 'epic' ? 'Epic! ' : r.tier === 'rare' ? 'Rare! ' : '') + 'You got a ' + n.toLowerCase(); jot('Lucky roll gave me a ' + n.toLowerCase() + ' (' + r.tier + ')'); Sfx.play(r.tier === 'common' ? 'buy' : 'fanfare'); } save(); draw(); return; }
   if (d.giftitem) { const key = (document.getElementById('gi') || {}).value, [g, k, id] = (key || '').split('.'), p = key ? priceOf(g, k, id) : 0; if (!key) return; if ((st.coins || 0) < p) { msg = 'Need ' + (p - (st.coins || 0)) + ' more coins'; draw(); return; } Net.gift(visit, 'item:' + key).then(() => { st.coins -= p; jot('Gave a ' + itemName(key).toLowerCase() + ' to a friend'); save(); msg = 'Sent a ' + esc(itemName(key).toLowerCase()) + '!'; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
   if (d.snap) { snapshot(); return; }
   if (d.login) { const r = Pet.claimLogin(st, Date.now()); if (r.ok) { st = r.s; Sfx.play('fanfare'); msg = 'Day ' + r.n + ' of your login streak: +' + r.reward.c + ' coins' + (r.reward.t ? ' and a free lucky roll' : ''); jot('Logged in, day ' + r.n + ' of the streak'); save(); } draw(); return; }
-  if (d.mood) { const r = Pet.checkin(st, d.mood, Date.now()); if (r.ok) { st = r.s; moodMsg = MOODMSG[d.mood]; Sfx.play('ok'); if (r.first) msg = '+3 coins'; save(); } draw(); return; }
+  if (d.mood) { const r = Pet.checkin(st, d.mood, Date.now()); if (r.ok) { st = r.s; moodMsg = MOODMSG[d.mood]; Sfx.play('ok'); if (r.first) msg = '+3 coins'; save(); moodReact(d.mood); } draw(); return; }
   if (d.notesend) { const i = +(document.getElementById('note') || {}).value || 0; Net.gift(visit, 'note:' + i).then(() => { msg = 'Postcard sent: ' + NOTES[i]; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
   if (d.note !== undefined) { const i = +d.note; Net.gift(visit, 'note:' + i).then(() => { msg = 'Postcard sent: ' + NOTES[i]; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
   if (d.a === 'playdate') { const f = friends.find(x => x.id === visit), day = Pet.dayKey(Date.now()); if (!f) return; const ids = st.play && st.play.day === day ? st.play.ids : []; if (ids.indexOf(f.id) >= 0) return; Net.gift(visit, 'play').then(() => { st.play = { day, ids: ids.concat(f.id) }; st = Object.assign({}, st, Pet.grantCoins(st, 5)); jot('Played with ' + f.nick + '\'s pet'); msg = 'You had a lovely playdate! +5 coins'; Sfx.play('fanfare'); save(); draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
@@ -86,8 +86,8 @@ $.addEventListener('click', e => {
   if (d.sp) { draft.species = d.sp; draft.name = (document.getElementById('nm') || {}).value; draw(); return; }
   if (d.col) { draft.color = d.col; draft.name = (document.getElementById('nm') || {}).value; draw(); return; }
   if (d.a === 'start') { st = Pet.fresh(draft.species, draft.color, (document.getElementById('nm').value.trim() || 'Mochi').slice(0, 12), Date.now()); migrate(); }
-  else if (d.a === 'tap') { if (++taps >= 5) { st.hatchedAt = Date.now(); st.t = Date.now(); taps = 0; msg = 'It hatched!'; jot('Hatched today. Hello, ' + st.name + '!'); } }
-  else { const r = Pet.act(st, d.a, Date.now()); st = r.s; msg = r.msg; Sfx.play(r.ok ? 'ok' : 'err'); if (r.ok) { const e = Pet.earn(st, d.a, Date.now()); st = e.s; msg += ' +' + e.gain + ' coins'; } }
+  else if (d.a === 'tap') { eggTap(); return; }
+  else { const r = Pet.act(st, d.a, Date.now()); st = r.s; msg = r.msg; Sfx.play(r.ok ? 'ok' : 'err'); if (r.ok) { const e = Pet.earn(st, d.a, Date.now()); st = e.s; msg += ' +' + e.gain + ' coins'; msg += careReact(d.a); } }
   confirmReset = false; if (st) { save(); queueSync(); } draw();
 });
 setInterval(() => { if (st && st.hatchedAt && !document.hidden) { msg = ''; if (!typing()) { draw(true); save(); } } }, 30000);
