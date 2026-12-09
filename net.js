@@ -24,6 +24,8 @@
     flush(pet, prog) { try { fetch(window.PET_API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'sync', id: c.id, key: c.key, pet, prog, tz: new Date().getTimezoneOffset(), quiet: true }), keepalive: true }).catch(() => {}); } catch (e) {} },
     code: () => c ? c.id + '.' + c.key : '',
     async recover(code) { const [id, key] = String(code || '').trim().split('.'); if (!id || !key) throw new Error('That code does not look right'); const j = await call({ action: 'restore', id, key }); c = { id, key }; try { localStorage.setItem(K, JSON.stringify(c)); } catch (e) {} return j; },
+    note: (to, text) => call({ action: 'note', id: c.id, key: c.key, to, text }),
+    noteDel: nid => call({ action: 'notedel', id: c.id, key: c.key, nid }),
     gift: (to, kind) => call({ action: 'gift', id: c.id, key: c.key, to, kind })
   };
 })();

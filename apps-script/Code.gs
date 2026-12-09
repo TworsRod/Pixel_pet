@@ -8,7 +8,9 @@ const NOTE_RE = /^note:[0-5]$/; // a preset friendly note, text lives in the app
 const SWAP_RE = /^swap(ok)?:(wear|room)\.[a-z]+\.[a-z0-9]+:(wear|room)\.[a-z]+\.[a-z0-9]+$/; // swap offer / accepted, e.g. swap:wear.hat.crown:room.left.sofa
 const PLACES = { garden: 'garden', beach: 'beach', forest: 'forest' };
 const GIFT_TEXT = { play: ' came over to play', hug: ' sent you a hug', wave: ' waved at you', snack: ' left you a snack', coins: ' sent you 10 coins', cheer: ' cheered your pet on', cake: ' sent you a slice of birthday cake' };
-const TABS = { Players: ['id', 'nick', 'key_hash', 'joined_at', 'pet_json', 'updated_at', 'last_push', 'tz', 'trip_pushed'], Progress: ['id', 'updated_at', 'data_json'], Gifts: ['time', 'from_id', 'to_id', 'kind', 'seen'], Config: ['key', 'value'] };
+const TABS = { Players: ['id', 'nick', 'key_hash', 'joined_at', 'pet_json', 'updated_at', 'last_push', 'tz', 'trip_pushed'], Progress: ['id', 'updated_at', 'data_json'], Gifts: ['time', 'from_id', 'to_id', 'kind', 'seen'], Config: ['key', 'value'], Notes: ['id', 'time', 'from_id', 'to_id', 'text'] };
+const NOTE_DAYS = 14; // private notes vanish after this many days
+const noteSheet = ss => { let n = ss.getSheetByName('Notes'); if (!n) { n = ss.insertSheet('Notes'); n.appendRow(TABS.Notes); } return n; };
 const ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
 const rand = n => Array.from({ length: n }, () => ABC[Math.floor(Math.random() * ABC.length)]).join('');
 const hash = k => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(k)).map(b => (b & 255).toString(16).padStart(2, '0')).join('');
@@ -22,6 +24,8 @@ function backup() {
 }
 // Also drops Gifts rows older than 30 days so the tab stays small.
 function trimGifts() {
+  const NT = noteSheet(SS()), nv = NT.getDataRange().getValues(), nold = Date.now() - NOTE_DAYS * 864e5;
+  for (let n = nv.length - 1; n > 0; n--) if (new Date(nv[n][1]).getTime() < nold) NT.deleteRow(n + 1);
   const G = SS().getSheetByName('Gifts'), v = G.getDataRange().getValues(), old = Date.now() - 30 * 864e5;
   for (let n = v.length - 1; n > 0; n--) if (new Date(v[n][0]).getTime() < old) G.deleteRow(n + 1);
 }
@@ -135,9 +139,10 @@ function handle(r) {
     if (r.quiet) return { ok: true, v: 2 }; // final save when the app closes: skip friends and gifts so nothing is marked seen without being read
     const nick = id => (rows.find(x => x[0] === id) || [])[1] || 'A friend';
     const friends = rows.slice(1).filter(x => x[0] !== r.id && x[4]).map(x => ({ id: x[0], nick: x[1], pet: JSON.parse(x[4]) }));
+    const notes = noteSheet(ss).getDataRange().getValues().filter((x, n) => n > 0 && x[3] === r.id && new Date(x[1]).getTime() > Date.now() - NOTE_DAYS * 864e5).slice(-30).map(x => ({ id: x[0], fid: x[2], from: nick(x[2]), t: new Date(x[1]).getTime(), text: String(x[4]) }));
     const gifts = [], gv = G.getDataRange().getValues();
     gv.forEach((g, n) => { if (n > 0 && g[2] === r.id && g[4] !== true && gifts.length < 10) { gifts.push({ from: nick(g[1]), kind: g[3] }); G.getRange(n + 1, 5).setValue(true); } });
-    return { friends, gifts: gifts.slice(0, 10), now: Date.now(), v: 2 };
+    return { friends, gifts: gifts.slice(0, 10), notes, now: Date.now(), v: 2 };
   }
   if (r.action === 'restore') {
     // Signing in with the recovery code (id.key) already passed the check above; hand back the saved pet and progress.
@@ -156,6 +161,22 @@ function handle(r) {
     G.appendRow([new Date(), r.id, r.to, r.kind, false]);
     const to = rows.find(x => x[0] === r.to);
     if (!quiet(ss.getSheetByName('Config'), to[7] === '' ? undefined : +to[7])) push([r.to], rows[i][1] + (GIFT_TEXT[r.kind] || (NOTE_RE.test(r.kind) ? ' sent you a postcard' : /^swap:/.test(r.kind) ? ' offered you a swap' : /^swapok:/.test(r.kind) ? ' accepted your swap' : ' sent you a gift')));
+    return { ok: true };
+  }
+  if (r.action === 'note') {
+    // A private 1-to-1 note: at most 140 characters, 5 an hour per friend, 30 a day in all. The push never contains the text and goes out once an hour per friend.
+    const text = String(r.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 140); if (!text) throw new Error('Write something first');
+    const to = rows.find((x, n) => n > 0 && x[0] === r.to); if (!to || r.to === r.id) throw new Error('No such friend');
+    const N = noteSheet(ss), nv = N.getDataRange().getValues(), mine = nv.filter((x, n) => n > 0 && x[2] === r.id);
+    const recent = mine.filter(x => x[3] === r.to && new Date(x[1]).getTime() > Date.now() - 36e5);
+    if (recent.length >= 5) throw new Error('Give them a moment to read those first');
+    if (mine.filter(x => new Date(x[1]).getTime() > Date.now() - 864e5).length >= 30) throw new Error('That is plenty of notes for today');
+    N.appendRow([rand(8), new Date(), r.id, r.to, text]);
+    if (!recent.length && !quiet(ss.getSheetByName('Config'), to[7] === '' ? undefined : +to[7])) push([r.to], rows[i][1] + ' left you a note');
+    return { ok: true };
+  }
+  if (r.action === 'notedel') { // only the person it was sent to can delete it
+    const N = noteSheet(ss), nv = N.getDataRange().getValues(), at = nv.findIndex((x, n) => n > 0 && x[0] === r.nid && x[3] === r.id); if (at > 0) N.deleteRow(at + 1);
     return { ok: true };
   }
   throw new Error('Unknown action');
