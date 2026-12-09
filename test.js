@@ -53,7 +53,7 @@ console.log('wardrobe ok');
   const A = require('./logic.js'), n = Date.now();
   let s = A.fresh('corgi', '#8a63e8', 'T', n); s.hatchedAt = n;
   const f = A.focusStart(s, 25, n); if (!f.ok || A.focusStart(f.s, 10, n).ok || A.focusDone(f.s, n + 1000).ok) throw new Error('focus start');
-  { let q = Object.assign({}, s); for (let i = 0; i < 3; i++) { const g = A.focusStart(q, 120, n + i * 9e6); q = A.focusDone(g.s, n + i * 9e6 + 121 * 60000).s; } if (q.coins !== A.FCAP || q.forest !== 3) throw new Error('focus daily coin cap ' + q.coins); }
+  { const nb = new Date(n).setHours(6, 0, 0, 0); /* 6 am: all three sessions stay inside one game day (it rolls over at 4 am) */ let q = Object.assign({}, s); for (let i = 0; i < 3; i++) { const g = A.focusStart(q, 120, nb + i * 9e6); q = A.focusDone(g.s, nb + i * 9e6 + 121 * 60000).s; } if (q.coins !== A.FCAP || q.forest !== 3) throw new Error('focus daily coin cap ' + q.coins); }
   const d = A.focusDone(f.s, n + 26 * 60000); if (!d.ok || d.gain !== 4 || d.s.focus || d.s.coins !== 4 || d.s.forest !== 1) throw new Error('focus done');
   let g = s; for (let i = 0; i < 4; i++) g = A.gameDone(g, 30, n).s; if (g.coins !== 12) throw new Error('game cap');
   const h = A.decay(Object.assign({}, s, { hardcore: true }), n + 100 * 3600000); if (h.hunger !== 0) throw new Error('hardcore');

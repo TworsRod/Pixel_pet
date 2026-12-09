@@ -74,7 +74,7 @@ function hubClick(d) {
     if (d.a === 'rs1') rs = 1;
     else if (d.a === 'rs2' && rs === 1) rs = 2;
     else if (d.a === 'rs3' && rs === 2) { const v = (document.getElementById('rn') || {}).value || ''; if (v.trim().toLowerCase() !== String(st.name).toLowerCase()) { msg = 'That is not their name, try again'; Sfx.play('err'); draw(); return true; } rs = 3; rsAt = Date.now(); const tick = () => { if (rs === 3) { draw(); if (Date.now() < rsAt + RSWAIT) setTimeout(tick, 1000); } }; setTimeout(tick, 1000); }
-    else if (d.a === 'rsgo' && rs === 3 && Date.now() - rsAt >= RSWAIT) { rs = 0; st = null; draft = { species: 'corgi', color: COLORS[0] }; try { localStorage.removeItem(KEY); } catch (e) {} lastSaved = ''; tab = 'pet'; msg = ''; draw(); return true; }
+    else if (d.a === 'rsgo' && rs === 3 && Date.now() - rsAt >= RSWAIT) { rs = 0; st = null; draft = { species: 'corgi', color: COLORS[0] }; try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '.bak'); } catch (e) {} lastSaved = ''; tab = 'pet'; msg = ''; draw(); return true; }
     else if (d.a === 'rscancel') rs = 0;
     else return true;
     draw(); return true;

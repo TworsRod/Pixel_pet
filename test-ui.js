@@ -77,5 +77,11 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   const dl = p.waitForEvent('download'); await p.click('[data-a="bkdl"]'); assert.ok((await dl).suggestedFilename().endsWith('.json'), 'backup file name');
   await p.setInputFiles('#bkf', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"nope":1}') }); await p.waitForTimeout(200); assert.ok((await p.textContent('#app')).includes('does not look like'), 'bad backup refused');
   p.once('dialog', d => d.accept()); await p.setInputFiles('#bkf', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(Object.assign({}, pet, { name: 'Zed' }))) }); await p.waitForTimeout(300); assert.ok((await p.textContent('#app')).includes('Zed'), 'backup restores');
+  // broken saves: a corrupt main copy falls back to the rolling backup; junk that parses is not mistaken for a pet
+  await p.evaluate(v => { localStorage.setItem('pixelpet.v1', '{"species":"corgi","na'); localStorage.setItem('pixelpet.v1.bak', v); }, JSON.stringify(Object.assign({}, pet, { name: 'Backup Pip' }))); await p.reload(); await p.waitForTimeout(500);
+  assert.ok((await p.evaluate(() => st && st.name)) === 'Backup Pip', 'corrupt save falls back to the backup');
+  await p.evaluate(() => { localStorage.setItem('pixelpet.v1', '{}'); localStorage.removeItem('pixelpet.v1.bak'); }); await p.reload(); await p.waitForTimeout(500);
+  assert.ok((await p.textContent('#app')).includes('Pick your pet') && !(await p.textContent('#app')).includes('undefined'), 'an empty object is not a pet');
+  await p.evaluate(v => localStorage.setItem('pixelpet.v1', v), JSON.stringify(pet)); await p.reload(); await p.waitForTimeout(500);
   assert.ok(await p.evaluate(() => JSON.stringify(pub()).length < 3500), 'synced pet stays under the 4000 char server cap'); assert.deepStrictEqual(errs, []); console.log('ui ok'); await b.close(); srv.kill();
 })().catch(e => { console.error(e); process.exit(1); });

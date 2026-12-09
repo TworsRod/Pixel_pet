@@ -3,9 +3,11 @@ const LEGACY = Sprites.LEGACY, nm = k => Sprites.name(LEGACY[k] || k);
 const SCALE = { baby: .6, child: .8, teen: .9, adult: 1 };
 const KEY = 'pixelpet.v1', $ = document.getElementById('app');
 let st = null, draft = { species: 'corgi', color: COLORS[0] }, msg = '', taps = 0, confirmReset = false, tab = 'pet', visit = null, friends = [], net = '', busy = false, timer = 0;
-try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-let lastSaved = '';
-const save = () => { try { const j = JSON.stringify(st); if (j === lastSaved) return; localStorage.setItem(KEY, j); lastSaved = j; } catch (e) {} };
+// A save must be a real pet object. If the main copy is broken, fall back to the rolling backup instead of starting over.
+const readSave = k => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' && !Array.isArray(v) && v.species ? v : null; } catch (e) { return null; } };
+st = readSave(KEY) || readSave(KEY + '.bak');
+let lastSaved = '', bakAt = 0;
+const save = () => { try { const j = JSON.stringify(st); if (j === lastSaved) return; localStorage.setItem(KEY, j); if (lastSaved && Date.now() - bakAt > 3e5) { localStorage.setItem(KEY + '.bak', lastSaved); bakAt = Date.now(); } lastSaved = j; } catch (e) {} };
 const sprite = (sp, col, mood, size, wear, form) => Sprites.render(LEGACY[sp] || sp, mood, size, wear, form);
 // Birds start as a round baby (Mochi) and grow into the adult (Chubby) unless keepBaby is on.
 const look = (p, stage) => { const sp = LEGACY[p.species] || p.species, form = Sprites.forms(sp) ? (p.keepBaby || stage === 'baby' || stage === 'child' ? 'baby' : 'adult') : undefined; const fm = Pet.form(p, Date.now()); return { sp, form, k: (form === 'baby' && (stage === 'teen' || stage === 'adult') ? 1 : SCALE[stage] || 1) * (FORMK[fm] || 1), fm }; };

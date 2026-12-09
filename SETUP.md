@@ -27,6 +27,8 @@ The Street shows the 60 most recently active players plus anyone you follow; the
 
 ## What's new
 
+- **Safer saves and a quicker start.** A spare copy of the save is kept on the phone (refreshed every 5 minutes) and used if the main one is damaged; a reset clears both. A save that is not a real pet is no longer shown as "undefined's egg". The service worker no longer re-fetches fonts and icons on every launch, and the two fonts are preloaded.
+
 - **New text look.** Body text is now Pixelify Sans (pixel lettering, bundled in /fonts so it works offline) and headings and buttons use the Jersey pixel font. Pixelify draws a "5" like an "S", so numbers use Jersey instead.
 
 - **Patch notes in the app, friendlier help.** Players now see a "What's new" card once after each update (also in Play > Help). The three boxes by the level are labelled F, P, W. The How to play and Friends help no longer mention the Sheet or cell B2. **For every future update, add an entry at the top of `CHANGES` in news.js and bump its `v`.**
