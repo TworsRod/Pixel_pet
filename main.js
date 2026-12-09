@@ -51,6 +51,9 @@ function morph(a, b) {
   const t = a.nodeName; if (t === 'INPUT' || t === 'TEXTAREA') { if (a.value !== b.value) a.value = b.value; if (a.checked !== b.checked) a.checked = b.checked; } else if (t === 'SELECT' && a.value !== b.value) a.value = b.value;
 }
 let kick = 0;
+// Add ?perf=1 to the address to see how long the last tap took to paint (off by default).
+const PERF = /[?&]perf=1/.test(location.search); let perfEl = null; const perfN = [];
+function perfTap(t0) { if (!PERF) return; requestAnimationFrame(() => { const ms = performance.now() - t0; perfN.push(ms); if (perfN.length > 20) perfN.shift(); if (!perfEl) { perfEl = document.createElement('div'); perfEl.style.cssText = 'position:fixed;top:2px;left:2px;z-index:9999;background:#000c;color:#9f9;font:12px monospace;padding:2px 6px;pointer-events:none'; document.body.appendChild(perfEl); } perfEl.textContent = 'tap ' + ms.toFixed(0) + 'ms  avg ' + (perfN.reduce((a, b) => a + b, 0) / perfN.length).toFixed(0) + 'ms'; }); }
 function draw(idle) {
   if (idle && (game && game.cv || breathing || hatching || train)) return;
   const h = view(); if (idle && h === lastHtml) return; lastHtml = h;
@@ -64,6 +67,7 @@ $.addEventListener('change', e => { const g = e.target.dataset && e.target.datas
   save(); queueSync(); draw(); });
 $.addEventListener('input', e => { if (e.target.id === 'nm') draft.name = e.target.value; });
 $.addEventListener('click', e => {
+  perfTap(performance.now());
   const b = e.target.closest('[data-a],[data-sp],[data-col],[data-tab],[data-visit],[data-set],[data-keep],[data-adv],[data-buddy],[data-focus],[data-hit],[data-hc],[data-pref],[data-note],[data-amb],[data-g],[data-ct],[data-mc],[data-deal],[data-login],[data-mood],[data-snap],[data-roll],[data-giftitem],[data-notesend],[data-seg],[data-seed],[data-plot],[data-ing],[data-story],[data-choose],[data-free],[data-prac],[data-show],[data-watch],[data-qa],[data-ndel],[data-petsw],[data-place],[data-pc],[data-acc],[data-dec],[data-tour]'); if (!b) return;
   const d = b.dataset; msg = ''; if (prefs.amb && !Sfx.ambOn()) Sfx.amb(prefs.amb);
   if (d.a === 'feed' || d.a === 'play' || d.a === 'wash' || d.a === 'sleep') { const was = st, r = Pet.act(st, d.a, Date.now()); st = r.s; msg = r.msg; Sfx.play(r.ok ? 'ok' : 'err'); if (r.ok) { const e = Pet.earn(st, d.a, Date.now()); st = e.s; msg += ' +' + e.gain + ' coins'; msg += careReact(d.a, was); } kick = 1; draw(); later(() => { save(); queueSync(); }); return; }
