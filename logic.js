@@ -76,13 +76,17 @@
   }
 
   // Adventures: send the pet out for a while, collect coins and sometimes a micropet. Needs a happy-enough, awake pet.
-  const ADV = { garden: { name: 'Garden', mins: 15, coins: [5, 9], chance: .25, cap: 2 }, beach: { name: 'Beach', mins: 60, coins: [12, 20], chance: .4, cap: 2 }, forest: { name: 'Forest', mins: 240, coins: [30, 50], chance: .7, cap: 1 } };
+  // Outings: longer trips pay more per trip but less per hour than they used to. Needs a fed, rested pet, and only one trip at a time.
+  const ADV = { garden: { name: 'Garden', mins: 15, coins: [2, 3], chance: .25, cap: 2 }, beach: { name: 'Beach', mins: 60, coins: [4, 7], chance: .4, cap: 2 }, town: { name: 'Market town', mins: 120, coins: [6, 10], chance: .45, cap: 1 }, forest: { name: 'Forest', mins: 240, coins: [10, 16], chance: .7, cap: 1 }, mountain: { name: 'Mountain hike', mins: 480, coins: [18, 28], chance: .75, cap: 1 }, camp: { name: 'Camping trip', mins: 720, coins: [28, 40], chance: .85, cap: 1 } };
   // Trips per day: pets need rest between outings, so a place can only be visited a few times a day. Needs a fed, rested pet.
   const tripsLeft = (s, id, now) => ADV[id].cap - (s.advDay && s.advDay.day === dayKey(now) ? s.advDay[id] || 0 : 0);
   // Postcards: a short note from every trip (last 20 kept). {n} is the pet's name.
   const CARDS = {
     garden: ['{n} sniffed every flower and sneezed twice.', '{n} found a very good patch of sun.', '{n} watched a snail cross the path. It took ages.', '{n} chased a butterfly and lost, happily.', '{n} dug a tiny hole and forgot why.', '{n} napped under the big leaf.'],
     beach: ['{n} collected three shells and kept the shiny one.', '{n} met a crab. They agreed to disagree.', '{n} paddled in the waves and came back soggy.', '{n} built a lopsided sandcastle.', '{n} watched the boats go by.', '{n} found a smooth stone and carried it all day.'],
+    town: ['{n} sniffed every stall at the market.', '{n} was given a free biscuit by the baker.', '{n} watched a street band and tapped along.', '{n} counted forty-one pigeons.', '{n} got lost in the lanes and found the way back.', '{n} sat by the fountain and made a friend.'],
+    mountain: ['{n} reached the top and felt enormous.', '{n} had a snowball fight with nobody.', '{n} met a goat who was not impressed.', '{n} shouted hello and the mountain answered.', '{n} found a rock shaped like a hat.', '{n} watched the clouds from above.'],
+    camp: ['{n} toasted something over the fire.', '{n} counted stars until they lost track.', '{n} zipped the tent up all by themselves.', '{n} heard strange noises and decided they were friendly.', '{n} fell asleep to the crickets.', '{n} woke up early to watch the sunrise.'],
     forest: ['{n} followed a trail of mushrooms.', '{n} heard an owl and said hello back.', '{n} climbed a log and felt very tall.', '{n} found a quiet spot and just listened.', '{n} met a squirrel who talked too much.', '{n} came home with a leaf in their hair.']
   };
   function go(s, id, now) {
@@ -106,12 +110,13 @@
   }
 
   // Focus timer: stay off the app for a while, earn 1 coin every 2 minutes. Cancelling costs nothing.
-  const FOCUS = [10, 25, 45];
-  const focusStart = (s, mins, now) => FOCUS.indexOf(mins) < 0 || s.focus ? { s, ok: false } : { s: Object.assign({}, s, { focus: { end: now + mins * 60000, mins } }), ok: true };
+  const FOCUS = [10, 15, 25, 30, 45, 60, 90, 120], FRATE = 6, FCAP = 30; // 1 coin per 6 minutes, at most 30 focus coins a day
+  const focusStart = (s, mins, now, what) => FOCUS.indexOf(mins) < 0 || s.focus ? { s, ok: false } : { s: Object.assign({}, s, { focus: { end: now + mins * 60000, mins, what: String(what || '').slice(0, 30) } }), ok: true };
   function focusDone(s, now) {
     if (!s.focus || s.focus.end > now) return { s, ok: false };
-    const n = decay(s, now), m = s.focus.mins; delete n.focus; const gain = Math.floor(m / 2); Object.assign(n, grant(n, gain)); n.fun = Math.min(MAX, n.fun + 10);
-    return { s: n, ok: true, gain };
+    const n = decay(s, now), m = s.focus.mins, d = dayKey(now), used = s.fday && s.fday.day === d ? s.fday.c : 0; delete n.focus;
+    const gain = Math.max(0, Math.min(FCAP - used, Math.floor(m / FRATE))); Object.assign(n, grant(n, gain)); n.fun = Math.min(MAX, n.fun + 10); n.fday = { day: d, c: used + gain }; n.forest = (s.forest || 0) + 1;
+    return { s: n, ok: true, gain, mins: m, what: s.focus.what || '' };
   }
   // Monthly event: do 20 care actions in the month, claim a free item. Same one for everyone.
   const EVGOAL = 20, EVENTS = [['Fresh start', 'wear.hat.beanie'], ['Warm hearts', 'room.rug.heart'], ['Spring tidy', 'room.rug.meadow'], ['Garden party', 'wear.hat.flower'], ['Picnic week', 'room.left.vase'], ['Beach days', 'wear.face.shades'], ['Starry nights', 'room.deco.stars'], ['Lazy summer', 'room.left.fishbowl'], ['Back to routine', 'room.deco.clock'], ['Pumpkin patch', 'room.left.pumpkin'], ['Cosy season', 'wear.neck.scarf'], ['Snowman build', 'room.left.snowman']];
@@ -203,6 +208,6 @@
   const NEED = { hunger: 'is hungry', fun: 'is bored', energy: 'is sleepy', clean: 'is a bit grubby' };
   const status = s => { if (s.asleep) return s.name + ' is asleep'; const k = Object.keys(NEED).reduce((a, b) => s[a] <= s[b] ? a : b); return s[k] < 40 ? s.name + ' ' + NEED[k] : s.name + ' ' + { greedy: 'is dreaming about snacks', sleepy: 'is yawning happily', playful: 'wants to play', shy: 'is peeking out from behind the plant' }[quirkOf(s)]; };
 
-  const api = { tripsLeft, why, PER, title, LVL, TIER, TIERLV, ROLL, roll, MOODS, openBox, LOGIN, loginState, claimLogin, checkin, visitor, note, FOCUS, focusStart, focusDone, gameDone, grantCoins, monthly, monthKey, askHug, QUIRKS, quirkOf, FORMS, form, EVGOAL, EVENTS, eventNow, claimEvent, wild, CARDS, ADV, go, collect, earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
+  const api = { tripsLeft, why, PER, title, LVL, TIER, TIERLV, ROLL, roll, MOODS, openBox, LOGIN, loginState, claimLogin, checkin, visitor, note, FOCUS, FRATE, FCAP, focusStart, focusDone, gameDone, grantCoins, monthly, monthKey, askHug, QUIRKS, quirkOf, FORMS, form, EVGOAL, EVENTS, eventNow, claimEvent, wild, CARDS, ADV, go, collect, earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
   if (typeof module !== 'undefined') module.exports = api; else root.Pet = api;
 })(this);

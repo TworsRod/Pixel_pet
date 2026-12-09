@@ -36,14 +36,15 @@ console.log('wardrobe ok');
   let s = A.fresh('corgi', '#8a63e8', 'T', n); s.hatchedAt = n;
   const r = A.go(s, 'garden', n); if (!r.ok || A.go(r.s, 'beach', n).ok) throw new Error('go');
   if (A.collect(r.s, n + 60000, M.ids, () => 0).ok) throw new Error('early');
-  const c = A.collect(r.s, n + 16 * 60000, M.ids, () => 0); if (!c.ok || c.s.trip || c.found !== M.ids[0] || c.gain !== 5 || c.s.micro.length !== 1) throw new Error('collect');
+  const c = A.collect(r.s, n + 16 * 60000, M.ids, () => 0); if (!c.ok || c.s.trip || c.found !== M.ids[0] || c.gain !== 2 || c.s.micro.length !== 1) throw new Error('collect');
   console.log('adventures ok');
 }
 { // focus, game, hardcore
   const A = require('./logic.js'), n = Date.now();
   let s = A.fresh('corgi', '#8a63e8', 'T', n); s.hatchedAt = n;
   const f = A.focusStart(s, 25, n); if (!f.ok || A.focusStart(f.s, 10, n).ok || A.focusDone(f.s, n + 1000).ok) throw new Error('focus start');
-  const d = A.focusDone(f.s, n + 26 * 60000); if (!d.ok || d.gain !== 12 || d.s.focus || d.s.coins !== 12) throw new Error('focus done');
+  { let q = Object.assign({}, s); for (let i = 0; i < 3; i++) { const g = A.focusStart(q, 120, n + i * 9e6); q = A.focusDone(g.s, n + i * 9e6 + 121 * 60000).s; } if (q.coins !== A.FCAP || q.forest !== 3) throw new Error('focus daily coin cap ' + q.coins); }
+  const d = A.focusDone(f.s, n + 26 * 60000); if (!d.ok || d.gain !== 4 || d.s.focus || d.s.coins !== 4 || d.s.forest !== 1) throw new Error('focus done');
   let g = s; for (let i = 0; i < 4; i++) g = A.gameDone(g, 30, n).s; if (g.coins !== 12) throw new Error('game cap');
   const h = A.decay(Object.assign({}, s, { hardcore: true }), n + 100 * 3600000); if (h.hunger !== 0) throw new Error('hardcore');
   if (A.decay(s, n + 100 * 3600000).hunger !== 10) throw new Error('floor');

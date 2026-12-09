@@ -26,7 +26,7 @@ const playView = () => {
   const left = st.focus ? Math.max(0, Math.ceil((st.focus.end - Date.now()) / 60000)) : 0;
   let h = `<h1>Play</h1>${questBar()}${seg('p', [['games', 'Games'], ['book', 'Book'], ['set', 'Settings']])}<p class="say bub" aria-live="polite">${msg || (ui.p === 'games' ? 'Games and focus time earn coins.' : ui.p === 'book' ? 'Everything you have collected so far.' : 'Make it comfortable.')}</p>`;
   if (ui.p === 'games') {
-    h += `<h2 class="grp">Focus time</h2>` + (st.focus ? `<div class="panel" style="margin:0 3px;padding:10px 12px"><b>${left} min to go</b><br><small>Put the phone down, ${esc(st.name)} will wait.</small></div><button class="link" data-a="fstop">Stop (no penalty)</button>` : `<div class="chips">${Pet.FOCUS.map(k => `<button class="chip" data-focus="${k}">${k} min · ${k} coins</button>`).join('')}</div>`);
+    h += focusBox();
     h += `<h2 class="grp">${game ? GNAME[game.kind] : 'Mini-games'}</h2>` + (game ? gameView() : `<div class="rows">${Object.keys(GNAME).map(k => `<button class="rw" data-g="${k}">${ic(GIC[k])}<span><b>${GNAME[k]}</b><small>${gameLeft(k)} paid ${gameLeft(k) === 1 ? 'play' : 'plays'} left today${(st.hi || {})[k] ? ' · best ' + st.hi[k] : ''}</small></span><span class="go">&gt;</span></button>`).join('')}</div>`);
     return h + trickBox();
   }
