@@ -32,6 +32,9 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   await p.click('[data-a="rs1"]'); await p.click('[data-a="rs2"]'); await p.fill('#rn', 'nope'); await p.click('[data-a="rs3"]'); assert.ok(await p.$('#rn'), 'wrong name stays on step 2');
   await p.fill('#rn', nm0.toUpperCase()); await p.click('[data-a="rs3"]'); assert.ok(await p.$eval('[data-a="rsgo"]', b => b.disabled), 'erase waits 5 seconds');
   await p.click('[data-a="rscancel"]'); assert.strictEqual(await p.evaluate(() => st && st.name), nm0, 'Keep my pet leaves the pet alone'); await p.click('[data-tab="pet"]');
+  // Settings has a Vibration switch; going offline shows a strip and coming back removes it
+  await p.click('[data-tab="play"]'); await p.click('[data-seg="p:set"]'); assert.ok(await p.$('[data-pref="buzz"]'), 'vibration switch'); await p.click('[data-tab="pet"]');
+  await p.context().setOffline(true); await p.waitForTimeout(200); assert.ok(await p.$('.say.off'), 'offline strip shows'); await p.context().setOffline(false); await p.waitForTimeout(300); assert.ok(!(await p.$('.say.off')), 'offline strip goes');
   // fishing and pop run end to end with scripted taps: a cast, a bite, a reel (hook held in the zone), a catch, then the game ends and pays
   const fz = await p.evaluate(() => { const c = document.createElement('canvas').getContext('2d'); const G = { kind: 'fish', cv: true, score: 0, bubbles: [], items: [], pt: [], fl: [], t: 0, rg: [], pop: 0 }; fishInit(G); const seen = {}; let guard = 0, caught = 0;
     for (let i = 0; i < 20000 && !G.over; i++) { G.t += .03; seen[G.ph] = 1; if (G.ph === 'aim' && G.k > .5) fishTap(G); else if (G.ph === 'bite' && G.k > .3) fishTap(G); else if (G.ph === 'reel') { const r = G.r; if (r.m > r.zc + 2) fishTap(G); } fishStep(c, G, .03); }

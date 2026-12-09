@@ -2,7 +2,7 @@ function bars(s) {
   return [['Hunger', 'hunger'], ['Fun', 'fun'], ['Energy', 'energy'], ['Clean', 'clean']].map(([l, k]) =>
     `<div class="row"><span>${l}</span><div class="trk ${k}${s[k] < 25 ? ' low' : ''}${barUp && barUp.k === k && s === st ? ' up' : ''}"${barUp && barUp.k === k && s === st ? ` style="--g:'+${barUp.g}'"` : ''} role="img" aria-label="${l} ${Math.round(s[k])} out of 100"><i style="width:${Math.round(s[k])}%"></i></div></div>`).join('');
 }
-function view() { if (st && st.hatchedAt) { if (st.focus && focusOpen && st.focus.end > Date.now()) return focusView(); if (breathing) return breatheView(); if (train) return trainView(); } const v = view0(); return st && st.hatchedAt ? v + tabs() : v; }
+function view() { if (st && st.hatchedAt) { if (st.focus && focusOpen && st.focus.end > Date.now()) return focusView(); if (breathing) return breatheView(); if (train) return trainView(); } const v = view0(); return st && st.hatchedAt ? (navigator.onLine === false ? '<p class="say off">Offline. Everything is saved on this phone and will sync later.</p>' : '') + v + tabs() : v; }
 function view0() {
   if (!st) return `<h1>Pick your pet</h1>${Object.entries(Sprites.groups()).map(([g, ids]) => `<h2 class="grp">${g}</h2><div class="pick">${ids.map(k => `<button class="sp${draft.species === k ? ' sel' : ''}" data-sp="${k}" aria-label="${Sprites.name(k)}"><div class="mini">${sprite(k, '', 'happy')}</div>${Sprites.name(k)}</button>`).join('')}</div>`).join('')}
   <label class="nm">Name <input id="nm" maxlength="12" value="${esc(draft.name || '')}" placeholder="Mochi" autocomplete="off"></label>
@@ -125,10 +125,15 @@ $.addEventListener('click', e => {
 });
 setInterval(() => { if (st && st.hatchedAt && !document.hidden && !prefs.low) { msg = ''; if (!typing()) { draw(true); save(); } } }, 30000);
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) { try { st = JSON.parse(e.newValue); draw(); } catch (x) {} } });
-document.addEventListener('visibilitychange', () => { document.documentElement.classList.toggle('hid', document.hidden); if (document.hidden) flushNow(); else { msg = ''; draw(); sync(); } });
+// Away greeting: the time of the last close lives outside the save so it never syncs
+const SEEN = 'pixelpet.seen';
+function welcome() { try { const t = +localStorage.getItem(SEEN) || 0, g = Date.now() - t; if (st && st.hatchedAt && t && g > 6 * 36e5) msg = g > 2 * 864e5 ? esc(st.name) + ' missed you. Welcome back!' : esc(st.name) + ' is happy to see you again.'; } catch (e) {} }
+const seenNow = () => { try { localStorage.setItem(SEEN, Date.now()); } catch (e) {} };
+document.addEventListener('visibilitychange', () => { document.documentElement.classList.toggle('hid', document.hidden); if (document.hidden) { seenNow(); flushNow(); } else { msg = ''; welcome(); seenNow(); draw(); sync(); } });
 addEventListener('pagehide', flushNow);
+addEventListener('online', () => { draw(true); sync(); }); addEventListener('offline', () => draw(true));
 setInterval(() => { if (st && st.hatchedAt) save(); }, 10000); // autosave on the phone every 10 seconds
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
-draw(); sync();
+welcome(); seenNow(); draw(); sync();
 { const a = new URLSearchParams(location.search).get('a'); if (a && st && st.hatchedAt) { setTimeout(() => { const el = a === 'login' ? $.querySelector('[data-login]') : $.querySelector('[data-a="' + a + '"]'); if (el) el.click(); }, 300); history.replaceState(null, '', location.pathname); } }
 setInterval(() => { if (!document.hidden) sync(); }, 60000);
