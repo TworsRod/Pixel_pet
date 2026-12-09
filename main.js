@@ -18,6 +18,7 @@ function view0() {
   if (Life.letterDue(st, now)) { st = Life.letter(st, now).s; st.unread = 1; save(); }
   escBack();
   if (tour.on(st)) return tour.view();
+  if (news.on(st)) return news.view();
   if (tab === 'garden') return gardenView();
   if (tab === 'friends') return friendsView();
   if (tab === 'play') return playView();
@@ -75,12 +76,13 @@ $.addEventListener('click', e => { if (e.target.closest && e.target.closest('.lc
 $.addEventListener('input', e => { if (e.target.id === 'nm') draft.name = e.target.value; });
 $.addEventListener('click', e => {
   perfTap(performance.now());
-  const b = e.target.closest('[data-a],[data-sp],[data-col],[data-tab],[data-visit],[data-set],[data-keep],[data-adv],[data-buddy],[data-focus],[data-hit],[data-hc],[data-pref],[data-note],[data-amb],[data-g],[data-ct],[data-mc],[data-deal],[data-login],[data-mood],[data-snap],[data-roll],[data-giftitem],[data-notesend],[data-seg],[data-seed],[data-plot],[data-ing],[data-story],[data-choose],[data-free],[data-prac],[data-show],[data-watch],[data-qa],[data-ndel],[data-petsw],[data-place],[data-pc],[data-acc],[data-dec],[data-tour]'); if (!b) return;
+  const b = e.target.closest('[data-a],[data-sp],[data-col],[data-tab],[data-visit],[data-set],[data-keep],[data-adv],[data-buddy],[data-focus],[data-hit],[data-hc],[data-pref],[data-note],[data-amb],[data-g],[data-ct],[data-mc],[data-deal],[data-login],[data-mood],[data-snap],[data-roll],[data-giftitem],[data-notesend],[data-seg],[data-seed],[data-plot],[data-ing],[data-story],[data-choose],[data-free],[data-prac],[data-show],[data-watch],[data-qa],[data-ndel],[data-petsw],[data-place],[data-pc],[data-acc],[data-dec],[data-tour],[data-news]'); if (!b) return;
   const d = b.dataset; msg = ''; if (prefs.amb && !Sfx.ambOn()) Sfx.amb(prefs.amb);
   if (d.a === 'feed' || d.a === 'play' || d.a === 'wash' || d.a === 'sleep') { const was = st, r = Pet.act(st, d.a, Date.now()); st = r.s; msg = r.msg; Sfx.play(r.ok ? 'ok' : 'err'); if (r.ok) { const e = Pet.earn(st, d.a, Date.now()); st = e.s; msg += ' +' + e.gain + ' coins'; msg += careReact(d.a, was); } kick = 1; draw(); later(() => { save(); queueSync(); }); return; }
   if (d.seg) { const [g, v] = d.seg.split(':'); ui[g] = v; if (g === 'wc' || g === 'rc' || g === 'w') ui.wn = 12; draw(); return; }
   if (d.a === 'wmore') { ui.wn = (ui.wn || 12) + 12; draw(); return; }
   if (d.tour) { tour.click(d.tour); return; }
+  if (d.news) { news.click(d.news); return; }
   if (reactClick(d) || outingClick(d) || lifeClick(d) || worldClick(d) || hubClick(d)) return;
   if (d.tab && game) { arcStop(); clearInterval(gtick); game = null; }
   if (d.tab) { tab = d.tab; visit = null; Sfx.play('tab'); draw(); if (tab === 'friends') sync(); return; }

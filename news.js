@@ -1,0 +1,19 @@
+// Patch notes. Add a new entry at the TOP for every update (bump v by 1): players see it once as "What's new", and can reopen it from Play > Help.
+const CHANGES = [
+  { v: 2, d: '9 Dec', items: ['The three little boxes next to your level now say what they are: F, P and W turn green when you have fed, played with and washed your pet today.', 'Rewrote How to play and the Friends help in plain words.', 'Added this What\'s new page. It shows once after each update, and lives in Play > Help.'] },
+  { v: 1, d: '8 Dec', items: ['Your streak now forgives one missed day in any week.', 'Boop your pet\'s nose for a happy reaction.', 'Coat markings: spots, patches and more in the Wardrobe.', 'A year-in-review card, plus a backup you can save as a file.', 'A bar appears when a new version is ready, and the app icon shows a badge when your pet needs you.'] }
+];
+const news = (() => {
+  let open = false;
+  const latest = CHANGES[0].v, seen = () => +prefs.newsV || 0;
+  const mark = () => { prefs.newsV = latest; applyPrefs(); };
+  return {
+    mark,
+    on: s => !!(s && s.hatchedAt) && prefs.tour && (open || seen() < latest),
+    view() {
+      const list = CHANGES.filter(c => open ? true : c.v > seen()).slice(0, open ? 5 : 3);
+      return `<div class="tour" role="dialog" aria-modal="true" aria-label="What's new"><div class="tcard"><h1>What's new</h1><div class="news">${list.map(c => `<h2>${c.d}</h2><ul>${c.items.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`).join('')}</div><div class="trow"><button class="big small" data-news="close">Got it</button></div></div></div>`;
+    },
+    click(a) { if (a === 'open') open = true; else { open = false; mark(); } draw(); }
+  };
+})();
