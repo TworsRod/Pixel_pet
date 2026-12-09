@@ -24,5 +24,7 @@
       } else { const o = ctx.createOscillator(), v = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain(); o.frequency.value = 4300; l.type = 'square'; l.frequency.value = 5.5; lg.gain.value = .02; v.gain.value = .02; l.connect(lg); lg.connect(v.gain); o.connect(v); v.connect(m); o.start(); l.start(); amb.stop.push(() => o.stop(), () => l.stop()); src('lowpass', 700, .5, .012); }
     } catch (e) { amb = null; }
   }
+  // Build the audio engine on the first touch so the first care tap doesn't stall while it starts up.
+  if (root.addEventListener) root.addEventListener('pointerdown', () => { try { ctx = ctx || new (root.AudioContext || root.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch (e) {} }, { once: true, passive: true });
   root.Sfx = { play, set: v => { on = !!v; if (!on) ambStop(); }, on: () => on, amb: ambient, ambOn: () => !!amb };
 })(this);

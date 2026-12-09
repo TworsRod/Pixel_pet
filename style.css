@@ -22,7 +22,7 @@ button{font:inherit;color:inherit;cursor:pointer;border-radius:0}
 .xp{height:10px;background:var(--ink);margin-top:4px}.xp i{display:block;height:100%;background:var(--gold)}.xp.ev{width:100%;margin:8px 0}
 /* the room is the hero */
 .lcd{background:var(--panel2);aspect-ratio:1;display:grid;place-items:center;overflow:hidden;position:relative;margin:3px}
-.pet,.egg{width:78%;position:relative}.pet svg,.egg svg{display:block;width:100%;height:auto;image-rendering:pixelated}.pet svg rect{shape-rendering:crispEdges}
+.pet,.egg{width:78%;position:relative}.pet svg,.egg svg{display:block;width:100%;height:auto;image-rendering:pixelated}.pet svg rect,.pet svg path{shape-rendering:crispEdges}
 .lcd.room{aspect-ratio:48/44}.lcd.room .pet{width:100%}
 .z{position:absolute;right:8px;top:6px;font-size:27px;color:var(--paper);text-shadow:2px 2px 0 var(--ink)}
 .say{text-align:center;min-height:1.4em;margin:14px 3px;color:var(--paper)}
@@ -233,3 +233,5 @@ html:not(.calm) .gwalk svg{animation:wk .4s steps(2) infinite}
 html:not(.calm) .gp.ripe .pa{animation:ripe .8s steps(2) infinite}@keyframes ripe{50%{transform:translateY(-2px)}}
 html:not(.calm) .gp .sp1,html:not(.calm) .gp .sp2{animation:tw 1.2s steps(3) infinite}@keyframes tw{50%{opacity:0;transform:scale(.4)}}
 }
+
+.hid *,.hid *::before,.hid *::after{animation-play-state:paused!important}
