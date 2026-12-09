@@ -34,7 +34,8 @@ function view0() {
 let lastHtml = '';
 // "Today" (login streak, mood, events) folds away once it's all done, and stays open while something is waiting
 const todayFold = () => { const todo = badge('pet') || !todayMood(), open = ui.today === undefined ? todo : ui.today; return `<details class="fold" data-fold="today"${open ? ' open' : ''}><summary>Today${todo ? '<i class="bd" aria-label="Something to do"></i>' : ''}</summary>${dailyBox().replace('<h2 class="grp">Today</h2>', '')}</details>`; };
-$.addEventListener('toggle', e => { const f = e.target; if (f && f.dataset && f.dataset.fold === 'today') ui.today = f.open; }, true);
+// remember only the player's own open/close, not the automatic one (the click fires before the browser flips it)
+$.addEventListener('click', e => { const f = e.target.closest && e.target.closest('.fold > summary'); if (f) ui.today = !f.parentNode.open; }, true);
 const later = f => requestAnimationFrame(() => setTimeout(f, 0));
 // Patch the page in place: untouched parts (the big room picture, icons) stay put, only what changed is updated.
 const tpl = document.createElement('template');
