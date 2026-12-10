@@ -27,7 +27,7 @@ The Street shows the 60 most recently active players plus anyone you follow; the
 
 ## What's new
 
-- **Bug sweep.** Restore during an unhatched egg, sticker and day counts across pets, release, unused code removed. No new script change. Patch note v20, cache v67.
+- **Bug sweep.** Restore during an unhatched egg, sticker and day counts across pets, release, unused code removed. No new script change. Patch note v20, cache v68.
 
 - **Your pets screen.** A card per pet with switch, release and adopt; Home > All pets, or Play > Settings. Friends still see you while an egg waits. No new script change. Patch note v19, cache v66.
 

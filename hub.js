@@ -36,12 +36,13 @@ function petAdopt(species, color, name) {
   const cost = slotCost(); if (!cost || (st.coins || 0) < cost || petBusy()) return false;
   const egg = Pet.fresh(species, color, name, Date.now()), others = (st.others || []).concat([petSnap(st)]), s = Object.assign({}, st); PETF.forEach(k => delete s[k]);
   st = Object.assign(s, egg, { others, coins: st.coins - cost, tricks: [], trick: {}, care: { feed: 0, play: 0, wash: 0, sleep: 0 } });
+  lastProgAt = 0;
   return true;
 }
 function petSwitch(i) {
   const o = (st.others || [])[i]; if (!o || st.trip || (st.focus && st.focus.end > Date.now())) return false;
   const others = st.others.slice(); others[i] = petSnap(st); const s = Object.assign({}, st); PETF.forEach(k => delete s[k]);
-  st = Object.assign(s, o, { others, t: Date.now() }); migrate(); return true;
+  st = Object.assign(s, o, { others, t: Date.now() }); migrate(); lastProgAt = 0; return true;
 }
 const RSWAIT = 5000;
 const petCard = (p, i) => { // i is the place in st.others, or -1 for the pet you are with
@@ -96,7 +97,7 @@ function hubClick(d) {
   if (d.a === 'adopt') { if (slotCost() && (st.coins || 0) >= slotCost() && !petBusy()) { adopting = true; draft = { species: 'corgi', color: COLORS[0] }; msg = ''; draw(); } return true; }
   if (d.a === 'adoptcancel') { adopting = false; draw(); return true; }
   if (d.a === 'rel' || d.a === 'relno') { letGo = d.a === 'rel' ? +d.pet : 0; draw(); return true; }
-  if (d.a === 'relyes') { const o = (st.others || []).find(x => petKey(x) === letGo); letGo = 0; if (o) { st.others = st.others.filter(x => x !== o); msg = 'Goodbye, ' + esc(o.name) + '.'; save(); queueSync(); } draw(); return true; }
+  if (d.a === 'relyes') { const o = (st.others || []).find(x => petKey(x) === letGo); letGo = 0; if (o) { st.others = st.others.filter(x => x !== o); lastProgAt = 0; msg = 'Goodbye, ' + esc(o.name) + '.'; save(); queueSync(); } draw(); return true; }
   if (d.petsw !== undefined) { letGo = 0; if (petSwitch(+d.petsw)) { msg = 'Hello again, ' + st.name + '!'; Sfx.play('ok'); save(); queueSync(); } else msg = 'Finish the outing or focus time first'; draw(); return true; }
   if (/^(rs1|rs2|rs3|rsgo|rscancel)$/.test(d.a)) { // reset steps, each only valid from the step before it
     if (d.a === 'rs1') rs = 1;
