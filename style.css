@@ -274,3 +274,7 @@ html:not(.calm) .trk.up{animation:barup .9s steps(6)}html:not(.calm) .trk.up::af
 
 /* a friend's other pets, shown when visiting */
 .pals svg{display:block;width:100%;height:auto;image-rendering:pixelated}.pals{display:flex;justify-content:center;gap:12px;text-align:center}.pals>div{width:30%}
+
+/* Your pets: one card each */
+.pcard{margin:0 3px 12px;padding:10px 12px;text-align:left}.pcard .who{display:flex;align-items:center;gap:10px}.pcard .mini{width:84px;flex:none}.pcard .mini svg{display:block;width:100%;height:auto;image-rendering:pixelated}.pcard small{display:block}.pcard .row{margin-top:6px}.pcard .say{color:inherit}
+.pcard .chips{margin-top:10px}

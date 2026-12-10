@@ -20,6 +20,7 @@ function view0() {
   escBack();
   if (tour.on(st)) return tour.view();
   if (news.on(st)) return news.view();
+  if (petsOpen) return petsView();
   if (tab === 'garden') return gardenView();
   if (tab === 'friends') return friendsView();
   if (tab === 'play') return playView();
@@ -86,7 +87,7 @@ $.addEventListener('click', e => {
   if (d.news) { news.click(d.news); return; }
   if (reactClick(d) || outingClick(d) || lifeClick(d) || worldClick(d) || hubClick(d)) return;
   if (d.tab && game) { arcStop(); clearInterval(gtick); game = null; }
-  if (d.tab) { tab = d.tab; visit = null; Sfx.play('tab'); draw(); if (tab === 'friends') sync(); return; }
+  if (d.tab) { tab = d.tab; visit = null; petsOpen = false; Sfx.play('tab'); draw(); if (tab === 'friends') sync(); return; }
   if (d.roll) { const r = Pet.roll(st, Math.random, rollPool()); st = r.s; if (!r.ok) { msg = r.msg; Sfx.play('err'); } else if (r.dust) { msg = 'You own everything! +45 coins instead'; Sfx.play('ok'); } else { const n = itemName(r.key); msg = (r.tier === 'epic' ? 'Epic! ' : r.tier === 'rare' ? 'Rare! ' : '') + 'You got a ' + n.toLowerCase(); jot('Lucky roll gave me a ' + n.toLowerCase() + ' (' + r.tier + ')'); Sfx.play(r.tier === 'common' ? 'buy' : 'fanfare'); } save(); draw(); return; }
   if (d.giftitem) { const key = (document.getElementById('gi') || {}).value, [g, k, id] = (key || '').split('.'), p = key ? priceOf(g, k, id) : 0; if (!key) return; if ((st.coins || 0) < p) { msg = 'Need ' + (p - (st.coins || 0)) + ' more coins'; draw(); return; } Net.gift(visit, 'item:' + key).then(() => { st.coins -= p; jot('Gave a ' + itemName(key).toLowerCase() + ' to a friend'); save(); msg = 'Sent a ' + esc(itemName(key).toLowerCase()) + '!'; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return; }
   if (d.snap) { snapshot(); return; }
@@ -129,7 +130,7 @@ $.addEventListener('click', e => {
   if (d.deal) { const [g, k, id] = d.deal.split('.'); if (deals().indexOf(d.deal) < 0 || isOwned(g, k, id)) { draw(); return; } const r = Pet.buy(st, d.deal, dealPrice(d.deal)); st = r.s; msg = r.ok ? 'Bought the ' + optName(g, k, id).toLowerCase() + ' at 30% off. Wear it from the lists below.' : r.msg; Sfx.play(r.ok ? 'buy' : 'err'); if (r.ok) { jot('Got a ' + optName(g, k, id).toLowerCase() + ' from the daily deals'); save(); } draw(); return; }
   if (d.sp) { draft.species = d.sp; draft.name = (document.getElementById('nm') || {}).value; draw(); return; }
   if (d.col) { draft.color = d.col; draft.name = (document.getElementById('nm') || {}).value; draw(); return; }
-  if (d.a === 'start' && adopting) { if (!petAdopt(draft.species, draft.color, (document.getElementById('nm').value.trim() || 'Mochi').slice(0, 12))) return; adopting = false; taps = 0; tab = 'pet'; msg = ''; Sfx.play('buy'); }
+  if (d.a === 'start' && adopting) { if (!petAdopt(draft.species, draft.color, (document.getElementById('nm').value.trim() || 'Mochi').slice(0, 12))) return; adopting = false; petsOpen = false; taps = 0; tab = 'pet'; msg = ''; Sfx.play('buy'); }
   else if (d.a === 'start') { st = Pet.fresh(draft.species, draft.color, (document.getElementById('nm').value.trim() || 'Mochi').slice(0, 12), Date.now()); st.owner = (document.getElementById('ow').value || '').trim().slice(0, 12); st.blank = 1; st.room = { deco: 'none', rug: 'none', left: 'none', right: 'none' }; migrate(); }
   else if (d.a === 'tap') { eggTap(); return; }
   else { const r = Pet.act(st, d.a, Date.now()); st = r.s; msg = r.msg; Sfx.play(r.ok ? 'ok' : 'err'); if (r.ok) { const e = Pet.earn(st, d.a, Date.now()); st = e.s; msg += ' +' + e.gain + ' coins'; msg += careReact(d.a); } }

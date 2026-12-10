@@ -27,7 +27,7 @@ const PETF = ['species', 'color', 'name', 'hatchedAt', 'createdAt', 't', 'hunger
 const petSnap = s => Object.fromEntries(PETF.filter(k => s[k] !== undefined).map(k => [k, s[k]]));
 let rs = 0, rsAt = 0; // reset steps: 0 none, 1 warned, 2 name typed check, 3 final countdown
 const SLOTCOST = [600, 1200]; // coins for the 2nd and 3rd pet; three is the most
-let adopting = false, letGo = 0; // createdAt of the pet waiting for the release confirm
+let adopting = false, petsOpen = false, letGo = 0; // createdAt of the pet waiting for the release confirm
 const slotCost = () => SLOTCOST[(st.others || []).length];
 const petBusy = () => !!(st.trip || (st.focus && st.focus.end > Date.now()));
 // The current pet moves to the shelf and a new egg takes its place. Coins are only taken here, so cancelling is free.
@@ -43,27 +43,30 @@ function petSwitch(i) {
   st = Object.assign(s, o, { others, t: Date.now() }); migrate(); return true;
 }
 const RSWAIT = 5000;
+const petCard = (p, i) => { // i is the place in st.others, or -1 for the pet you are with
+  const here = i < 0, days = Math.floor((Date.now() - p.hatchedAt) / 864e5), going = !here && p.createdAt === letGo;
+  return `<div class="panel pcard"><div class="who"><div class="mini">${miniPet(p)}</div><span><b>${esc(p.name)}</b><small>${nm(p.species)} · ${Pet.stage(p, Date.now())} · ${days} day${days === 1 ? '' : 's'} old${p.asleep ? ' · asleep' : ''}</small></span></div>${bars(p)}`
+    + (here ? '<p class="say">You are with this pet.</p>'
+      : going ? `<p class="say">Release ${esc(p.name)}? Their outfit and tricks go for good. Your other pets and coins stay, and adopting again costs coins.</p><div class="chips"><button class="chip" data-a="relno">Keep ${esc(p.name)}</button><button class="chip" data-a="relyes">Yes, release ${esc(p.name)}</button></div>`
+        : `<div class="chips"><button class="chip" data-petsw="${i}"${petBusy() ? ' disabled' : ''}>Switch to ${esc(p.name)}</button><button class="chip" data-a="rel" data-pet="${+p.createdAt}">Release</button></div>`) + '</div>'; };
+const petsView = () => {
+  const cost = slotCost(), short = cost - (st.coins || 0), busy = petBusy();
+  return `<div class="backrow"><button class="chip" data-a="petsback">&lt; Back</button><span>${(st.others || []).length + 1} of 3 pet slots</span></div><h1>Your pets</h1>${msg ? `<p class="say bub" aria-live="polite">${msg}</p>` : ''}`
+    + petCard(st, -1) + (st.others || []).map(petCard).join('')
+    + (cost ? `<p class="say">Adopt another pet for ${cost} coins. You have ${st.coins || 0}. Pets share your coins, things, room and level; only the pet you are with gets hungry.</p><button class="big" data-a="adopt"${short > 0 || busy ? ' disabled' : ''}>${short > 0 ? 'Need ' + short + ' more coins' : busy ? 'Finish the outing or focus time first' : 'Adopt for ' + cost + ' coins'}</button>` : '<p class="say">All three pet slots are full.</p>');
+};
 const petsBox = () => {
   const busyNow = st.trip || (st.focus && st.focus.end > Date.now()), n = esc(st.name);
-  const sw = (st.others || []).length ? `<h2 class="grp">Other pets</h2><div class="chips">${st.others.map((o, i) => `<button class="chip" data-petsw="${i}"${busyNow ? ' disabled' : ''}>Switch to ${esc(o.name)}</button>`).join('')}</div>` : '';
   const lost = `<p class="say" style="text-align:left">This erases ${n}${(st.others || []).length ? ', your other pets' : ''}, your level (${Pet.LVL(st.xp)}), ${st.coins || 0} coins, everything you own, your room, garden and badges, from this phone. It cannot be undone.${Net.enabled() ? ' Download a backup file first (Friends tab, Backup) if you might want it back.' : ''}</p>`;
   const cancel = '<button class="chip" data-a="rscancel">Keep my pet</button>';
-  const cost = slotCost(), short = cost - (st.coins || 0);
-  const slot = `<h2 class="grp">Pet slots · ${(st.others || []).length + 1} of 3</h2>` + (cost
-    ? `<p class="say" style="text-align:left">Adopt another pet for ${cost} coins. You have ${st.coins || 0}. Pets share your coins, things, room and level; only the pet you are with gets hungry.</p><div class="chips"><button class="chip" data-a="adopt"${short > 0 || busyNow ? ' disabled' : ''}>${short > 0 ? 'Need ' + short + ' more coins' : busyNow ? 'Finish the outing or focus time first' : 'Adopt for ' + cost + ' coins'}</button></div>`
-    : '<p class="say">All three pet slots are full.</p>');
-  const go = (st.others || []).find(o => o.createdAt === letGo);
-  const rel = !(st.others || []).length ? '' : go
-    ? `<p class="say" style="text-align:left">Release ${esc(go.name)}? ${esc(go.name)}, their outfit and tricks go for good. Your other pets and coins stay as they are, and adopting again costs coins again.</p><div class="chips"><button class="chip" data-a="relno">Keep ${esc(go.name)}</button><button class="chip" data-a="relyes">Yes, release ${esc(go.name)}</button></div>`
-    : `<p class="say" style="text-align:left">To release the pet you are with, switch to another first.</p><div class="chips">${st.others.map(o => `<button class="chip" data-a="rel" data-pet="${+o.createdAt}">Release ${esc(o.name)}</button>`).join('')}</div>`;
-  let h = sw + slot + rel + '<h2 class="grp">Start again</h2>';
+  let h = `<h2 class="grp">Your pets · ${(st.others || []).length + 1} of 3</h2><div class="chips"><button class="chip" data-a="pets">See your pets</button></div><h2 class="grp">Start again</h2>`;
   if (rs === 0) h += '<p class="say" style="text-align:left">Want a fresh pet? You can reset and pick a new egg.</p><div class="chips"><button class="chip" data-a="rs1">Reset my pet</button></div>';
   else if (rs === 1) h += `<p class="say" style="text-align:left"><b>Step 1 of 3.</b> Are you sure you want to reset ${n}?</p>${lost}<div class="chips">${cancel}<button class="chip" data-a="rs2">Yes, carry on</button></div>`;
   else if (rs === 2) h += `<p class="say" style="text-align:left"><b>Step 2 of 3.</b> Type ${n} below to show it is really you.</p><label class="nm"><input id="rn" maxlength="12" autocomplete="off" autocapitalize="off" placeholder="${n}"></label><div class="chips">${cancel}<button class="chip" data-a="rs3">Next</button></div>`;
   else { const left = Math.max(0, Math.ceil((rsAt + RSWAIT - Date.now()) / 1000)); h += `<p class="say" style="text-align:left"><b>Step 3 of 3.</b> Last chance. Everything on this phone will be erased.</p><div class="chips">${cancel}<button class="chip" data-a="rsgo"${left ? ' disabled' : ''}>${left ? 'Wait ' + left + 's' : 'Erase everything'}</button></div>`; }
   return h;
 };
-const petChips = () => (st.others || []).length ? `<div class="chips"><button class="chip sel" disabled>${esc(st.name)}</button>${(st.others || []).map((o, i) => `<button class="chip" data-petsw="${i}">${esc(o.name)}</button>`).join('')}</div>` : '';
+const petChips = () => (st.others || []).length ? `<div class="chips"><button class="chip sel" disabled>${esc(st.name)}</button>${(st.others || []).map((o, i) => `<button class="chip" data-petsw="${i}">${esc(o.name)}</button>`).join('')}<button class="chip" data-a="pets">All pets</button></div>` : '';
 
 // File backup: the save as a .json download, and a validated restore that asks before replacing anything.
 const bkOk = j => j && typeof j === 'object' && typeof j.species === 'string' && (+j.hatchedAt > 0 || (j.others || []).length > 0) && typeof j.name === 'string';
@@ -88,6 +91,7 @@ function hubClick(d) {
   if (d.a === 'bkdl') { prefs.bkAt = Date.now(); applyPrefs(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(st)], { type: 'application/json' })); a.download = 'pixel-pet-' + Pet.dayKey(Date.now()) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); msg = 'Backup saved to your downloads'; draw(); return true; }
   if (d.ndel) { notes = notes.filter(n => n.id !== d.ndel); draw(); Net.noteDel(d.ndel).catch(() => { net = 'Could not delete that note, try again'; }); return true; }
   if (d.a === 'pnote') { const el = document.getElementById('nt'), text = el ? el.value.trim() : ''; if (!text) { msg = 'Write something first'; draw(); return true; } Net.note(d.to, text.slice(0, 140)).then(() => { msg = 'Note sent'; Sfx.play('ok'); draw(); }).catch(e => { msg = esc(e.message); Sfx.play('err'); draw(); }); return true; }
+  if (d.a === 'pets' || d.a === 'petsback') { petsOpen = d.a === 'pets'; letGo = 0; msg = ''; draw(); window.scrollTo(0, 0); return true; }
   if (d.a === 'adopt') { if (slotCost() && (st.coins || 0) >= slotCost() && !petBusy()) { adopting = true; draft = { species: 'corgi', color: COLORS[0] }; msg = ''; draw(); } return true; }
   if (d.a === 'adoptcancel') { adopting = false; draw(); return true; }
   if (d.a === 'rel' || d.a === 'relno') { letGo = d.a === 'rel' ? +d.pet : 0; draw(); return true; }

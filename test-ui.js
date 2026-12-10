@@ -40,7 +40,7 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   await p.fill('#rn', nm0.toUpperCase()); await p.click('[data-a="rs3"]'); assert.ok(await p.$eval('[data-a="rsgo"]', b => b.disabled), 'erase waits 5 seconds');
   await p.click('[data-a="rscancel"]'); assert.strictEqual(await p.evaluate(() => st && st.name), nm0, 'Keep my pet leaves the pet alone'); await p.click('[data-tab="pet"]');
   // Pet slots: too poor is refused, cancel is free, paying shelves the old pet, switching swaps back, three is the most.
-  const set = async () => { await p.click('[data-tab="play"]'); await p.click('[data-seg="p:set"]'); }, keep = await p.evaluate(() => JSON.stringify(st));
+  const set = async () => { await p.click('[data-tab="play"]'); await p.click('[data-seg="p:set"]'); await p.click('[data-a="pets"]'); }, keep = await p.evaluate(() => JSON.stringify(st));
   await p.evaluate(() => { st.coins = 599; st.trip = null; st.focus = null; draw(); }); await set(); assert.ok(await p.$eval('[data-a="adopt"]', b => b.disabled), '599 coins is not enough');
   await p.evaluate(() => { st.coins = 2000; draw(); }); await p.click('[data-a="adopt"]'); await p.click('[data-a="adoptcancel"]'); assert.strictEqual(await p.evaluate(() => st.coins), 2000, 'cancel is free');
   const old = await p.evaluate(() => st.name);
@@ -70,6 +70,9 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
     return { n, all: all.length, label, egg: bkOk({ species: 'cow', name: 'Egg', hatchedAt: 0, others: [{}] }) }; });
   assert.deepStrictEqual([fixed.n, fixed.label, fixed.egg], [fixed.all, 'Sam (Bo)', true], 'all tricks restored, same-named owners differ, egg backup loads');
   assert.deepStrictEqual(await p.evaluate(() => { const was = st; st = { owned: ['wear.hat.santa', 'wear.hat.wizard'], wear: {}, room: {}, others: [{ wear: { hat: 'santa' } }] }; const free = spare(); st = was; return free; }), ['wear.hat.wizard'], 'a hat another pet wears cannot be swapped away');
+  // An unhatched egg: friends still see the pet that was just shelved, listed once.
+  const egg = await p.evaluate(() => { const was = st; st = Object.assign({}, st, { name: 'Egg', hatchedAt: 0, others: [{ species: 'cow', name: 'Old', hatchedAt: 1 }, { species: 'corgi', name: 'New', hatchedAt: 2 }] }); const o = pub(); st = was; return [o.name, o.species, o.hatchedAt, o.pals.map(x => x.name)]; });
+  assert.deepStrictEqual(egg, ['New', 'corgi', 2, ['Old']], 'a waiting egg does not hide you from friends');
   await p.evaluate(v => { st = JSON.parse(v); save(); draw(); }, keep); await p.click('[data-tab="pet"]');
   // Settings has a Vibration switch; going offline shows a strip and coming back removes it
   await p.click('[data-tab="play"]'); await p.click('[data-seg="p:set"]'); assert.ok(await p.$('[data-pref="buzz"]'), 'vibration switch'); await p.click('[data-tab="pet"]');
