@@ -35,10 +35,23 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   await p.click('[data-seg="f:notes"]'); assert.ok((await p.textContent('.letter')).includes('hello <b>x</b>') && !(await p.$('.letter b')), 'note is shown as plain text');
   await p.click('[data-seg="f:street"]'); await p.click('[data-visit="f1"]'); await p.fill('#nt', 'hi there'); await p.click('[data-a="pnote"]'); await p.waitForTimeout(300); assert.ok((await p.textContent('.bub')).includes('Note sent'), 'note sent'); await p.click('[data-a="back"]');
   // Reset takes three steps: warning, typing the pet's name, then a 5 second wait. A wrong name or Keep my pet leaves everything alone.
-  await p.click('[data-tab="play"]'); await p.click('[data-seg="p:set"]'); assert.ok(!(await p.$('[data-a="adopt"]')), 'no Adopt button'); const nm0 = await p.evaluate(() => st.name);
+  await p.click('[data-tab="play"]'); await p.click('[data-seg="p:set"]'); const nm0 = await p.evaluate(() => st.name);
   await p.click('[data-a="rs1"]'); await p.click('[data-a="rs2"]'); await p.fill('#rn', 'nope'); await p.click('[data-a="rs3"]'); assert.ok(await p.$('#rn'), 'wrong name stays on step 2');
   await p.fill('#rn', nm0.toUpperCase()); await p.click('[data-a="rs3"]'); assert.ok(await p.$eval('[data-a="rsgo"]', b => b.disabled), 'erase waits 5 seconds');
   await p.click('[data-a="rscancel"]'); assert.strictEqual(await p.evaluate(() => st && st.name), nm0, 'Keep my pet leaves the pet alone'); await p.click('[data-tab="pet"]');
+  // Pet slots: too poor is refused, cancel is free, paying shelves the old pet, switching swaps back, three is the most.
+  const set = async () => { await p.click('[data-tab="play"]'); await p.click('[data-seg="p:set"]'); }, keep = await p.evaluate(() => JSON.stringify(st));
+  await p.evaluate(() => { st.coins = 599; st.trip = null; st.focus = null; draw(); }); await set(); assert.ok(await p.$eval('[data-a="adopt"]', b => b.disabled), '599 coins is not enough');
+  await p.evaluate(() => { st.coins = 2000; draw(); }); await p.click('[data-a="adopt"]'); await p.click('[data-a="adoptcancel"]'); assert.strictEqual(await p.evaluate(() => st.coins), 2000, 'cancel is free');
+  const old = await p.evaluate(() => st.name);
+  for (const [nm, left] of [['Tuna', 1400], ['Bean', 200]]) {
+    await set(); await p.click('[data-a="adopt"]'); await p.click('[data-sp="cow"]'); await p.fill('#nm', nm); await p.click('[data-a="start"]'); await p.waitForTimeout(200);
+    assert.deepStrictEqual(await p.evaluate(() => [st.name, st.species, st.coins, st.hatchedAt]), [nm, 'cow', left, 0], 'paid for a new egg');
+    await p.evaluate(() => { st.hatchedAt = st.t = Date.now(); draw(); });
+  }
+  await set(); assert.ok(!(await p.$('[data-a="adopt"]')), 'three is the most'); assert.strictEqual(await p.evaluate(() => st.others.length), 2);
+  await p.click('[data-petsw="0"]'); await p.waitForTimeout(200); assert.deepStrictEqual(await p.evaluate(() => [st.name, st.coins, pub().others, JSON.parse(progJson()).others.length]), [old, 200, undefined, 2], 'switch back, coins shared, extra pets backed up');
+  await p.evaluate(v => { st = JSON.parse(v); save(); draw(); }, keep); await p.click('[data-tab="pet"]');
   // Settings has a Vibration switch; going offline shows a strip and coming back removes it
   await p.click('[data-tab="play"]'); await p.click('[data-seg="p:set"]'); assert.ok(await p.$('[data-pref="buzz"]'), 'vibration switch'); await p.click('[data-tab="pet"]');
   await p.context().setOffline(true); await p.waitForTimeout(200); assert.ok(await p.$('.say.off'), 'offline strip shows'); await p.context().setOffline(false); await p.waitForTimeout(300); assert.ok(!(await p.$('.say.off')), 'offline strip goes');

@@ -1,4 +1,4 @@
-// Stage 7: private notes between friends, friends' daily mood, and up to three pets (Settings > Adopt another pet).
+// Stage 7: private notes between friends, friends' daily mood, and up to three pets (Settings > Adopt another pet, paid in coins).
 // Pets: the active pet's own fields live on st; the other pets' own fields sit in st.others. Coins, items, room, garden, level (xp) and everything else are shared.
 const NMOOD = { great: 'feeling great', good: 'feeling good', okay: 'feeling okay', low: 'having a low day', rough: 'having a rough day' };
 const todayMoodPub = () => { const d = Pet.dayKey(Date.now()), m = (st.moods || {})[d]; return m ? d + ':' + m : ''; };
@@ -26,6 +26,17 @@ const noteCompose = f => `<h2 class="grp">Private note</h2><label class="nm">Not
 const PETF = ['species', 'color', 'name', 'hatchedAt', 'createdAt', 't', 'hunger', 'fun', 'energy', 'clean', 'asleep', 'keepBaby', 'dye', 'finish', 'wear', 'mark', 'buddy', 'care', 'quirk', 'tricks', 'trick', 'prac', 'freeTrick', 'hugAsk', 'sleepAt', 'form'];
 const petSnap = s => Object.fromEntries(PETF.filter(k => s[k] !== undefined).map(k => [k, s[k]]));
 let rs = 0, rsAt = 0; // reset steps: 0 none, 1 warned, 2 name typed check, 3 final countdown
+const SLOTCOST = [600, 1200]; // coins for the 2nd and 3rd pet; three is the most
+let adopting = false;
+const slotCost = () => SLOTCOST[(st.others || []).length];
+const petBusy = () => !!(st.trip || (st.focus && st.focus.end > Date.now()));
+// The current pet moves to the shelf and a new egg takes its place. Coins are only taken here, so cancelling is free.
+function petAdopt(species, color, name) {
+  const cost = slotCost(); if (!cost || (st.coins || 0) < cost || petBusy()) return false;
+  const egg = Pet.fresh(species, color, name, Date.now()), others = (st.others || []).concat([petSnap(st)]), s = Object.assign({}, st); PETF.forEach(k => delete s[k]);
+  st = Object.assign(s, egg, { others, coins: st.coins - cost, tricks: [], trick: {}, care: { feed: 0, play: 0, wash: 0, sleep: 0 } });
+  return true;
+}
 function petSwitch(i) {
   const o = (st.others || [])[i]; if (!o || st.trip || (st.focus && st.focus.end > Date.now())) return false;
   const others = st.others.slice(); others[i] = petSnap(st); const s = Object.assign({}, st); PETF.forEach(k => delete s[k]);
@@ -35,9 +46,13 @@ const RSWAIT = 5000;
 const petsBox = () => {
   const busyNow = st.trip || (st.focus && st.focus.end > Date.now()), n = esc(st.name);
   const sw = (st.others || []).length ? `<h2 class="grp">Other pets</h2><div class="chips">${st.others.map((o, i) => `<button class="chip" data-petsw="${i}"${busyNow ? ' disabled' : ''}>Switch to ${esc(o.name)}</button>`).join('')}</div>` : '';
-  const lost = `<p class="say" style="text-align:left">This erases ${n}, your level (${Pet.LVL(st.xp)}), ${st.coins || 0} coins, everything you own, your room, garden and badges, from this phone. It cannot be undone.${Net.enabled() ? ' Save a recovery code first (Friends tab, Backup) if you might want it back.' : ''}</p>`;
+  const lost = `<p class="say" style="text-align:left">This erases ${n}${(st.others || []).length ? ', your other pets' : ''}, your level (${Pet.LVL(st.xp)}), ${st.coins || 0} coins, everything you own, your room, garden and badges, from this phone. It cannot be undone.${Net.enabled() ? ' Save a recovery code first (Friends tab, Backup) if you might want it back.' : ''}</p>`;
   const cancel = '<button class="chip" data-a="rscancel">Keep my pet</button>';
-  let h = sw + '<h2 class="grp">Start again</h2>';
+  const cost = slotCost(), short = cost - (st.coins || 0);
+  const slot = `<h2 class="grp">Pet slots · ${(st.others || []).length + 1} of 3</h2>` + (cost
+    ? `<p class="say" style="text-align:left">Adopt another pet for ${cost} coins. You have ${st.coins || 0}. Pets share your coins, things, room and level; only the pet you are with gets hungry.</p><div class="chips"><button class="chip" data-a="adopt"${short > 0 || busyNow ? ' disabled' : ''}>${short > 0 ? 'Need ' + short + ' more coins' : busyNow ? 'Finish the outing or focus time first' : 'Adopt for ' + cost + ' coins'}</button></div>`
+    : '<p class="say">All three pet slots are full.</p>');
+  let h = sw + slot + '<h2 class="grp">Start again</h2>';
   if (rs === 0) h += '<p class="say" style="text-align:left">Want a fresh pet? You can reset and pick a new egg.</p><div class="chips"><button class="chip" data-a="rs1">Reset my pet</button></div>';
   else if (rs === 1) h += `<p class="say" style="text-align:left"><b>Step 1 of 3.</b> Are you sure you want to reset ${n}?</p>${lost}<div class="chips">${cancel}<button class="chip" data-a="rs2">Yes, carry on</button></div>`;
   else if (rs === 2) h += `<p class="say" style="text-align:left"><b>Step 2 of 3.</b> Type ${n} below to show it is really you.</p><label class="nm"><input id="rn" maxlength="12" autocomplete="off" autocapitalize="off" placeholder="${n}"></label><div class="chips">${cancel}<button class="chip" data-a="rs3">Next</button></div>`;
@@ -69,6 +84,8 @@ function hubClick(d) {
   if (d.a === 'bkdl') { prefs.bkAt = Date.now(); applyPrefs(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(st)], { type: 'application/json' })); a.download = 'pixel-pet-' + Pet.dayKey(Date.now()) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); msg = 'Backup saved to your downloads'; draw(); return true; }
   if (d.ndel) { notes = notes.filter(n => n.id !== d.ndel); draw(); Net.noteDel(d.ndel).catch(() => { net = 'Could not delete that note, try again'; }); return true; }
   if (d.a === 'pnote') { const el = document.getElementById('nt'), text = el ? el.value.trim() : ''; if (!text) { msg = 'Write something first'; draw(); return true; } Net.note(d.to, text.slice(0, 140)).then(() => { msg = 'Note sent'; Sfx.play('ok'); draw(); }).catch(e => { msg = esc(e.message); Sfx.play('err'); draw(); }); return true; }
+  if (d.a === 'adopt') { if (slotCost() && (st.coins || 0) >= slotCost() && !petBusy()) { adopting = true; draft = { species: 'corgi', color: COLORS[0] }; msg = ''; draw(); } return true; }
+  if (d.a === 'adoptcancel') { adopting = false; draw(); return true; }
   if (d.petsw !== undefined) { if (petSwitch(+d.petsw)) { msg = 'Hello again, ' + st.name + '!'; Sfx.play('ok'); save(); queueSync(); } else msg = 'Finish the outing or focus time first'; draw(); return true; }
   if (/^(rs1|rs2|rs3|rsgo|rscancel)$/.test(d.a)) { // reset steps, each only valid from the step before it
     if (d.a === 'rs1') rs = 1;

@@ -1,5 +1,6 @@
 // Patch notes. Add a new entry at the TOP for every update (bump v by 1): players see it once as "What's new", and can reopen it from Play > Help.
 const CHANGES = [
+  { v: 14, d: '10 Dec', items: ['Pet slots: adopt a second pet for 600 coins and a third for 1200 (Play, then Settings).'] },
   { v: 13, d: '10 Dec', items: ['Hats, scarves and glasses now leave every face showing, and the green cheeked conure has a new look.'] },
   { v: 12, d: '10 Dec', items: ['New pets: sausage dog, samoyed, poodle, green cheeked conure, black chicken, fried chicken bird and a cow.'] },
   { v: 11, d: '10 Dec', items: ['About 2,500 things for your pet to say, and it tries not to repeat itself.'] },
