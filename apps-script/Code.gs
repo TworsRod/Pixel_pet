@@ -8,7 +8,7 @@ const NOTE_RE = /^note:[0-5]$/; // a preset friendly note, text lives in the app
 const SWAP_RE = /^swap(ok)?:(wear|room)\.[a-z]+\.[a-z0-9]+:(wear|room)\.[a-z]+\.[a-z0-9]+$/; // swap offer / accepted, e.g. swap:wear.hat.crown:room.left.sofa
 const PLACES = { garden: 'garden', beach: 'beach', forest: 'forest' };
 const GIFT_TEXT = { play: ' came over to play', hug: ' sent you a hug', wave: ' waved at you', snack: ' left you a snack', coins: ' sent you 10 coins', cheer: ' cheered your pet on', cake: ' sent you a slice of birthday cake' };
-const TABS = { Players: ['id', 'nick', 'key_hash', 'joined_at', 'pet_json', 'updated_at', 'last_push', 'tz', 'trip_pushed', 'gsub', 'hidden'], Blocks: ['id', 'blocked'], Reports: ['time', 'from_id', 'target_id'], Progress: ['id', 'updated_at', 'data_json'], Gifts: ['time', 'from_id', 'to_id', 'kind', 'seen'], Config: ['key', 'value'], Notes: ['id', 'time', 'from_id', 'to_id', 'text'] };
+const TABS = { Players: ['id', 'nick', 'key_hash', 'joined_at', 'pet_json', 'updated_at', 'last_push', 'tz', 'trip_pushed', 'gsub', 'hidden', 'recovery'], Blocks: ['id', 'blocked'], Reports: ['time', 'from_id', 'target_id'], Progress: ['id', 'updated_at', 'data_json'], Gifts: ['time', 'from_id', 'to_id', 'kind', 'seen'], Config: ['key', 'value'], Notes: ['id', 'time', 'from_id', 'to_id', 'text'] };
 const NOTE_DAYS = 14; // private notes vanish after this many days
 const noteSheet = ss => { let n = ss.getSheetByName('Notes'); if (!n) { n = ss.insertSheet('Notes'); n.appendRow(TABS.Notes); } return n; };
 // Open mode (everyone who signs in with an emailed code can see each other) switches on when the Script property OPEN is set to 1.
@@ -175,6 +175,7 @@ function handle(r) {
   const i = rows.findIndex((x, n) => n > 0 && x[0] === r.id && x[2] === hash(r.key));
   if (i < 1) throw new Error('Not signed in');
   if (r.action === 'sync') {
+    const rc = r.id + '.' + r.key; if (rows[i][11] !== rc) P.getRange(i + 1, 12).setValue(rc); // shows the recovery code in the Sheet so rod can restore a friend's pet
     if (typeof r.tz === 'number' && r.tz >= -840 && r.tz <= 840) P.getRange(i + 1, 8).setValue(r.tz);
     if (isOpen()) { const nn = cleanNick(r.nick, ss); if (nn && nn !== rows[i][1]) P.getRange(i + 1, 2).setValue(nn); if (typeof r.hide === 'boolean') P.getRange(i + 1, 11).setValue(r.hide ? '1' : ''); }
     if (r.pet) {
