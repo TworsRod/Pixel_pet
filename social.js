@@ -6,7 +6,7 @@ function pushBox() {
 const ago = t => { const m = Math.max(0, Math.round((Date.now() - t) / 6e4)); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 const needsHug = f => f.pet.hugAsk && Date.now() - f.pet.hugAsk < 864e5;
 const friendRow = f => { const { s, m, room } = pose(f.pet), b = Life.bday(f.pet, Date.now());
-  return `<button class="fr" data-visit="${esc(f.id)}"><div class="mini">${room}</div><span><b>${esc(f.nick)}</b><small><i class="dot ${m}"></i>${esc(Pet.status(s))}${moodOf(f.pet) ? ' · ' + moodDot(f.pet) + NMOOD[moodOf(f.pet)] : ''}</small><small>${f.pet.owner ? esc(f.pet.owner) + ' · ' : ''}Lv ${f.pet.lv} · seen ${ago(f.pet.t)}${needsHug(f) ? ' · wants a hug' : ''}${b ? ' · birthday' : ''}</small></span><span class="go">&gt;</span></button>`; };
+  return `<button class="fr" data-visit="${esc(f.id)}"><div class="mini">${room}</div><span><b>${esc(f.nick)}${f.pet.owner ? ` (${esc(f.pet.owner)})` : ''}</b><small><i class="dot ${m}"></i>${esc(Pet.status(s))}${moodOf(f.pet) ? ' · ' + moodDot(f.pet) + NMOOD[moodOf(f.pet)] : ''}</small><small>Lv ${f.pet.lv}${needsHug(f) ? ' · wants a hug' : ''}${b ? ' · birthday' : ''}</small><small>Last seen ${ago(f.pet.t)}</small></span><span class="go">&gt;</span></button>`; };
 // A thin row of friends on Home so a visit is one tap away.
 const friendStrip = () => {
   if (!Net.enabled()) return '';
