@@ -1,5 +1,6 @@
 // Patch notes. Add a new entry at the TOP for every update (bump v by 1): players see it once as "What's new", and can reopen it from Play > Help.
 const CHANGES = [
+  { v: 13, d: '10 Dec', items: ['Hats, scarves and glasses now leave every face showing, and the green cheeked conure has a new look.'] },
   { v: 12, d: '10 Dec', items: ['New pets: sausage dog, samoyed, poodle, green cheeked conure, black chicken, fried chicken bird and a cow.'] },
   { v: 11, d: '10 Dec', items: ['About 2,500 things for your pet to say, and it tries not to repeat itself.'] },
   { v: 10, d: '10 Dec', items: ['Your pet has lots more to say, about what you just did, the time of day, the season, what they are wearing, where they are and how you are feeling.'] },

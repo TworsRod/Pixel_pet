@@ -79,14 +79,11 @@
   const COW_TOP = ["..k.........",".kck........",".kcck..kkkkk","..kcckkyyyyy","kkkkcyyyyyyy","khppkhhhyyyy","khhpkhhhhyyy",".kkkkhhhhyyy","....khWeyyyy","....kheeyyyy","....kyyppppp","...kyypppppp","...kyyppnnpp","...kyyyppppp","....kkyyyyyy"];
   const COW_B = ["...kyyyyyGGG","..khhyyyyGGG","..khhyyyyyyy","...kyyyyyppp","....kkkkkkkk","....ooo....."];
   const COW_A = ["...kyyyyyGGG","..khhyyyyGGG",".khhhhyyyGGG",".khhhyyyyGGG",".kyhhyyyyyyy","..kyyyyyyppp","..kyyykkkkpp","..kyyyk..kkk","..kooook...."];
-  // Green cheeked conure: the budgie shape with a dark cap, white eye ring, green cheek and scalloped chest.
-  const gcc = rows => rows.map((r, i) => { r = r.replace(/s/g, 'y').replace(/v/g, 'y');
-    if (i >= 9 && i <= 12) r = r.replace(/y/g, 'v');
-    r = r.replace(/[yv](We|we|ee)[yv]/, 'l$1l');
-    return i >= 13 && i <= 18 && i % 2 ? r.replace(/G/g, (c, x) => x % 2 ? 'G' : 'g') : r; });
   const bird = (id, name, pal, baby, adult) => ({ id, name, pal: P(pal), baby, adult });
+  const GCC_BABY = [".......kkkkk", ".....kkyyyyy", "...kkyyYYyyy", "..kyyYYyyyyy", "..kyyyyyyyyy", ".kyyyyyyyyyy", ".kvvviiiiybb", ".kvvviWeibbb", ".kvvvieeibbb", ".kppviiiivdb", ".kvvvvvvvvvd", "..kvvvvvvvvv", ".khhgsGsgsGs", ".khhhsGGsGGs", ".kqhhgGsGGsG", "..kqhhgrrrrr", "...kkggggrrr", ".....kkkkkkk", "......oo..cc"];
+  const GCC_ADULT = [".......kkkkk", ".....kkyyyyy", "....kyyYYyyy", "...kyYYyyyyy", "..kyyyyyyyyy", ".kyyyyyyyyyy", ".kvvyyyyyyyy", ".kvvviiiiybb", ".kvvviWeibbb", ".kvvvieeibbb", ".kvvviiiivdb", ".kvvvvvvvvvd", "..kvvvvvvvvv", "..khggsGsgsG", ".khhhsGGsGGs", ".khhhhGsGGsG", ".khHhhsGGsGG", ".khHHhGGsGGs", ".kqhHhgrrrrr", ".kqqhhgrrrrr", "..kqqhggrrrr", "..kqqqkgggrr", "...kkq.kkkkk", "......ooo.cc", "..........cc", "..........kk"];
   birds.push(
-    bird('gcconure', 'Green cheeked conure', { k: '#24301f', y: '#5d4c4a', Y: '#7d6a66', v: '#7ccf4a', l: '#fdf8ec', g: '#9a9a62', G: '#d8cca6', h: '#46a845', q: '#3d6fc4', b: '#3a3640', o: '#8a8590', c: '#a83a3a' }, gcc(BUDGIE_BABY), gcc(BUDGIE_ADULT)),
+    Object.assign(bird('gcconure', 'Green cheeked conure', { e: '#1c1822', k: '#25301f', y: '#4d3f42', Y: '#6b5a5c', v: '#79c94b', i: '#fffaf0', b: '#2f2b33', d: '#5d5766', g: '#8f8f6a', G: '#ddd0a6', s: '#7a6f55', h: '#3f9f45', H: '#6cc455', q: '#2f62c9', r: '#b5443c', c: '#9c332f', o: '#8d8894' }, GCC_BABY, GCC_ADULT), { eyeBg: 'i' }),
     bird('blackchicken', 'Black chicken', { e: '#ffd23f', k: '#0d0d14', y: '#34343f', Y: '#565668', g: '#34343f', G: '#45455a', h: '#252530', c: '#e8473f', b: '#ffb02e', o: '#ffb02e' }, HEN_TOP.concat(HEN_B), HEN_TOP.concat(HEN_A)),
     bird('friedchicken', 'Fried chicken bird', { k: '#6b3510', y: '#e39a34', Y: '#ffd77a', g: '#e39a34', G: '#f2b950', h: '#b86a1c', b: '#e8473f', w: '#fff6e0' }, FRY_TOP.concat(FRY_B), FRY_TOP.concat(FRY_A))
   );

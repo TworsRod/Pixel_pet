@@ -23,7 +23,14 @@
     const box = cs => { const xs = cs.map(c => c[0]), ys = cs.map(c => c[1]), x0 = Math.min(...xs), y0 = Math.min(...ys); return [x0, y0, Math.max(...xs) - x0 + 1, Math.max(...ys) - y0 + 1]; };
     const eyes = [box(eyeCells.filter(c => c[0] < 16)), box(eyeCells.filter(c => c[0] >= 16))];
     const hasR = c => r => r.some(ch => ch === c), cnt = r => r.replace(/\./g, '').length, hw = Math.max(...rows.slice(0, 14).map(cnt)), top = rows.findIndex(r => cnt(r) >= hw * .6), body = rows.findIndex(r => /[gG]/.test(r));
-    return (pxv[key] = { id: key, name: b.name, pal, g, eyes, eyeCol: pal.e, cheeks: [], _a: { hat: [16, gy + top + 1, hw * .75], neck: [16, gy + body - .5, hw * .85] } });
+    // Face = eyes, nose, beak, mouth, cheeks, wattle. Neckwear starts below it, hats sit above the middle of the head.
+    const low = Math.max(...eyeCells.map(c => c[1])) - gy, high = Math.min(...eyeCells.map(c => c[1])) - gy, face = [];
+    rows.forEach((r, y) => [...r].forEach((c, x) => { if (y >= high - 1 && y <= low + 6 && ('eWibdntpv'.indexOf(c) >= 0 || (c === 'c' && y <= low + 3))) face.push([x + 4, y + gy]); }));
+    const ring = []; rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'i') ring.push([x + 4, y + gy]); }));
+    const lens = ring.length ? [box(ring.concat(eyeCells).filter(c => c[0] < 16)), box(ring.concat(eyeCells).filter(c => c[0] >= 16))] : eyes;
+    const keep = face.filter(([x, y]) => 'eWibdnt'.indexOf(rows[y - gy][x - 4]) >= 0);
+    const chin = Math.max(...face.map(c => c[1])), crown = gy + rows.findIndex(r => r[11] !== '.' || r[12] !== '.');
+    return (pxv[key] = { id: key, name: b.name, pal, g, eyes, lens, face, keep, eyeCol: pal.e, cheeks: [], _a: { hat: [16, crown + 1, hw * .75], neck: [16, gy + body - .5, hw * .85], collar: [16, chin + 2, hw * .85] } });
   }
 
   // Draw a list of shape ops onto a W x H grid. pal[key] === null punches a hole (used for glasses frames).
@@ -129,28 +136,58 @@
     h = b.head || (h ? [0, h[1], h[2], h[3], h[4]] : [0, 16, 13, 10, 8]);
     return (b._a = { hat: [h[1], h[2] - h[4] + 1.6, h[3] * 1.5], neck: [h[1], h[2] + h[4] + .6, h[3] * 1.7] });
   }
-  const place = (ops, [ax, ay, w]) => {
-    const s = w / 16, R = Math.round;
+  const place = (ops, [ax, ay, w], tall) => {
+    const s = w / 16, v = tall || s, R = Math.round;
     return ops.map(op => {
       const t = op[0];
-      if (t === 'e') return ['e', ax + op[1] * s, ay + op[2] * s, op[3] * s, op[4] * s].concat(op.slice(5));
-      if (t === 'p') return ['p', op[1].map((v, i) => i % 2 ? ay + v * s : ax + v * s), op[2]].concat(op.slice(3));
-      if (t === 'g') return ['g', R(ax + op[1] * s), R(ay + op[2] * s), op[3]];
-      if (t === 'r') return ['r', R(ax + op[1] * s), R(ay + op[2] * s), Math.max(1, R(op[3] * s)), Math.max(1, R(op[4] * s)), op[5]];
-      return ['x', op[1].map(([x, y]) => [R(ax + x * s), R(ay + y * s)]), op[2]];
+      if (t === 'e') return ['e', ax + op[1] * s, ay + op[2] * v, op[3] * s, op[4] * v].concat(op.slice(5));
+      if (t === 'p') return ['p', op[1].map((n, i) => i % 2 ? ay + n * v : ax + n * s), op[2]].concat(op.slice(3));
+      if (t === 'g') return ['g', R(ax + op[1] * s), R(ay + op[2] * v), op[3]];
+      if (t === 'r') return ['r', R(ax + op[1] * s), R(ay + op[2] * v), Math.max(1, R(op[3] * s)), Math.max(1, R(op[4] * v)), op[5]];
+      return ['x', op[1].map(([x, y]) => [R(ax + x * s), R(ay + y * v)]), op[2]];
     });
   };
+  // Hats hang above their anchor and neckwear below it, squashed if the pet leaves too little room.
+  function fit(it, slot, [ax, ay, w]) {
+    const ys = it.ops.flatMap(o => o[0] === 'e' ? [o[2] - o[4], o[2] + o[4]] : o[0] === 'p' ? o[1].filter((n, i) => i % 2) : o[0] === 'r' ? [o[2], o[2] + o[4]] : o[0] === 'g' ? [o[2], o[2] + o[3].length] : o[1].flatMap(c => [c[1], c[1] + 1]));
+    const lo = Math.min(...ys), hi = slot === 'hat' ? Math.max(1, ...ys) : Math.max(...ys), room = slot === 'hat' ? ay : N - ay, v = Math.min(w / 16, room / (hi - lo));
+    return place(it.ops, [ax, ay - (slot === 'hat' ? hi : lo) * v, w], v);
+  }
   const lcache = {};
+  function itemOps(b, slot, key) {
+    const it = ITEMS[slot][key], a = anchors(b);
+    if (it.eyes) {
+      const e = (b.lens || b.eyes), cs = [e[0], e[e.length - 1]].map(([x, y, w, h]) => [x + w / 2, y + h / 2]), r = Math.max(2.4, Math.max(e[0][2], e[0][3]) / 2 + 1.4);
+      ops = cs.flatMap((c, i) => it.which === undefined || it.which === i ? it.eyes(c, r, i) : []);
+      if (it.bridge && it.which === undefined) ops.push(['r', Math.round(cs[0][0] + r - .5), Math.round(cs[0][1] - 1), Math.max(1, Math.round(cs[1][0] - cs[0][0] - 2 * r + 1)), 1, it.bridge]);
+      return ops;
+    }
+    if (slot === 'back') return place(it.ops, a.neck);
+    return fit(it, slot, slot === 'neck' ? a.collar || a.neck : a.hat);
+  }
+  // Glasses and masks never hide the eyes, nose, beak or mouth (an eye patch is meant to).
+  function itemGrid(b, slot, key) {
+    const it = ITEMS[slot][key], g = raster(itemOps(b, slot, key), it.pal, N, N, false);
+    if (it.eyes && key !== 'eyepatch') b.keep.forEach(([x, y]) => { g[y][x] = null; });
+    return g;
+  }
   function itemLayer(b, slot, key) {
     const it = ITEMS[slot] && ITEMS[slot][key]; if (!it) return '';
     const ck = b.id + slot + key; if (lcache[ck] !== undefined) return lcache[ck];
-    let ops;
-    if (it.eyes) {
-      const e = b.eyes, cs = [e[0], e[e.length - 1]].map(([x, y, w, h]) => [x + w / 2, y + h / 2]), r = Math.max(2.4, Math.max(e[0][2], e[0][3]) / 2 + 1.4);
-      ops = cs.flatMap((c, i) => it.which === undefined || it.which === i ? it.eyes(c, r, i) : []);
-      if (it.bridge && it.which === undefined) ops.push(['r', Math.round(cs[0][0] + r - .5), Math.round(cs[0][1] - 1), Math.max(1, Math.round(cs[1][0] - cs[0][0] - 2 * r + 1)), 1, it.bridge]);
-    } else ops = place(it.ops, anchors(b)[slot === 'back' ? 'neck' : slot]);
-    return (lcache[ck] = paint(raster(ops, it.pal, N, N, false), it.eyes ? null : mix(Object.values(it.pal).filter(Boolean)[0], '#000000', .55), 1));
+    return (lcache[ck] = paint(itemGrid(b, slot, key), it.eyes ? null : mix(Object.values(it.pal).filter(Boolean)[0], '#000000', .55), 1));
+  }
+  // Items that hide a pet's face (glasses frames must miss the eyes). Used by the tests; should always be empty.
+  function blocked() {
+    const out = [];
+    Object.values(B).forEach(b0 => ['baby', 'adult'].forEach(form => {
+      const b = pxView(b0, form);
+      ['hat', 'neck', 'face'].forEach(slot => Object.keys(ITEMS[slot]).forEach(key => {
+        const it = ITEMS[slot][key], g = itemGrid(b, slot, key), solid = (x, y) => !!(g[y] || [])[x];
+        const hit = key !== 'eyepatch' && (slot === 'face' ? b.keep : b.face).some(([x, y]) => solid(x, y));
+        if (hit || (slot === 'face' && g.flat().filter(Boolean).length < 8)) out.push(b.id + ' ' + key); // covers the face, or has nothing left to see
+      }));
+    }));
+    return out;
   }
 
   // mood: happy | sad | sleep.  size: 0..1 (growth stage).  wear: { hat, neck, face, back } item ids.
@@ -293,6 +330,6 @@
   const cleanPcs = p => Array.isArray(p) ? p.slice(0, 6).filter(x => x && ROOM.floor[x.id]).map(x => ({ id: x.id, x: Math.max(4, Math.min(44, Math.round(+x.x) || 24)), y: Math.max(30, Math.min(42, Math.round(+x.y) || 38)) })) : [];
   const cleanRoom = r => { const o = cleanRoom0(r), p = cleanPcs(r && r.pcs); if (p.length) o.pcs = p; return o; };
   const DEF = { wall: 'cream', floor: 'wood', deco: 'window', rug: 'round', left: 'plant', right: 'lamp' };
-  const api = { PRICES, NAMES, nameOf, dye, cleanDye, forms: id => !!(B[id] && B[id].px), DEF, cleanWear, cleanRoom, RK, WEAR, render, inner, scene, ITEMS, ROOM, WALLS, FLOORS, wardrobe, roomWardrobe, ids: Object.keys(B), name: id => (B[id] || B.corgi).name, has: id => !!B[id], main: id => (B[id] || B.corgi).pal.m, groups: () => ['Dogs', 'Cats', 'Birds', 'Cows'].reduce((o, g) => (o[g] = Object.keys(B).filter(id => B[id].group === g), o), {}), LEGACY: { dog: 'corgi', cat: 'tabby', bird: 'budgie', reptile: 'corgi', mammal: 'corgi', gecko: 'corgi', turtle: 'corgi', dragon: 'corgi', hamster: 'corgi', rabbit: 'corgi', fox: 'corgi' } };
+  const api = { blocked, PRICES, NAMES, nameOf, dye, cleanDye, forms: id => !!(B[id] && B[id].px), DEF, cleanWear, cleanRoom, RK, WEAR, render, inner, scene, ITEMS, ROOM, WALLS, FLOORS, wardrobe, roomWardrobe, ids: Object.keys(B), name: id => (B[id] || B.corgi).name, has: id => !!B[id], main: id => (B[id] || B.corgi).pal.m, groups: () => ['Dogs', 'Cats', 'Birds', 'Cows'].reduce((o, g) => (o[g] = Object.keys(B).filter(id => B[id].group === g), o), {}), LEGACY: { dog: 'corgi', cat: 'tabby', bird: 'budgie', reptile: 'corgi', mammal: 'corgi', gecko: 'corgi', turtle: 'corgi', dragon: 'corgi', hamster: 'corgi', rabbit: 'corgi', fox: 'corgi' } };
   if (typeof module !== 'undefined') { module.exports = api; ['./catalog.js', './catalog2.js', './catalog3.js'].forEach(f => require(f)(api)); } else root.Sprites = api;
 })(this);
