@@ -36,7 +36,7 @@ const house = (i, x, y, label, p, attr, flags) => { const w = (Sprites.WALLS[(p.
 const mapView = () => {
   const now = Date.now(), all = [{ me: 1, nick: 'You', pet: st }].concat(friends), rows = Math.ceil(all.length / 3);
   const g = all.map((f, i) => { const flags = (f.pet.hugAsk && now - f.pet.hugAsk < 864e5 ? '<rect x="15" y="-4" width="3" height="3" fill="#e8473f"/><rect x="19" y="-4" width="3" height="3" fill="#e8473f"/><rect x="16" y="-1" width="5" height="2" fill="#e8473f"/>' : '') + (Life.bday(f.pet, now) ? '<rect x="30" y="0" width="2" height="10" fill="#6b4a3a"/><rect x="32" y="0" width="7" height="5" fill="#ffc94d"/>' : '');
-    return house(i, 6 + (i % 3) * 52, 12 + Math.floor(i / 3) * 56, f.nick, f.pet, f.me ? 'data-tab="pet"' : `data-visit="${esc(f.id)}"`, flags); }).join('');
+    return house(i, 6 + (i % 3) * 52, 12 + Math.floor(i / 3) * 56, f.me ? f.nick : who(f), f.pet, f.me ? 'data-tab="pet"' : `data-visit="${esc(f.id)}"`, flags); }).join('');
   return `<svg class="map" viewBox="0 0 164 ${rows * 56 + 12}" shape-rendering="crispEdges" role="img" aria-label="Neighbourhood map, tap a house to visit"><rect width="164" height="${rows * 56 + 12}" rx="10" fill="#cfe9d2"/>${g}</svg>`;
 };
 
@@ -47,18 +47,18 @@ const validKey = key => { const [g, k, id] = String(key).split('.'); return ((g 
 const spare = () => { const u = inUse(); return (st.owned || []).filter(k => validKey(k) && !u[k]); };
 const wanted = f => { const o = [], add = key => { if (validKey(key) && !(st.owned || []).includes(key) && o.indexOf(key) < 0) o.push(key); }, r = f.pet.room || {};
   Object.keys(f.pet.wear || {}).forEach(k => add('wear.' + k + '.' + f.pet.wear[k])); ['deco', 'rug', 'left', 'right'].forEach(k => r[k] && add('room.' + k + '.' + r[k])); (r.pcs || []).forEach(p => add('room.left.' + p.id)); return o; };
-const swapBox = f => { const a = spare(), b = wanted(f); if (!a.length || !b.length) return `<h2 class="grp">Swap items</h2><p class="say">${!a.length ? 'You need a spare item (owned but not in use) to offer a swap.' : esc(f.nick) + ' is not using anything you could swap for.'}</p>`;
+const swapBox = f => { const a = spare(), b = wanted(f); if (!a.length || !b.length) return `<h2 class="grp">Swap items</h2><p class="say">${!a.length ? 'You need a spare item (owned but not in use) to offer a swap.' : esc(who(f)) + ' is not using anything you could swap for.'}</p>`;
   return `<h2 class="grp">Swap items</h2><div class="giftrow"><select id="sw-give" aria-label="Item you give">${a.map(k => `<option value="${k}">Give: ${esc(itemName(k))}</option>`).join('')}</select><select id="sw-want" aria-label="Item you want">${b.map(k => `<option value="${k}">Want: ${esc(itemName(k))}</option>`).join('')}</select></div><button class="link" data-a="swap">Offer this swap</button>`; };
 // Gaining an item you already have pays half its price back instead.
 const gainItem = key => { if ((st.owned || []).indexOf(key) < 0) st.owned = (st.owned || []).concat(key); else st.coins = (st.coins || 0) + Math.floor(priceOf(...key.split('.')) / 2); };
 // Offers nobody answered in 4 days come back to you.
 const escBack = () => { const now = Date.now(), old = (st.esc || []).filter(x => now - x.t >= 4 * 864e5); if (old.length) { old.forEach(x => gainItem(x.give)); st.esc = st.esc.filter(x => now - x.t < 4 * 864e5); save(); } };
 const takeOut = key => { st.owned = (st.owned || []).filter(k => k !== key); const [g, k, id] = key.split('.'); if (g === 'wear' && (st.wear || {})[k] === id) { st.wear = Object.assign({}, st.wear); delete st.wear[k]; } };
-const inboxBox = () => { const now = Date.now(), l = (st.inbox || []).filter(x => now - x.t < 2592e5); return l.length ? `<h2 class="grp">Swap offers</h2>${l.map((o, i) => `<div class="offer"><span>${esc(o.from)} offers <b>${esc(itemName(o.give))}</b> for your <b>${esc(itemName(o.want))}</b></span><button class="chip" data-acc="${i}">Accept</button><button class="chip" data-dec="${i}">No thanks</button></div>`).join('')}` : ''; };
+const inboxBox = () => { const now = Date.now(), l = (st.inbox || []).filter(x => now - x.t < 2592e5); return l.length ? `<h2 class="grp">Swap offers</h2>${l.map((o, i) => `<div class="offer"><span>${esc(whoFrom(o.from))} offers <b>${esc(itemName(o.give))}</b> for your <b>${esc(itemName(o.want))}</b></span><button class="chip" data-acc="${i}">Accept</button><button class="chip" data-dec="${i}">No thanks</button></div>`).join('')}` : ''; };
 function receiveSwap(from, kind) {
   const [, a, b] = kind.split(':'); if (!validKey(a) || !validKey(b)) return '';
-  if (/^swapok:/.test(kind)) { const e = (st.esc || []).findIndex(x => x.to === from && x.give === a && x.want === b); if (e < 0) return ''; st.esc = st.esc.filter((_, i) => i !== e); gainItem(b); jot(from + ' accepted the swap'); return esc(from) + ' accepted your swap! You now have the ' + esc(itemName(b)).toLowerCase(); }
-  st.inbox = (st.inbox || []).filter(x => Date.now() - x.t < 2592e5).concat({ from, give: a, want: b, t: Date.now() }).slice(-5); return esc(from) + ' offered you a swap (see the Friends tab)';
+  if (/^swapok:/.test(kind)) { const f = friendByName(from), names = f ? [from, f.nick, ...(f.pet.pals || []).map(p => p.name)] : [from], e = (st.esc || []).findIndex(x => names.indexOf(x.to) >= 0 && x.give === a && x.want === b); if (e < 0) return ''; st.esc = st.esc.filter((_, i) => i !== e); gainItem(b); jot(whoFrom(from) + ' accepted the swap'); return esc(whoFrom(from)) + ' accepted your swap! You now have the ' + esc(itemName(b)).toLowerCase(); }
+  st.inbox = (st.inbox || []).filter(x => Date.now() - x.t < 2592e5).concat({ from, give: a, want: b, t: Date.now() }).slice(-5); return esc(whoFrom(from)) + ' offered you a swap (see the Friends tab)';
 }
 function worldClick(d) {
   if (d.place) { st.place = d.place; save(); draw(); return true; }
@@ -69,7 +69,7 @@ function worldClick(d) {
     Net.gift(visit, 'swap:' + a + ':' + b).then(() => { st.owned = (st.owned || []).filter(k => k !== a); st.esc = (st.esc || []).concat({ to: f.nick, give: a, want: b, t: Date.now() }); save(); msg = 'Swap offered. Your ' + itemName(a).toLowerCase() + ' is set aside until they answer (it comes back after 4 days).'; draw(); }).catch(x => { msg = esc(x.message); draw(); }); return true; }
   if (d.dec !== undefined) { const l = (st.inbox || []).filter(x => Date.now() - x.t < 2592e5); l.splice(+d.dec, 1); st.inbox = l; save(); draw(); return true; }
   if (d.acc !== undefined) {
-    const l = (st.inbox || []).filter(x => Date.now() - x.t < 2592e5), o = l[+d.acc]; if (!o) return true; l.splice(+d.acc, 1); st.inbox = l; const f = friends.find(x => x.nick === o.from);
+    const l = (st.inbox || []).filter(x => Date.now() - x.t < 2592e5), o = l[+d.acc]; if (!o) return true; l.splice(+d.acc, 1); st.inbox = l; const f = friendByName(o.from);
     if (!f || spare().indexOf(o.want) < 0) { st.inbox = (st.inbox || []).concat(o); msg = !f ? 'That friend is not in your list right now' : 'You do not have that item free (it may be in use)'; draw(); return true; }
     Net.gift(f.id, 'swapok:' + o.give + ':' + o.want).then(() => { takeOut(o.want); gainItem(o.give); jot('Swapped with ' + o.from); save(); msg = 'Swapped! You now have the ' + itemName(o.give).toLowerCase(); draw(); }).catch(x => { st.inbox = (st.inbox || []).concat(o); msg = esc(x.message); draw(); }); draw(); return true;
   }

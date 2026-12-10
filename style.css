@@ -271,3 +271,7 @@ html:not(.calm) .trk.up{animation:barup .9s steps(6)}html:not(.calm) .trk.up::af
 .fold>summary .bd{position:static;display:inline-block;margin:0}
 
 .news{text-align:left;max-height:50vh;overflow:auto;margin-bottom:12px}.news h2{margin:8px 0 2px;font-size:22px}.news ul{margin:0;padding-left:18px}.news li{margin:3px 0}
+
+/* other pets: sitting in the corners of the room at home, and listed when visiting a friend */
+.lcd.room .pal{position:absolute;bottom:3%;width:23%;padding:0;margin:0;border:0;background:none;box-shadow:none;z-index:2}.lcd.room .pal.p0{left:2%}.lcd.room .pal.p1{right:2%}
+.pal svg,.pals svg{display:block;width:100%;height:auto;image-rendering:pixelated}.pals{display:flex;justify-content:center;gap:12px;text-align:center}.pals>div{width:30%}

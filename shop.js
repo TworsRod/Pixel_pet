@@ -40,8 +40,8 @@ const rollBox = () => `<div class="daily"><h2 class="grp">Lucky roll</h2><button
 function receiveItem(from, kind) {
   const key = kind.slice(5), [g, k, id] = key.split('.');
   const ok = (g === 'wear' && Sprites.ITEMS[k] && Sprites.ITEMS[k][id]) || (g === 'room' && Sprites.RK[k] && Sprites.RK[k][id]); if (!ok) return '';
-  if (isOwned(g, k, id)) { const back = Math.floor(priceOf(g, k, id) / 2); st.coins = (st.coins || 0) + back; return esc(from) + ' sent you a ' + optName(g, k, id).toLowerCase() + ' (you had it, +' + back + ' coins)'; }
-  st.owned = (st.owned || []).concat(key); jot(from + ' gave me a ' + optName(g, k, id).toLowerCase()); return esc(from) + ' sent you a ' + optName(g, k, id).toLowerCase() + '!';
+  if (isOwned(g, k, id)) { const back = Math.floor(priceOf(g, k, id) / 2); st.coins = (st.coins || 0) + back; return esc(whoFrom(from)) + ' sent you a ' + optName(g, k, id).toLowerCase() + ' (you had it, +' + back + ' coins)'; }
+  st.owned = (st.owned || []).concat(key); jot(whoFrom(from) + ' gave me a ' + optName(g, k, id).toLowerCase()); return esc(whoFrom(from)) + ' sent you a ' + optName(g, k, id).toLowerCase() + '!';
 }
 const giftPicker = () => { const o = shopPool().map(key => [key, itemName(key), priceOf(...key.split('.'))]).sort((a, b) => a[2] - b[2]); return `<h2 class="grp">Gift an item</h2><div class="giftrow"><select id="gi" aria-label="Item to gift">${o.map(([key, n, p]) => `<option value="${key}">${n} · ${p} coins</option>`).join('')}</select><button class="chip" data-giftitem="1">Send</button></div><p class="say">You pay the price, they get the item (or half back if they already have it).</p>`; };
 const lvUnlock = () => { const L = Pet.LVL(st.xp) - 1, opts = (p, label, cur, none) => `<option value="${p}0"${!cur ? ' selected' : ''}>${none}</option>` + Array.from({ length: L }, (_, i) => `<option value="${p}${i + 1}"${cur === p + (i + 1) ? ' selected' : ''}>${label} ${i + 1}</option>`).join('');

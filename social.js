@@ -6,24 +6,25 @@ function pushBox() {
 const ago = t => { const m = Math.max(0, Math.round((Date.now() - t) / 6e4)); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 const needsHug = f => f.pet.hugAsk && Date.now() - f.pet.hugAsk < 864e5;
 const friendRow = f => { const { s, m, room } = pose(f.pet), b = Life.bday(f.pet, Date.now());
-  return `<button class="fr" data-visit="${esc(f.id)}"><div class="mini">${room}</div><span><b>${esc(f.nick)}${f.pet.owner ? ` (${esc(f.pet.owner)})` : ''}</b><small><i class="dot ${m}"></i>${esc(Pet.status(s))}${moodOf(f.pet) ? ' · ' + moodDot(f.pet) + NMOOD[moodOf(f.pet)] : ''}</small><small>Lv ${f.pet.lv}${needsHug(f) ? ' · wants a hug' : ''}${b ? ' · birthday' : ''}</small><small>Last seen ${ago(f.pet.t)}</small></span><span class="go">&gt;</span></button>`; };
+  return `<button class="fr" data-visit="${esc(f.id)}"><div class="mini">${room}</div><span><b>${esc(who(f))}</b><small><i class="dot ${m}"></i>${esc(Pet.status(s))}${moodOf(f.pet) ? ' · ' + moodDot(f.pet) + NMOOD[moodOf(f.pet)] : ''}</small><small>Lv ${f.pet.lv}${(f.pet.pals || []).length ? ' · +' + f.pet.pals.length + ' more pet' + (f.pet.pals.length > 1 ? 's' : '') : ''}${needsHug(f) ? ' · wants a hug' : ''}${b ? ' · birthday' : ''}</small><small>Last seen ${ago(f.pet.t)}</small></span><span class="go">&gt;</span></button>`; };
 // A thin row of friends on Home so a visit is one tap away.
 const friendStrip = () => {
   if (!Net.enabled()) return '';
   if (!Net.joined()) return `<h2 class="grp">Friends</h2><div class="rows">${row('heart', 'Join your friends', 'Enter the group code to see their pets', 'data-tab="friends"')}</div>`;
   if (!friends.length) return '';
-  return `<h2 class="grp">Friends</h2><div class="strip">${friends.map(f => { const { m, svg } = pose(f.pet); return `<button class="fs" data-visit="${esc(f.id)}" aria-label="Visit ${esc(f.nick)}"><div class="mini">${svg}</div><span><i class="dot ${m}"></i>${esc(f.nick)}</span>${needsHug(f) ? '<i class="bd" aria-label="Wants a hug"></i>' : ''}</button>`; }).join('')}</div>`;
+  return `<h2 class="grp">Friends</h2><div class="strip">${friends.map(f => { const { m, svg } = pose(f.pet); return `<button class="fs" data-visit="${esc(f.id)}" aria-label="Visit ${esc(who(f))}"><div class="mini">${svg}</div><span><i class="dot ${m}"></i>${esc(who(f))}</span>${needsHug(f) ? '<i class="bd" aria-label="Wants a hug"></i>' : ''}</button>`; }).join('')}</div>`;
 };
 function friendView(f) {
   const { s, m, room } = pose(f.pet), b = Life.bday(f.pet, Date.now()), tricks = f.pet.tricks || [], hug = needsHug(f);
   return `<div class="backrow"><button class="chip" data-a="back">&lt; Friends</button><span>Lv ${f.pet.lv} · seen ${ago(f.pet.t)}</span></div>
-  <div class="top"><h1>${esc(f.nick)}</h1><span>${f.pet.owner ? esc(f.pet.owner) + "'s " : ''}${esc(f.pet.name)} the ${nm(s.species).toLowerCase()}</span></div>
+  <div class="top"><h1>${esc(who(f))}</h1><span>with ${esc(f.pet.name)} the ${nm(s.species).toLowerCase()}</span></div>
   <div class="lcd room"><div class="pet ${m}${showT ? ' t-' + showT : ''}">${room}</div></div>
-  <p class="say bub" aria-live="polite">${msg || esc(Pet.status(s))}</p>${moodOf(f.pet) ? `<p class="say">${moodDot(f.pet)} ${esc(f.nick)} is ${NMOOD[moodOf(f.pet)]} today.</p>` : ''}
+  <p class="say bub" aria-live="polite">${msg || esc(Pet.status(s))}</p>${moodOf(f.pet) ? `<p class="say">${moodDot(f.pet)} ${esc(who(f))} is ${NMOOD[moodOf(f.pet)]} today.</p>` : ''}
+  ${(f.pet.pals || []).length ? `<h2 class="grp">Their other pets</h2><div class="pals">${f.pet.pals.map(p => `<div>${miniPet(p)}<small>${esc(p.name)}</small></div>`).join('')}</div>` : ''}
   <div class="bars">${bars(s)}</div>
   <div class="btns"><button data-a="hug"${hug ? ' class="ask"' : ''}>${ic('heart')}<span>Hug</span></button><button data-a="wave">${ic('flower')}<span>Wave</span></button><button data-a="snack">${ic('feed')}<span>Snack</span></button><button data-a="cheer">${ic('star')}<span>Cheer</span></button></div>
-  ${hug ? `<p class="say">${esc(f.nick)}'s pet could use a hug.</p>` : ''}
-  ${Net.open() ? `<div class="chips" style="margin-top:10px"><button class="chip" data-a="blk">Block ${esc(f.nick)}</button><button class="chip" data-a="rpt">Report</button></div>` : ''}
+  ${hug ? `<p class="say">${esc(who(f))}'s pet could use a hug.</p>` : ''}
+  ${Net.open() ? `<div class="chips" style="margin-top:10px"><button class="chip" data-a="blk">Block ${esc(who(f))}</button><button class="chip" data-a="rpt">Report</button></div>` : ''}
   ${b ? `<button class="big small" data-a="cake">It is their birthday. Send a cake</button>` : ''}
   ${tricks.length ? `<h2 class="grp">Tricks</h2><div class="chips">${tricks.map(t => `<button class="chip" data-watch="${t}">${Life.TRICKS[t]}</button>`).join('')}</div>` : ''}
   <h2 class="grp">Do together</h2>${friendExtras(f)}
@@ -36,7 +37,7 @@ function friendsView() {
   <div class="panel" style="margin:0 3px 10px;padding:10px 12px;text-align:left"><b>How it works</b><ol class="how"><li>Ask the friend who invited you for the group code.</li><li>Type it below, once.</li><li>Your pets then show up on each other's Friends tab. Tap one to visit.</li></ol></div>
   <label class="nm">Group code<input id="gc" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="e.g. K7M2QX"></label><button class="big" data-a="join">Join the group</button><p class="say">${esc(net)}</p>`;
   const f = visit && friends.find(x => x.id === visit); if (f) return friendView(f);
-  const now = Date.now(), hugs = friends.filter(needsHug), bdays = friends.filter(x => Life.bday(x.pet, now)), alerts = hugs.map(x => row('heart', esc(x.nick) + ' could use a hug', esc(x.pet.name) + ' is waiting', `data-visit="${esc(x.id)}"`, 1)).concat(bdays.map(x => row('star', esc(x.nick) + '\'s pet has a birthday', 'Send a cake', `data-visit="${esc(x.id)}"`, 1)));
+  const now = Date.now(), hugs = friends.filter(needsHug), bdays = friends.filter(x => Life.bday(x.pet, now)), alerts = hugs.map(x => row('heart', esc(who(x)) + ' could use a hug', esc(x.pet.name) + ' is waiting', `data-visit="${esc(x.id)}"`, 1)).concat(bdays.map(x => row('star', esc(who(x)) + '\'s pet has a birthday', 'Send a cake', `data-visit="${esc(x.id)}"`, 1)));
   const tabs = () => seg('f', [['street', 'Street'], ...(Net.open() ? [] : [['notes', 'Notes' + (unreadNotes() ? ' (' + unreadNotes() + ')' : '')]]), ['board', 'Leaderboard'], ['more', 'More']]), top = `<h1>Friends</h1>${tabs()}${msg ? `<p class="say bub">${msg}</p>` : ''}`;
   if (ui.f === 'board') return `<h1>Friends</h1>${tabs()}${boardView()}`;
   if (ui.f === 'notes') return top + notesView();
@@ -54,7 +55,7 @@ function feedScan() {
   friends.forEach(f => {
     const p = f.pet, o = F.snap[f.id], cur = { lv: p.lv || 1, trip: !!p.trip, bday: !!Life.bday(p, now) };
     if (o && !first) {
-      if (cur.lv > o.lv) add(now, `${f.nick}'s ${p.name} reached level ${cur.lv}`);
+      if (cur.lv > o.lv) add(now, `${who(f)}'s ${p.name} reached level ${cur.lv}`);
       if (cur.trip && !o.trip) add(now, `${p.name} went out exploring`);
       if (!cur.trip && o.trip) add(now, `${p.name} is back home`);
       if (cur.bday && !o.bday) add(now, `${p.name} has a birthday today`);
@@ -77,7 +78,7 @@ const lbRows = k => {
 const boardView = () => {
   const { B, rows } = lbRows(ui.lb || 'x'), w = rows.some(x => x.v > 0), medal = ['#ffd13f', '#cfd6e6', '#d9945a'];
   return `<div class="chips">${BOARDS.map(b => `<button class="chip${b[0] === B[0] ? ' sel' : ''}" data-seg="lb:${b[0]}">${b[1]}</button>`).join('')}</div>
-  <div class="lb">${rows.map(({ r }, i) => { const { svg } = pose(r.pet); return `<${r.me ? 'div' : 'button data-visit="' + esc(r.id) + '"'} class="lbr${r.me ? ' me' : ''}"><i class="rk" style="background:${medal[i] || 'var(--panel2)'}">${i + 1}</i><span class="mini sm">${svg}</span><span><b>${esc(r.nick)}${r.me ? ' (you)' : ''}</b><small>${esc(B[3](r.bd))}</small></span></${r.me ? 'div' : 'button'}>`; }).join('')}</div>
+  <div class="lb">${rows.map(({ r }, i) => { const { svg } = pose(r.pet); return `<${r.me ? 'div' : 'button data-visit="' + esc(r.id) + '"'} class="lbr${r.me ? ' me' : ''}"><i class="rk" style="background:${medal[i] || 'var(--panel2)'}">${i + 1}</i><span class="mini sm">${svg}</span><span><b>${esc(r.me ? r.nick : who(r))}${r.me ? ' (you)' : ''}</b><small>${esc(B[3](r.bd))}</small></span></${r.me ? 'div' : 'button'}>`; }).join('')}</div>
   <p class="say" style="font-size:16px">${friends.length ? '' : 'Only you so far. Friends appear once they join and sync. '}${w ? '' : 'Nobody has a score here yet. '}Friends' stats update about once a minute.</p>`;
 };
 const BK = ['coins', 'owned', 'streak', 'quests', 'micro', 'games', 'box', 'xp', 'tickets', 'pity', 'journal', 'visitDay', 'cards', 'monthly', 'album', 'ev', 'best', 'seeds', 'pantry', 'garden', 'recipes', 'museum', 'trick', 'prac', 'freeTrick', 'visAt', 'login', 'hi', 'story', 'stories', 'letters', 'letterWeek', 'qaPaid', 'bday', 'rooms', 'place', 'esc', 'storyAt', 'advDay', 'fday', 'forest', 'blank', 'others'];
@@ -93,7 +94,7 @@ let found = null, codeFor = '';
 const signForm = () => `<div class="rows"><input id="em" type="email" autocomplete="email" aria-label="Email" placeholder="you@example.com" value="${esc(codeFor)}"><button class="big small" data-a="sendcode">Email me a code</button>${codeFor ? `<input id="cd" inputmode="numeric" autocomplete="one-time-code" aria-label="Code from your email" placeholder="Code from the email"><button class="big small" data-a="verifycode">Sign in</button>` : ''}</div><p class="say">No password. The same email works on every phone.</p>`;
 const accountBox = () => { const bl = lsj('pixelpet.blocked', {}), fl = lsj('pixelpet.follow', []);
   return `<h2 class="grp">Find a player</h2><div class="giftrow"><input id="fq" maxlength="12" autocomplete="off" aria-label="Player name" placeholder="Name"><button class="chip" data-a="find">Search</button></div>` +
-    (found ? (found.length ? `<div class="rows">${found.map(f => `<div class="rw"><span><b>${esc(f.nick)}</b><small>${esc(f.pet.name || '')}</small></span>${fl.indexOf(f.id) >= 0 ? '<span></span>' : `<button class="chip" data-a="follow" data-to="${esc(f.id)}">Follow</button>`}</div>`).join('')}</div>` : '<p class="say">Nobody with that name.</p>') : '') +
+    (found ? (found.length ? `<div class="rows">${found.map(f => `<div class="rw"><span><b>${esc(who(f))}</b><small>${esc(f.pet.name || '')}</small></span>${fl.indexOf(f.id) >= 0 ? '<span></span>' : `<button class="chip" data-a="follow" data-to="${esc(f.id)}">Follow</button>`}</div>`).join('')}</div>` : '<p class="say">Nobody with that name.</p>') : '') +
     `<p class="say">The Street shows the 60 most recently active players, plus anyone you follow here.</p>` +
     `<h2 class="grp">Your account</h2><p class="say">Signed in with Google. Other players see your pet and name, never your email.</p><div class="chips"><button class="chip${lsj('pixelpet.hide', false) ? ' sel' : ''}" data-a="hideme">${lsj('pixelpet.hide', false) ? 'Hidden from others (tap to show)' : 'Hide me from others'}</button><button class="chip" data-a="delacct">Delete my online account</button></div>` +
     (Object.keys(bl).length ? `<h2 class="grp">Blocked</h2><div class="chips">${Object.keys(bl).map(id => `<button class="chip" data-a="unblk" data-to="${esc(id)}">Unblock ${esc(bl[id])}</button>`).join('')}</div>` : ''); };
@@ -105,7 +106,7 @@ async function sync() {
     const pj = progJson(), sendP = pj !== lastProg && Date.now() - lastProgAt > 14e3, j = await Net.sync(pub(), sendP ? pj : undefined); if (sendP) { lastProg = pj; lastProgAt = Date.now(); }
     friends = j.friends.map(f => ({ id: String(f.id), nick: String(f.nick), pet: clean(f.pet) })).filter(f => f.pet.hatchedAt); notesIn(j.notes);
     feedScan();
-    j.gifts.forEach(g => { if (/^item:/.test(g.kind)) { msg = receiveItem(g.from, g.kind) || msg; return; } if (/^swap(ok)?:/.test(g.kind)) { msg = receiveSwap(g.from, g.kind) || msg; return; } if (/^note:[0-5]$/.test(g.kind)) { const t = NOTES[+g.kind.slice(5)]; jot(g.from + ' sent a postcard: ' + t); msg = esc(g.from) + ' sent you a postcard: ' + esc(t); return; } st = Pet.gift(st, g.kind, Date.now()); msg = esc(g.from) + ({ wave: ' waved at you', snack: ' left you a snack', coins: ' sent you 10 coins', cheer: ' cheered your pet on', hug: ' sent you a hug', play: '\'s pet came over to play', cake: ' sent you a slice of birthday cake' }[g.kind] || ' said hi'); });
+    j.gifts.forEach(g => { if (/^item:/.test(g.kind)) { msg = receiveItem(g.from, g.kind) || msg; return; } if (/^swap(ok)?:/.test(g.kind)) { msg = receiveSwap(g.from, g.kind) || msg; return; } if (/^note:[0-5]$/.test(g.kind)) { const t = NOTES[+g.kind.slice(5)]; jot(whoFrom(g.from) + ' sent a postcard: ' + t); msg = esc(whoFrom(g.from)) + ' sent you a postcard: ' + esc(t); return; } st = Pet.gift(st, g.kind, Date.now()); msg = esc(whoFrom(g.from)) + ({ wave: ' waved at you', snack: ' left you a snack', coins: ' sent you 10 coins', cheer: ' cheered your pet on', hug: ' sent you a hug', play: '\'s pet came over to play', cake: ' sent you a slice of birthday cake' }[g.kind] || ' said hi'); });
     net = ''; save(); Push.resume(Net.id());
   } catch (e) { net = 'Offline for now, will retry'; }
   busy = false; if (!typing()) draw(true);
