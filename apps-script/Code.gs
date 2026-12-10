@@ -175,10 +175,12 @@ function handle(r) {
   const i = rows.findIndex((x, n) => n > 0 && x[0] === r.id && x[2] === hash(r.key));
   if (i < 1) throw new Error('Not signed in');
   if (r.action === 'sync') {
-    const ow = cleanNick(r.owner, ss); if (ow && rows[i][12] !== ow) P.getRange(i + 1, 13).setValue(ow);
+    const ow = cleanNick(r.owner, ss); if (typeof r.owner === 'string' && rows[i][12] !== ow) P.getRange(i + 1, 13).setValue(ow); // a cleared name clears the cell
     const rc = r.id + '.' + r.key; if (rows[i][11] !== rc) P.getRange(i + 1, 12).setValue(rc); // shows the recovery code in the Sheet so rod can restore a friend's pet
     if (typeof r.tz === 'number' && r.tz >= -840 && r.tz <= 840) P.getRange(i + 1, 8).setValue(r.tz);
-    if (isOpen()) { const nn = cleanNick(r.nick, ss); if (nn && nn !== rows[i][1]) P.getRange(i + 1, 2).setValue(nn); if (typeof r.hide === 'boolean') P.getRange(i + 1, 11).setValue(r.hide ? '1' : ''); }
+    // Column B follows the pet's name. Group mode keeps accents like join does, but never a leading = that Sheets would run as a formula.
+    const nn = isOpen() ? cleanNick(r.nick, ss) : String(r.nick || '').trim().replace(/^[=+@-]+/, '').slice(0, 12); if (nn && nn !== rows[i][1]) { P.getRange(i + 1, 2).setValue(nn); rows[i][1] = nn; }
+    if (isOpen() && typeof r.hide === 'boolean') P.getRange(i + 1, 11).setValue(r.hide ? '1' : '');
     if (r.pet) {
       const j = JSON.stringify(r.pet); if (j.length > 4000) throw new Error('Pet data too big');
       let was = 0; try { was = +JSON.parse(rows[i][4]).hugAsk || 0; } catch (e) {}

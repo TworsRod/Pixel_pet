@@ -18,7 +18,7 @@
       return Notification.permission === 'granted' ? 'on' : Notification.permission === 'denied' ? 'blocked' : 'off';
     },
     // Call on every start once joined: re-links an already-allowed phone to its player id. Never prompts.
-    async resume(id) { if (this.state() === 'on' && id) { try { (await load()).login(id); } catch (e) {} } },
+    async resume(id) { if (this.state() === 'on' && id && this.linked !== id) { this.linked = id; try { await (await load()).login(id); } catch (e) { this.linked = ''; } } }, // once per launch, not on every 15s save
     // Call only from a tap (iPhone requires that).
     async enable(id) { const OS = await load(); await OS.Notifications.requestPermission(); if (Notification.permission === 'granted') await OS.login(id); return this.state(); }
   };

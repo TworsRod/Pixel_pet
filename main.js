@@ -25,7 +25,7 @@ function view0() {
   if (tab === 'play') return playView();
   if (tab === 'wardrobe') return wardrobeView();
   const m = Pet.mood(st), sg = Pet.stage(st, now);
-  return `<div class="top"><h1>${esc(st.name)}</h1><span>${nm(st.species)} · ${sg}${look(st, sg).fm ? ' · ' + Pet.FORMS[look(st, sg).fm].toLowerCase() : ''} · ${Pet.quirkOf(st)}</span></div>${petChips()}${questBar()}
+  return `<div class="top"><h1>${esc(st.name)}</h1><span>${nm(st.species)} · ${sg}${look(st, sg).fm ? ' · ' + Pet.FORMS[look(st, sg).fm].toLowerCase() : ''} · ${Pet.quirkOf(st)}</span></div>${petChips()}${questBar()}${Net.joined() && !st.owner ? `<label class="nm">Your name, so friends know it is you<input id="own" maxlength="12" autocomplete="off"></label>` : ''}
   ${st.trip ? tripScene() : `<div class="lcd room"><div class="pet ${m}${showT ? ' t-' + showT : ''}${popIn ? ' pop-in' : ''}">${roomView(st, m, sg, true)}</div>${m === 'sleep' ? sleepFx() : ''}${fxHtml()}</div>${placeBox()}`}
   <p class="say bub" aria-live="polite">${msg || esc(moodLine() || Pet.status(st))}</p>
   <div class="btns">${[['feed', 'Feed'], ['play', 'Play'], ['wash', 'Wash'], ['sleep', st.asleep ? 'Wake' : 'Sleep']].map(([a, l]) => `<button data-a="${a}"${Pet.why(st, a) || st.asleep && a !== 'sleep' ? ' class="off"' : ''}>${ic(a)}<span>${l}</span></button>`).join('')}</div>
@@ -74,7 +74,7 @@ $.addEventListener('change', e => { if (e.target.id === 'own') { st.owner = e.ta
   if (g === 'dye') st.dye = v === 'd0' ? '' : v; else if (g === 'fin') st.finish = v === 'f0' ? '' : cleanFin(v); else if (g === 'mark') st.mark = v === 'm0' ? '' : cleanMk(v); else { const o = Object.assign({}, getRoom()); if (/^[a-z]0$/.test(v)) delete o[g]; else o[g] = v; setRoom(o); }
   save(); queueSync(); draw(); });
 $.addEventListener('click', e => { if (e.target.closest && e.target.closest('.lcd.room .pet')) boop(); });
-$.addEventListener('input', e => { if (e.target.id === 'nm') draft.name = e.target.value; if (e.target.id === 'ow') draft.owner = e.target.value; });
+$.addEventListener('input', e => { if (e.target.id === 'nm') draft.name = e.target.value; if (e.target.id === 'ow') draft.owner = e.target.value; if (e.target.id === 'own') { st.owner = e.target.value.trim().slice(0, 12); save(); } });
 $.addEventListener('click', e => {
   perfTap(performance.now());
   const b = e.target.closest('[data-a],[data-sp],[data-col],[data-tab],[data-visit],[data-set],[data-keep],[data-adv],[data-buddy],[data-focus],[data-hit],[data-hc],[data-pref],[data-note],[data-amb],[data-g],[data-ct],[data-mc],[data-deal],[data-login],[data-mood],[data-snap],[data-roll],[data-giftitem],[data-notesend],[data-seg],[data-seed],[data-plot],[data-ing],[data-story],[data-choose],[data-free],[data-prac],[data-show],[data-watch],[data-qa],[data-ndel],[data-petsw],[data-place],[data-pc],[data-acc],[data-dec],[data-tour],[data-news]'); if (!b) return;
@@ -157,4 +157,4 @@ setInterval(() => { if (st && st.hatchedAt) save(); }, 10000); // autosave on th
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 welcome(); seenNow(); draw(); sync();
 { const a = new URLSearchParams(location.search).get('a'); if (a && st && st.hatchedAt) { setTimeout(() => { const el = a === 'login' ? $.querySelector('[data-login]') : $.querySelector('[data-a="' + a + '"]'); if (el) el.click(); }, 300); history.replaceState(null, '', location.pathname); } }
-setInterval(() => { if (!document.hidden) sync(); }, 60000);
+setInterval(() => { if (!document.hidden) sync(); }, 15000); // autosave to the Sheet

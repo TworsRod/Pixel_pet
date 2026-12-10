@@ -85,7 +85,7 @@ const pickBK = o => Object.fromEntries(BK.filter(k => o && Object.prototype.hasO
 let lastProg = '', lastProgAt = 0;
 const progJson = () => JSON.stringify(Object.fromEntries(BK.filter(k => st[k] !== undefined).map(k => [k, st[k]])));
 // Called when the page is hidden or closed: save locally, then send one quiet copy of the pet and progress.
-function flushNow() { if (!st || !st.hatchedAt) return; save(); if (Net.joined() && Net.canFlush()) { const pj = progJson(); Net.flush(pub(), pj !== lastProg ? pj : undefined); lastProg = pj; lastProgAt = Date.now(); } }
+function flushNow() { if (!st) return; save(); if (Net.joined() && Net.canFlush()) { const pj = progJson(); Net.flush(pub(), pj !== lastProg ? pj : undefined); lastProg = pj; lastProgAt = Date.now(); } }
 const typing = () => { const a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'SELECT'); };
 // Open mode: your account, find players by name, who you blocked, and the privacy switches.
 const lsj = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, lss = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -98,9 +98,11 @@ const accountBox = () => { const bl = lsj('pixelpet.blocked', {}), fl = lsj('pix
     `<h2 class="grp">Your account</h2><p class="say">Signed in with Google. Other players see your pet and name, never your email.</p><div class="chips"><button class="chip${lsj('pixelpet.hide', false) ? ' sel' : ''}" data-a="hideme">${lsj('pixelpet.hide', false) ? 'Hidden from others (tap to show)' : 'Hide me from others'}</button><button class="chip" data-a="delacct">Delete my online account</button></div>` +
     (Object.keys(bl).length ? `<h2 class="grp">Blocked</h2><div class="chips">${Object.keys(bl).map(id => `<button class="chip" data-a="unblk" data-to="${esc(id)}">Unblock ${esc(bl[id])}</button>`).join('')}</div>` : ''); };
 async function sync() {
-  if (!Net.joined() || !st || !st.hatchedAt || busy) return; busy = true;
+  if (!Net.joined() || !st || busy) return;
+  if (!st.hatchedAt) return flushNow(); // a new egg (after Reset): save it quietly, so no gifts are used up on it
+  busy = true;
   try {
-    const pj = progJson(), sendP = pj !== lastProg && Date.now() - lastProgAt > 6e4, j = await Net.sync(pub(), sendP ? pj : undefined); if (sendP) { lastProg = pj; lastProgAt = Date.now(); }
+    const pj = progJson(), sendP = pj !== lastProg && Date.now() - lastProgAt > 14e3, j = await Net.sync(pub(), sendP ? pj : undefined); if (sendP) { lastProg = pj; lastProgAt = Date.now(); }
     friends = j.friends.map(f => ({ id: String(f.id), nick: String(f.nick), pet: clean(f.pet) })).filter(f => f.pet.hatchedAt); notesIn(j.notes);
     feedScan();
     j.gifts.forEach(g => { if (/^item:/.test(g.kind)) { msg = receiveItem(g.from, g.kind) || msg; return; } if (/^swap(ok)?:/.test(g.kind)) { msg = receiveSwap(g.from, g.kind) || msg; return; } if (/^note:[0-5]$/.test(g.kind)) { const t = NOTES[+g.kind.slice(5)]; jot(g.from + ' sent a postcard: ' + t); msg = esc(g.from) + ' sent you a postcard: ' + esc(t); return; } st = Pet.gift(st, g.kind, Date.now()); msg = esc(g.from) + ({ wave: ' waved at you', snack: ' left you a snack', coins: ' sent you 10 coins', cheer: ' cheered your pet on', hug: ' sent you a hug', play: '\'s pet came over to play', cake: ' sent you a slice of birthday cake' }[g.kind] || ' said hi'); });

@@ -90,6 +90,9 @@ console.log('gift kinds ok');
   sheets.Notes.d[1][1] = new Date(Date.now() - 15 * 864e5); assert.strictEqual(call({ action: 'sync', id: y.id, key: y.key }).notes.length, 3, 'notes older than 14 days are hidden');
   assert.strictEqual(sheets.Players.d.find(r=>r[0]===y.id)[11], y.id+'.'+y.key, 'sync writes the recovery code into the Sheet');
   call({ action: 'sync', id: y.id, key: y.key, owner: 'Rod' }); assert.strictEqual(sheets.Players.d.find(r=>r[0]===y.id)[12], 'Rod', 'sync writes the owner name');
+  const row = () => sheets.Players.d.find(r => r[0] === y.id);
+  call({ action: 'sync', id: y.id, key: y.key, quiet: true, nick: '=Zoë', owner: '' }); assert.strictEqual(row()[1], 'Zoë', 'a new pet name reaches column B on close'); assert.strictEqual(row()[12], '', 'a cleared owner name clears');
+  call({ action: 'sync', id: y.id, key: y.key, nick: 'Ed' });
   console.log('notes ok');
 }
 { // open mode: Google sign-in, migration, street, hide, block, find, delete
