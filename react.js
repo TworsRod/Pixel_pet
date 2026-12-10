@@ -128,7 +128,7 @@ function trainDir(d) {
   else { T.i = 0; T.bad = 1; T.hop = 0; Sfx.play('err'); }
   if (T.i >= L.length) {
     const r = Life.practice(st, T.id, Date.now()); T.done = 1;
-    if (r.ok) { st = r.s; T.msg = r.msg; if (r.learned) { jot('Learned ' + Life.TRICKS[T.id].toLowerCase()); Sfx.play('fanfare'); } else Sfx.play('fanfare'); save(); queueSync(); react(T.id, TFX[T.id] || 'play'); } else T.msg = r.msg;
+    if (r.ok) { st = r.s; T.msg = r.msg; if (r.learned) { petDid('trick'); jot('Learned ' + Life.TRICKS[T.id].toLowerCase()); Sfx.play('fanfare'); } else Sfx.play('fanfare'); save(); queueSync(); react(T.id, TFX[T.id] || 'play'); } else T.msg = r.msg;
   }
   draw();
 }

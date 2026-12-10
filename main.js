@@ -15,7 +15,7 @@ function view0() {
   if (st.levelUp) { msg = 'Level ' + st.levelUp + ', ' + Pet.title(st.levelUp) + '! New colours unlocked and a free lucky roll (Wardrobe tab)'; jot('Reached level ' + st.levelUp); delete st.levelUp; Sfx.play('fanfare'); save(); }
   if (friends.length && st.visitDay !== Pet.dayKey(now)) { const v = friends.find(x => x.id === Pet.visitor(friends.map(y => y.id), now)); if (v) { st.visitDay = Pet.dayKey(now); st.coins = (st.coins || 0) + 3; jot(v.nick + '\'s pet dropped by and left 3 coins'); msg = esc(v.nick) + '\'s pet dropped by! +3 coins'; save(); } }
   { const f = Pet.focusDone(st, now); if (f.ok) { st = f.s; focusOpen = false; msg = 'Focus done! A tree joined your focus forest.' + (f.gain ? ' +' + f.gain + ' coins' : ' No coins left for today, but the tree counts.'); jot('Finished ' + f.mins + ' minutes of focus time' + (f.what ? ': ' + f.what : '')); Sfx.play('fanfare'); save(); queueSync(); } }
-  { const r = Pet.collect(st, now, Micro.ids, Math.random); if (r.ok) { st = r.s; Sfx.play('fanfare'); msg = r.msg + (r.found ? ' and found a ' + Micro.name(r.found) + '!' : ''); if (r.found && !st.buddy) st.buddy = r.found; { const l = Life.loot(st, r.place, Math.random); st = l.s; msg += ' Brought back ' + l.n + ' ' + Life.ING[l.seed].toLowerCase() + ' seed' + (l.n > 1 ? 's' : '') + ' and some ' + Life.ING[l.ing].toLowerCase() + '.'; } jot('Back from an adventure' + (r.found ? ' with a ' + Micro.name(r.found).toLowerCase() : '')); save(); queueSync(); } }
+  { const r = Pet.collect(st, now, Micro.ids, Math.random); if (r.ok) { st = r.s; petDid('home_again'); Sfx.play('fanfare'); msg = r.msg + (r.found ? ' and found a ' + Micro.name(r.found) + '!' : ''); if (r.found && !st.buddy) st.buddy = r.found; { const l = Life.loot(st, r.place, Math.random); st = l.s; msg += ' Brought back ' + l.n + ' ' + Life.ING[l.seed].toLowerCase() + ' seed' + (l.n > 1 ? 's' : '') + ' and some ' + Life.ING[l.ing].toLowerCase() + '.'; } jot('Back from an adventure' + (r.found ? ' with a ' + Micro.name(r.found).toLowerCase() : '')); save(); queueSync(); } }
   if (Life.letterDue(st, now)) { st = Life.letter(st, now).s; st.unread = 1; save(); }
   escBack();
   if (tour.on(st)) return tour.view();
@@ -27,7 +27,7 @@ function view0() {
   const m = Pet.mood(st), sg = Pet.stage(st, now);
   return `<div class="top"><h1>${esc(st.name)}</h1><span>${nm(st.species)} · ${sg}${look(st, sg).fm ? ' · ' + Pet.FORMS[look(st, sg).fm].toLowerCase() : ''} · ${Pet.quirkOf(st)}</span></div>${petChips()}${questBar()}${Net.joined() && !st.owner ? `<label class="nm">Your name, so friends know it is you<input id="own" maxlength="12" autocomplete="off"></label>` : ''}
   ${st.trip ? tripScene() : `<div class="lcd room"><div class="pet ${m}${showT ? ' t-' + showT : ''}${popIn ? ' pop-in' : ''}">${roomView(st, m, sg, true)}</div>${m === 'sleep' ? sleepFx() : ''}${fxHtml()}</div>${placeBox()}`}
-  <p class="say bub" aria-live="polite">${msg || esc(moodLine() || Pet.status(st))}</p>
+  <p class="say bub" aria-live="polite">${msg || esc((todayMood() ? '' : moodLine()) || petSays(now))}</p>
   <div class="btns">${[['feed', 'Feed'], ['play', 'Play'], ['wash', 'Wash'], ['sleep', st.asleep ? 'Wake' : 'Sleep']].map(([a, l]) => `<button data-a="${a}"${Pet.why(st, a) || st.asleep && a !== 'sleep' ? ' class="off"' : ''}>${ic(a)}<span>${l}</span></button>`).join('')}</div>
   <div class="bars">${bars(st)}</div>${friendStrip()}
   ${todayFold()}${bdayBox()}${letterBox()}${a2hsBox() || bkBox()}
@@ -79,7 +79,7 @@ $.addEventListener('click', e => {
   perfTap(performance.now());
   const b = e.target.closest('[data-a],[data-sp],[data-col],[data-tab],[data-visit],[data-set],[data-keep],[data-adv],[data-buddy],[data-focus],[data-hit],[data-hc],[data-pref],[data-note],[data-amb],[data-g],[data-ct],[data-mc],[data-deal],[data-login],[data-mood],[data-snap],[data-roll],[data-giftitem],[data-notesend],[data-seg],[data-seed],[data-plot],[data-ing],[data-story],[data-choose],[data-free],[data-prac],[data-show],[data-watch],[data-qa],[data-ndel],[data-petsw],[data-place],[data-pc],[data-acc],[data-dec],[data-tour],[data-news]'); if (!b) return;
   const d = b.dataset; msg = ''; if (prefs.amb && !Sfx.ambOn()) Sfx.amb(prefs.amb);
-  if (d.a === 'feed' || d.a === 'play' || d.a === 'wash' || d.a === 'sleep') { const was = st, r = Pet.act(st, d.a, Date.now()); st = r.s; msg = r.msg; Sfx.play(r.ok ? 'ok' : 'err'); if (r.ok) { const e = Pet.earn(st, d.a, Date.now()); st = e.s; msg += ' +' + e.gain + ' coins'; msg += careReact(d.a, was); } kick = 1; draw(); later(() => { save(); queueSync(); }); return; }
+  if (d.a === 'feed' || d.a === 'play' || d.a === 'wash' || d.a === 'sleep') { const was = st, r = Pet.act(st, d.a, Date.now()); st = r.s; msg = r.msg; Sfx.play(r.ok ? 'ok' : 'err'); if (r.ok) { const e = Pet.earn(st, d.a, Date.now()); st = e.s; msg += ' +' + e.gain + ' coins'; msg += careReact(d.a, was); petDid(d.a !== 'sleep' ? d.a : st.asleep ? 'asleep' : 'wake'); } kick = 1; draw(); later(() => { save(); queueSync(); }); return; }
   if (d.seg) { const [g, v] = d.seg.split(':'); ui[g] = v; if (g === 'wc' || g === 'rc' || g === 'w') ui.wn = 12; draw(); return; }
   if (d.a === 'wmore') { ui.wn = (ui.wn || 12) + 12; draw(); return; }
   if (d.tour) { tour.click(d.tour); return; }

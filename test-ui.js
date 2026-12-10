@@ -12,7 +12,7 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   assert.ok(!(await p.$('.tour')), 'no notes after skipping the tour'); assert.strictEqual(await p.$$eval('.qs i', e => e.map(x => x.textContent).join('')), 'FPW', 'care boxes labelled');
   await p.evaluate(() => { prefs.newsV = 0; draw(); }); assert.ok((await p.textContent('.tour')).includes("What's new"), 'notes show when unseen'); await p.click('[data-news="close"]'); assert.ok(!(await p.$('.tour')), 'notes close');
   await p.evaluate(() => { location.reload(); }); await p.waitForTimeout(500); assert.ok(!(await p.$('.tour')), 'notes stay closed after reload');
-  await p.click('[data-tab="play"]'); await p.click('[data-seg="p:set"]'); await p.click('[data-news="open"]'); assert.ok((await p.textContent('.tour')).includes('9 Dec'), 'reopen shows older notes'); await p.click('[data-news="close"]');
+  await p.click('[data-tab="play"]'); await p.click('[data-seg="p:set"]'); await p.click('[data-news="open"]'); assert.ok((await p.textContent('.tour')).includes('add your own name'), 'reopen shows older notes'); await p.click('[data-news="close"]');
   if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/news.png' });
   for (const t of ['pet', 'garden', 'play', 'wardrobe', 'friends']) { await p.click(`[data-tab="${t}"]`); await p.waitForTimeout(150); assert.ok((await p.textContent('#app')).length > 50, t); }
   await p.click('[data-tab="garden"]'); await p.click('[data-seg="x:gar"]'); await p.click('[data-seed="daisy"]'); await p.click('[data-plot="0"]'); assert.ok(await p.$('.gp:not(.ripe):not(.lock) small'), 'planted'); await p.click('[data-ing="daisy"]').catch(() => {});
@@ -98,5 +98,11 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   assert.ok((await p.textContent('#app')).includes('Pick your pet') && !(await p.textContent('#app')).includes('undefined'), 'an empty object is not a pet');
   await p.evaluate(v => localStorage.setItem('pixelpet.v1', v), JSON.stringify(pet)); await p.reload(); await p.waitForTimeout(500);
   assert.ok(await p.evaluate(() => JSON.stringify(pub()).length < 3500), 'synced pet stays under the 4000 char server cap'); assert.deepStrictEqual(errs, []); const sent = await p.evaluate(async () => { const out = [], f = window.fetch, keep = st; window.fetch = async (u, o) => { out.push(JSON.parse(o.body)); return new Response('{"v":2}'); }; await Net.sync(pub()); out.length = 0; st = Pet.fresh('corgi', COLORS[0], 'Newbie', Date.now()); await sync(); st = keep; window.fetch = f; return out; });
-  assert.ok(sent.length === 1 && sent[0].quiet && sent[0].nick === 'Newbie' && sent[0].pet.hatchedAt === 0, 'a new egg after Reset is saved quietly'); console.log('ui ok'); await b.close(); srv.kill();
+  assert.ok(sent.length === 1 && sent[0].quiet && sent[0].nick === 'Newbie' && sent[0].pet.hatchedAt === 0, 'a new egg after Reset is saved quietly'); const said = await p.evaluate(() => { const keep = st, out = [], T = Date.now(), base = Object.assign(Pet.fresh('tabby', COLORS[0], 'Pip', T), { hatchedAt: T - 864e6, wear: { hat: 'crown' }, garden: [] });
+    const states = [{}, { asleep: true }, { hunger: 5 }, { fun: 5 }, { energy: 5 }, { clean: 5 }, { focus: { end: T + 9e9 } }, { trip: { id: 'beach' } }, ...Object.keys(Pet.ADV).map(id => ({ trip: { id } }))];
+    for (const s of states) { st = Object.assign({}, base, s); for (let i = 0; i < 300; i++) out.push(petSays(T + i * 3e4)); }
+    for (const ids of Object.values(Sprites.groups())) { st = Object.assign({}, base, { species: ids[0] }); for (let i = 0; i < 300; i++) out.push(petSays(T + i * 3e4)); }
+    st = base; for (const a of ['feed', 'play', 'wash', 'wake', 'game', 'asleep', 'home_again', 'trick', 'cook']) { petDid(a); out.push(petSays(T)); } st = keep; return out; });
+  // over 60 different lines: needs, trips and focus deliberately use small pools
+  assert.ok(said.every(l => l && !/undefined|\{|NaN/.test(l)) && new Set(said).size > 60, 'pet lines fill in for every state'); console.log('ui ok'); await b.close(); srv.kill();
 })().catch(e => { console.error(e); process.exit(1); });

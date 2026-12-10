@@ -1,5 +1,6 @@
 // Patch notes. Add a new entry at the TOP for every update (bump v by 1): players see it once as "What's new", and can reopen it from Play > Help.
 const CHANGES = [
+  { v: 10, d: '10 Dec', items: ['Your pet has lots more to say, about what you just did, the time of day, the season, what they are wearing, where they are and how you are feeling.'] },
   { v: 9, d: '10 Dec', items: ['Your pet now saves online about every 15 seconds, and again when you close the app.', 'No name yet? There is now a box for it on Home. You can change it later in Play > Settings.'] },
   { v: 8, d: '10 Dec', items: ['Fixed your pet missing from the Wardrobe while it is out on a trip. You can now dress it and rearrange the room any time.'] },
   { v: 7, d: '10 Dec', items: ['The friends list now shows each friend as Pet (Owner) and has its own Last seen line.'] },

@@ -45,7 +45,7 @@ function focusView() {
   const f = st.focus, p = fprog();
   return `<div class="focus"><h1>Focus</h1><p class="say bub">${f.what ? esc(f.what) : 'Put the phone down. ' + esc(st.name) + ' is keeping you company.'}</p>
   <div class="lcd fscene"><div id="ftree">${treeSvg(stageOf(p), 'tr huge')}</div><div class="fpet" style="filter:${filt(st.dye, st.finish) || 'none'}">${walkPet()}</div></div>
-  <div class="ftime" id="ft">${fclock(f.end - Date.now())}</div><div class="xp"><i id="fp" style="width:${Math.round(p * 100)}%"></i></div>
+  <div class="ftime" id="ft">${fclock(f.end - Date.now())}</div><p class="say">${esc(petSays(Date.now()))}</p><div class="xp"><i id="fp" style="width:${Math.round(p * 100)}%"></i></div>
   <h2 class="grp">Background sound</h2><div class="chips">${[['', 'Quiet'], ['rain', 'Rain'], ['fire', 'Fireside'], ['night', 'Crickets']].map(([k, l]) => `<button class="chip${(prefs.amb || '') === k ? ' sel' : ''}" data-amb="${k}">${l}</button>`).join('')}</div>
   <button class="link" data-a="fhide">Back to the app (the timer keeps going)</button><button class="link" data-a="fstop">Give up (no penalty)</button></div>`;
 }

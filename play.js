@@ -4,7 +4,7 @@ const GNAME = { pop: 'Pop the bubbles', catch: 'Catch the treats', memory: 'Memo
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const GB = { pop: 'p', catch: 'k', memory: 'm', fish: 'f' };
 function endGame() {
-  arcStop(); clearInterval(gtick); const k = game.kind, r = Pet.gameDone(st, game.score, Date.now(), k); st = r.s;
+  arcStop(); clearInterval(gtick); const k = game.kind, r = Pet.gameDone(st, game.score, Date.now(), k); st = r.s; petDid('game');
   msg = (k === 'fish' ? 'Caught ' + game.n + ' fish for ' + game.score + ' points. ' : k === 'memory' ? 'Matched all pairs in ' + game.score + ' moves. ' : (k === 'catch' ? 'Caught ' : 'Popped ') + game.score + ' points. ') + (r.gain ? '+' + r.gain + ' coins' : gameLeft(k) > 0 ? 'No coins this time, try again!' : 'No paid plays left today, still fun!');
   const hi = Object.assign({}, st.hi), old = hi[k], better = game.score > 0 && (k === 'memory' ? !old || game.score < old : game.score > (old || 0)); if (better) { hi[k] = game.score; st.hi = hi; msg += ' New best!'; }
   game = null; save(); draw(); // the rank needs st.hi saved first
