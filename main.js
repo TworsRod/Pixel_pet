@@ -26,14 +26,14 @@ function view0() {
   if (tab === 'wardrobe') return wardrobeView();
   const m = Pet.mood(st), sg = Pet.stage(st, now);
   return `<div class="top"><h1>${esc(st.name)}</h1><span>${nm(st.species)} · ${sg}${look(st, sg).fm ? ' · ' + Pet.FORMS[look(st, sg).fm].toLowerCase() : ''} · ${Pet.quirkOf(st)}</span></div>${petChips()}${questBar()}${Net.joined() && !st.owner ? `<label class="nm">Your name, so friends know it is you<input id="own" maxlength="12" autocomplete="off"></label>` : ''}
-  ${st.trip ? tripScene() : `<div class="lcd room"><div class="pet ${m}${showT ? ' t-' + showT : ''}${popIn ? ' pop-in' : ''}">${roomView(st, m, sg, true)}</div>${m === 'sleep' ? sleepFx() : ''}${fxHtml()}${(st.others || []).map((o, i) => `<button class="pal p${i}" data-petsw="${i}" aria-label="Switch to ${esc(o.name)}">${miniPet(o)}</button>`).join('')}</div>${placeBox()}`}
+  ${st.trip ? tripScene() : `<div class="lcd room"><div class="pet ${m}${showT ? ' t-' + showT : ''}${popIn ? ' pop-in' : ''}">${roomView(st, m, sg, true)}</div>${m === 'sleep' ? sleepFx() : ''}${fxHtml()}</div>${placeBox()}`}
   <p class="say bub" aria-live="polite">${msg || esc((todayMood() ? '' : moodLine()) || petSays(now))}</p>
   <div class="btns">${[['feed', 'Feed'], ['play', 'Play'], ['wash', 'Wash'], ['sleep', st.asleep ? 'Wake' : 'Sleep']].map(([a, l]) => `<button data-a="${a}"${Pet.why(st, a) || st.asleep && a !== 'sleep' ? ' class="off"' : ''}>${ic(a)}<span>${l}</span></button>`).join('')}</div>
   <div class="bars">${bars(st)}</div>${friendStrip()}
   ${todayFold()}${bdayBox()}${letterBox()}${a2hsBox() || bkBox()}
   <button class="link" data-snap="1">Save a photo of the room</button>`;
 }
-const applyRestore = j => { if (!j.pet) throw new Error('No pet saved under that code'); st = Object.assign({}, clean(j.pet), { hardcore: !!j.pet.hardcore }, pickBK((() => { try { return JSON.parse(j.prog); } catch (e) { return {}; } })())); net = ''; migrate(); save(); tab = 'pet'; msg = j.prog ? 'Welcome back! Your coins, items and journal are restored.' : 'Welcome back! (No progress backup found, only the pet.)'; draw(); sync(); };
+const applyRestore = j => { if (!j.pet) throw new Error('No pet saved under that code'); st = Object.assign({}, clean(j.pet), { hardcore: !!j.pet.hardcore, tricks: (Array.isArray(j.pet.tricks) ? j.pet.tricks : []).filter(t => Life.TRICKS[t]) }, pickBK((() => { try { return JSON.parse(j.prog); } catch (e) { return {}; } })())); net = ''; migrate(); save(); tab = 'pet'; msg = j.prog ? 'Welcome back! Your coins, items and journal are restored.' : 'Welcome back! (No progress backup found, only the pet.)'; draw(); sync(); };
 let lastHtml = '', upd = false;
 // A new service worker took over: offer a refresh instead of asking friends to hard-refresh.
 try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { upd = true; draw(true); }); } catch (e) {}

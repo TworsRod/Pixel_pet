@@ -1,5 +1,6 @@
 // Patch notes. Add a new entry at the TOP for every update (bump v by 1): players see it once as "What's new", and can reopen it from Play > Help.
 const CHANGES = [
+  { v: 17, d: '10 Dec', items: ['Your other pets no longer sit in the room. Switch with the names at the top of Home.', 'Fixed: restoring a pet keeps every trick, and a backup made with a new egg still loads.'] },
   { v: 16, d: '10 Dec', items: ['Your other pets now sit in the room at home: tap one to switch.', 'Friends are shown by owner name, and visiting one shows all their pets.'] },
   { v: 15, d: '10 Dec', items: ['Release one pet (Play, then Settings) and keep the others and your coins.'] },
   { v: 14, d: '10 Dec', items: ['Pet slots: adopt a second pet for 600 coins and a third for 1200 (Play, then Settings).'] },

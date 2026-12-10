@@ -26,6 +26,7 @@ assert.strictEqual(sent.length,1,'gift pushes'); assert.deepStrictEqual(sent[0].
 const hungry=Date.now()-40*36e5; call({action:'sync',id:a.id,key:a.key,pet:{name:'Pip',hatchedAt:1,t:hungry,hunger:60,fun:90,clean:90,energy:90}});
 HOUR=23; checkPets(); assert.strictEqual(sent.length,1,'quiet hours');
 HOUR=12; checkPets(); assert.strictEqual(sent.length,2); assert.strictEqual(sent[1].contents.en,'Pip is hungry'); checkPets(); assert.strictEqual(sent.length,2,'cool-down');
+call({action:'sync',id:a.id,key:a.key,owner:'Alex'}); call({action:'gift',id:a.id,key:a.key,to:b.id,kind:'snack'}); assert.ok(sent[sent.length-1].contents.en.startsWith('Alex '),'notification uses the owner name');
 console.log('apps script ok');
 
 assert.ok(call({action:'gift',id:a.id,key:a.key,to:b.id,kind:'coins'}).ok,'coins gift ok'); assert.ok(call({action:'gift',id:a.id,key:a.key,to:b.id,kind:'bogus'}).error,'unknown kind');

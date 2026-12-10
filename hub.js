@@ -66,7 +66,7 @@ const petsBox = () => {
 const petChips = () => (st.others || []).length ? `<div class="chips"><button class="chip sel" disabled>${esc(st.name)}</button>${(st.others || []).map((o, i) => `<button class="chip" data-petsw="${i}">${esc(o.name)}</button>`).join('')}</div>` : '';
 
 // File backup: the save as a .json download, and a validated restore that asks before replacing anything.
-const bkOk = j => j && typeof j === 'object' && typeof j.species === 'string' && +j.hatchedAt > 0 && typeof j.name === 'string';
+const bkOk = j => j && typeof j === 'object' && typeof j.species === 'string' && (+j.hatchedAt > 0 || (j.others || []).length > 0) && typeof j.name === 'string';
 document.addEventListener('change', e => { const f = e.target.id === 'bkf' && e.target.files[0]; if (!f) return; e.target.value = '';
   if (f.size > 2e6) { msg = 'That file is too big to be a backup'; return draw(); }
   const r = new FileReader(); r.onload = () => { let j; try { j = JSON.parse(r.result); } catch (x) {} if (!bkOk(j)) { msg = 'That does not look like a Pixel Pet backup'; return draw(); }

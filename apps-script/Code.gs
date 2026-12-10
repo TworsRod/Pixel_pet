@@ -89,6 +89,8 @@ function quiet(cfg, tz) {
   const h = typeof tz === 'number' && !isNaN(tz) ? (new Date().getUTCHours() - Math.round(tz / 60) + 24) % 24 : +Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'H'), a = +cfg.getRange('B3').getValue() || 22, b = +cfg.getRange('B4').getValue() || 8;
   return a > b ? h >= a || h < b : h >= a && h < b;
 }
+// Notifications name the player by owner name where they gave one, like the app does.
+const called = row => row[12] || row[1];
 function push(ids, body) {
   const p = PropertiesService.getScriptProperties(), app = p.getProperty('ONESIGNAL_APP_ID'), key = p.getProperty('ONESIGNAL_KEY');
   if (!app || !key || !ids.length) return false;
@@ -186,7 +188,7 @@ function handle(r) {
       let was = 0; try { was = +JSON.parse(rows[i][4]).hugAsk || 0; } catch (e) {}
       P.getRange(i + 1, 5, 1, 2).setValues([[j, new Date()]]);
       // A new hug request pings the other players (respecting each one's quiet hours).
-      if (!isOpen() && +r.pet.hugAsk > was + 6 * 36e5 && +r.pet.hugAsk > Date.now() - 36e5 && +r.pet.hugAsk <= Date.now() + 6e4) { const cfg = ss.getSheetByName('Config'); rows.forEach((x, n) => { if (n > 0 && x[0] !== r.id && !quiet(cfg, x[7] === '' ? undefined : +x[7])) push([x[0]], rows[i][1] + ' could use a hug'); }); }
+      if (!isOpen() && +r.pet.hugAsk > was + 6 * 36e5 && +r.pet.hugAsk > Date.now() - 36e5 && +r.pet.hugAsk <= Date.now() + 6e4) { const cfg = ss.getSheetByName('Config'); rows.forEach((x, n) => { if (n > 0 && x[0] !== r.id && !quiet(cfg, x[7] === '' ? undefined : +x[7])) push([x[0]], called(rows[i]) + ' could use a hug'); }); }
     }
     if (typeof r.prog === 'string') {
       if (r.prog.length > 20000) throw new Error('Progress too big');
@@ -236,7 +238,7 @@ function handle(r) {
     if (r.kind === 'coins' && gv.filter((g, n) => n > 0 && g[1] === r.id && g[3] === 'coins' && new Date(g[0]).getTime() > Date.now() - 864e5).length >= 5) throw new Error('That is plenty of coins for today');
     G.appendRow([new Date(), r.id, r.to, r.kind, false]);
     const to = rows.find(x => x[0] === r.to);
-    if (!quiet(ss.getSheetByName('Config'), to[7] === '' ? undefined : +to[7])) push([r.to], rows[i][1] + (GIFT_TEXT[r.kind] || (NOTE_RE.test(r.kind) ? ' sent you a postcard' : /^swap:/.test(r.kind) ? ' offered you a swap' : /^swapok:/.test(r.kind) ? ' accepted your swap' : ' sent you a gift')));
+    if (!quiet(ss.getSheetByName('Config'), to[7] === '' ? undefined : +to[7])) push([r.to], called(rows[i]) + (GIFT_TEXT[r.kind] || (NOTE_RE.test(r.kind) ? ' sent you a postcard' : /^swap:/.test(r.kind) ? ' offered you a swap' : /^swapok:/.test(r.kind) ? ' accepted your swap' : ' sent you a gift')));
     return { ok: true };
   }
   if (r.action === 'note') {
@@ -249,7 +251,7 @@ function handle(r) {
     if (recent.length >= 5) throw new Error('Give them a moment to read those first');
     if (mine.filter(x => new Date(x[1]).getTime() > Date.now() - 864e5).length >= 30) throw new Error('That is plenty of notes for today');
     N.appendRow([rand(8), new Date(), r.id, r.to, text]);
-    if (!recent.length && !quiet(ss.getSheetByName('Config'), to[7] === '' ? undefined : +to[7])) push([r.to], rows[i][1] + ' left you a note');
+    if (!recent.length && !quiet(ss.getSheetByName('Config'), to[7] === '' ? undefined : +to[7])) push([r.to], called(rows[i]) + ' left you a note');
     return { ok: true };
   }
   if (r.action === 'notedel') { // only the person it was sent to can delete it

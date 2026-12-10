@@ -57,13 +57,18 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   assert.deepStrictEqual(await p.evaluate(() => [st.name, st.coins, st.others.map(o => o.name), JSON.parse(progJson()).others.length]), [two[0], two[1], [two[3]], 1], 'only that pet goes, coins stay');
   // Other pets: in the room at home (tap to switch), sent to friends, and swaps still match after a friend switches pets.
   await p.click('[data-tab="pet"]'); const here = await p.evaluate(() => st.name), there = await p.evaluate(() => st.others[0].name);
-  await p.click('.lcd.room .pal'); await p.waitForTimeout(200); assert.strictEqual(await p.evaluate(() => st.name), there, 'tapping a pet in the room switches to it');
+  assert.ok(!(await p.$('.lcd.room .pals, .lcd.room .pal')), 'no extra pets in the room'); await p.click('[data-petsw="0"]'); await p.waitForTimeout(200); assert.strictEqual(await p.evaluate(() => st.name), there, 'the name chip switches pets');
   const palsSent = await p.evaluate(() => ({ pals: pub().pals.map(x => x.name), back: clean(JSON.parse(JSON.stringify(pub()))).pals.length, junk: clean({ pals: [null, { species: '<img>', name: 'x'.repeat(40) }, {}, {}] }).pals.map(x => [x.species, x.name.length]) }));
   assert.deepStrictEqual([palsSent.pals, palsSent.back, palsSent.junk[0]], [[here], 1, ['corgi', 12]], 'friends get the other pets, cleaned');
   const shown = await p.evaluate(() => { const was = friends, esc0 = st.esc; friends = [{ id: 'zz', nick: 'Tofu', pet: clean({ species: 'cow', name: 'Tofu', owner: 'Sam', hatchedAt: 1, lv: 1, pals: [{ species: 'corgi', name: 'Bun', hatchedAt: 1 }] }) }];
     const html = friendRow(friends[0]) + friendView(friends[0]); st.esc = [{ to: 'Bun', give: 'wear.hat.santa', want: 'wear.hat.wizard', t: Date.now() }]; const owned = st.owned; const r = receiveSwap('Tofu', 'swapok:wear.hat.santa:wear.hat.wizard'), left = st.esc.length; st.owned = owned; st.esc = esc0; friends = was; return { html, r, left }; });
   assert.ok(shown.html.includes('<b>Sam</b>') && shown.html.includes('+1 more pet') && shown.html.includes('Their other pets') && shown.html.includes('Bun'), 'owner name first, other pets listed');
   assert.deepStrictEqual([shown.left, shown.r.startsWith('Sam')], [0, true], 'a swap still completes after the friend switched pets');
+  const fixed = await p.evaluate(() => { const all = Object.keys(Life.TRICKS), was = [st, friends];
+    applyRestore({ pet: { species: 'corgi', name: 'Pip', hatchedAt: 1, tricks: all }, prog: '{}' }); const n = st.tricks.length;
+    const f = id => ({ id, nick: id, pet: { owner: 'Sam', name: id } }); friends = [f('Bo'), f('Cy')]; const label = who(friends[0]); [st, friends] = was; save(); draw();
+    return { n, all: all.length, label, egg: bkOk({ species: 'cow', name: 'Egg', hatchedAt: 0, others: [{}] }) }; });
+  assert.deepStrictEqual([fixed.n, fixed.label, fixed.egg], [fixed.all, 'Sam (Bo)', true], 'all tricks restored, same-named owners differ, egg backup loads');
   await p.evaluate(v => { st = JSON.parse(v); save(); draw(); }, keep); await p.click('[data-tab="pet"]');
   // Settings has a Vibration switch; going offline shows a strip and coming back removes it
   await p.click('[data-tab="play"]'); await p.click('[data-seg="p:set"]'); assert.ok(await p.$('[data-pref="buzz"]'), 'vibration switch'); await p.click('[data-tab="pet"]');
