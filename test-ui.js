@@ -12,7 +12,7 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   assert.ok(!(await p.$('.tour')), 'no notes after skipping the tour'); assert.strictEqual(await p.$$eval('.qs i', e => e.map(x => x.textContent).join('')), 'FPW', 'care boxes labelled');
   await p.evaluate(() => { prefs.newsV = 0; draw(); }); assert.ok((await p.textContent('.tour')).includes("What's new"), 'notes show when unseen'); await p.click('[data-news="close"]'); assert.ok(!(await p.$('.tour')), 'notes close');
   await p.evaluate(() => { location.reload(); }); await p.waitForTimeout(500); assert.ok(!(await p.$('.tour')), 'notes stay closed after reload');
-  await p.click('[data-tab="play"]'); await p.click('[data-seg="p:set"]'); await p.click('[data-news="open"]'); assert.ok((await p.textContent('.tour')).includes('add your own name'), 'reopen shows older notes'); await p.click('[data-news="close"]');
+  await p.click('[data-tab="play"]'); await p.click('[data-seg="p:set"]'); await p.click('[data-news="open"]'); assert.strictEqual((await p.$$('.news h2')).length, 5, 'reopen shows older notes'); await p.click('[data-news="close"]');
   if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/news.png' });
   for (const t of ['pet', 'garden', 'play', 'wardrobe', 'friends']) { await p.click(`[data-tab="${t}"]`); await p.waitForTimeout(150); assert.ok((await p.textContent('#app')).length > 50, t); }
   await p.click('[data-tab="garden"]'); await p.click('[data-seg="x:gar"]'); await p.click('[data-seed="daisy"]'); await p.click('[data-plot="0"]'); assert.ok(await p.$('.gp:not(.ripe):not(.lock) small'), 'planted'); await p.click('[data-ing="daisy"]').catch(() => {});
@@ -104,5 +104,12 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
     for (const ids of Object.values(Sprites.groups())) { st = Object.assign({}, base, { species: ids[0] }); for (let i = 0; i < 300; i++) out.push(petSays(T + i * 3e4)); }
     st = base; for (const a of ['feed', 'play', 'wash', 'wake', 'game', 'asleep', 'home_again', 'trick', 'cook']) { petDid(a); out.push(petSays(T)); } st = keep; return out; });
   // over 60 different lines: needs, trips and focus deliberately use small pools
-  assert.ok(said.every(l => l && !/undefined|\{|NaN/.test(l)) && new Set(said).size > 60, 'pet lines fill in for every state'); console.log('ui ok'); await b.close(); srv.kill();
+  assert.ok(said.every(l => l && !/undefined|\{|NaN/.test(l)) && new Set(said).size > 60, 'pet lines fill in for every state'); const book = await p.evaluate(() => { const all = [], walk = (o, k) => Array.isArray(o) ? all.push([k, o]) : Object.entries(o).forEach(([n, v]) => walk(v, k + '.' + n)); walk(SAY, 'SAY');
+    const keep = st; st = Object.assign({}, st, { asleep: true, trip: null, focus: null }); const n = SAY.asleep.length, run = new Set(); heard = []; for (let i = 0; i < n; i++) run.add(petSays(Date.now() + i * 3e4)); st = keep;
+    return { short: all.filter(([, v]) => v.length < 50).map(([k, v]) => k + ' ' + v.length), dup: all.flatMap(([k, v]) => v.filter((l, i) => v.indexOf(l) !== i)), norepeat: run.size === n }; });
+  assert.deepStrictEqual(book, { short: [], dup: [], norepeat: true }, 'every situation has 50+ lines, none doubled, none repeated early'); const bird = await p.evaluate(() => { const keep = st, T = Date.now(), bad = [], id = Sprites.groups().Birds[0]; heard = [];
+    const states = [{}, { asleep: true }, { hunger: 5 }, { fun: 5 }, { energy: 5 }, { clean: 5 }, { focus: { end: T + 9e9 } }, ...Object.keys(Pet.ADV).map(t => ({ trip: { id: t } }))];
+    for (const x of states) { st = Object.assign({}, keep, { species: id, asleep: false, trip: null, focus: null, hunger: 80, fun: 80, energy: 80, clean: 80 }, x); for (let i = 0; i < 400; i++) { const l = petSays(T + i * 3e4); if (/\b(paws?|fur)\b|feathers or feathers/.test(l)) bad.push(l); } }
+    st = keep; return bad.slice(0, 5); });
+  assert.deepStrictEqual(bird, [], 'birds are never given paws or fur'); console.log('ui ok'); await b.close(); srv.kill();
 })().catch(e => { console.error(e); process.exit(1); });

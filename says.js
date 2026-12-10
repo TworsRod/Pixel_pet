@@ -201,6 +201,9 @@ const SAY = {
 };
 let did = null; // the last thing you did, so the pet can talk about it for a few minutes
 const petDid = a => { did = { a, t: Date.now() }; };
+const HEARD = 'pixelpet.heard';
+let last = {}, heard = [];
+try { heard = [].concat(JSON.parse(localStorage.getItem(HEARD)) || []); } catch (e) {}
 function petSays(now) {
   const d = new Date(now), h = d.getHours(), m = d.getMonth() + 1, mood = todayMood(), pools = [];
   const g = Object.entries(Sprites.groups()).find(([, ids]) => ids.indexOf(LEGACY[st.species] || st.species) >= 0);
@@ -221,7 +224,19 @@ function petSays(now) {
     if ((st.garden || []).some(p => p && Life.ready(p, now))) pools.push(SAY.ripe);
     if (fp) pools.push(SAY.friend);
   }
-  // Same line for 30 seconds, so the 15s save doesn't make it flicker.
-  const x = Math.imul(Math.floor(now / 3e4) + 1, 2654435761) >>> 0, pool = pools.filter(Boolean).flat();
-  return pool[(x >>> 8) % pool.length].replace(/\{n\}/g, () => st.name).replace(/\{f\}/g, () => fp ? fp.name : '');
+  const pool = pools.filter(Boolean).flat();
+  // Same line for 30 seconds, so the 15s save doesn't make it flicker. A new slot or situation takes a line not said before.
+  const key = Math.floor(now / 3e4) + pool[0] + pool.length;
+  if (key !== last.key) {
+    const used = new Set(heard), unsaid = pool.filter(l => !used.has(l));
+    if (!unsaid.length) heard = heard.filter(l => !pool.includes(l)); // heard them all: start this set again
+    const from = unsaid.length ? unsaid : pool;
+    last = { key, line: from[Math.floor(Math.random() * from.length)] };
+    heard.push(last.line); heard = heard.slice(-1500);
+    try { localStorage.setItem(HEARD, JSON.stringify(heard)); } catch (e) {}
+  }
+  // Birds have feet and feathers, so the shared lines are reworded for them.
+  let said = last.line;
+  if (g && g[0] === 'Birds') said = said.replace(/fur or feathers/g, 'feathers').replace(/\bpaws\b/g, 'feet').replace(/\bpaw\b/g, 'foot').replace(/\bfur\b/g, 'feathers');
+  return said.replace(/\{n\}/g, () => st.name).replace(/\{f\}/g, () => fp ? fp.name : '');
 }
