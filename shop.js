@@ -27,7 +27,7 @@ const visitMarkup = () => {
   const l = look(f.pet, Pet.stage(f.pet, Date.now())); return `<svg x="0" y="27" width="13" height="13" viewBox="0 0 34 34" overflow="visible">${Sprites.inner(l.sp, 'happy', l.k, f.pet.wear, l.form)}</svg>`;
 };
 function snapshot() {
-  const m = Pet.mood(st), sg = Pet.stage(st, Date.now()), svg = roomView(st, m, sg, 'snap').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="880" '), img = new Image();
+  const m = Pet.mood(st), sg = Pet.stage(st, Date.now()), svg = roomView(st, m, sg, 'snap', true).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="880" '), img = new Image();
   img.onload = () => { const c = document.createElement('canvas'); c.width = 960; c.height = 880; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0, 960, 880);
     c.toBlob(b => { const f = new File([b], 'my-pixel-pet.png', { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).catch(() => {}); else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'my-pixel-pet.png'; a.click(); } }); };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -80,7 +80,7 @@ function thumb(g, k, id, sg) {
 function wardrobeView() {
   const m = Pet.mood(st), sg = Pet.stage(st, Date.now()), wear = ui.w === 'wear', extras = ui.w === 'more', G = wear ? 'wear' : 'room', cats = WARD.filter(w => w[1] === G), ck = wear ? 'wc' : 'rc';
   if (!cats.some(c => c[2] === ui[ck])) ui[ck] = cats[0][2];
-  let h = `<h1>Wardrobe</h1>${questBar()}${placeBox()}<div class="lcd room edit"><div class="pet ${m}">${roomView(st, m, sg)}</div></div><p class="say bub">${msg || 'Earn coins by caring for your pet, then spend them here.'}</p>${seg('w', [['wear', 'Wear'], ['room', 'Room'], ['more', 'Extras']])}`;
+  let h = `<h1>Wardrobe</h1>${questBar()}${placeBox()}<div class="lcd room edit"><div class="pet ${m}">${roomView(st, m, sg, false, true)}</div></div><p class="say bub">${msg || 'Earn coins by caring for your pet, then spend them here.'}</p>${seg('w', [['wear', 'Wear'], ['room', 'Room'], ['more', 'Extras']])}`;
   if (extras) return h + rollBox() + dealBox() + lvUnlock() + buddyBox();
   const [label, g, k] = cats.find(c => c[2] === ui[ck]);
   h += `<div class="chips">${cats.map(c => `<button class="chip${c[2] === k ? ' sel' : ''}" data-seg="${ck}:${c[2]}">${c[0]}</button>`).join('')}</div>`;

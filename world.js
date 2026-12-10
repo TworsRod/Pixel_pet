@@ -24,7 +24,7 @@ $.addEventListener('pointerdown', e => {
 });
 window.addEventListener('pointermove', e => {
   if (!drag) return; const [x, y] = roomXY(e, drag.box), p = drag.pcs[selPc]; p.x = Math.max(4, Math.min(44, Math.round(x))); p.y = Math.max(30, Math.min(42, Math.round(y + 7)));
-  const m = Pet.mood(st), sg = Pet.stage(st, Date.now()), keep = getRoom(); const tmp = Object.assign({}, st); setPcsOn(tmp, drag.pcs); drag.box.querySelector('.pet').innerHTML = roomView(tmp, m, sg, true);
+  const m = Pet.mood(st), sg = Pet.stage(st, Date.now()), keep = getRoom(); const tmp = Object.assign({}, st); setPcsOn(tmp, drag.pcs); drag.box.querySelector('.pet').innerHTML = roomView(tmp, m, sg, true, true);
 });
 const setPcsOn = (tmp, pcs) => { if (curPlace() === 'home') tmp.room = Object.assign({}, st.room, { pcs }); else tmp.rooms = Object.assign({}, st.rooms, { [curPlace()]: Object.assign({}, (st.rooms || {})[curPlace()], { pcs }) }); };
 window.addEventListener('pointerup', () => { if (!drag) return; setPcs(drag.pcs); drag = null; save(); queueSync(); draw(); });

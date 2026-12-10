@@ -21,9 +21,10 @@ const markOver = (p, body) => { const m = cleanMk(p.mark); if (!m) return ''; co
 const cleanFin = f => /^f[1-6]$/.test(f || '') ? f : '';
 const filt = (d, f) => [Sprites.cleanDye(d) ? `hue-rotate(${(d.slice(1) * 37) % 360}deg)` : '', cleanFin(f) ? FINCSS[+f.slice(1)] : ''].filter(Boolean).join(' ');
 const tint = (markup, p, body) => (markup += body ? markOver(p, body) : '', filt(p.dye, p.finish)) ? `<g style="filter:${filt(p.dye, p.finish)}">${markup}</g>` : markup;
-const roomView = (p, mood, stage, own) => {
+// A pet that is out on a trip is left out of the room (friends' rooms look empty); `show` keeps it in, for our own Wardrobe and room photo.
+const roomView = (p, mood, stage, own, show) => {
   const l = look(p, stage), me = own === true || own === 'snap', b = (Micro.has(p.buddy) ? `<g class="mb">${Micro.svg(p.buddy, 36, 34, 1)}</g>` : '') + (me ? visitMarkup() + wildMarkup() : '') + formMarkup(l.fm);
-  return Sprites.scene(roomFor(p), p.trip ? '' : tint(Sprites.inner(l.sp, mood, l.k, p.wear, l.form), p, () => Sprites.inner(l.sp, mood, l.k, {}, l.form)), b).replace(/<\/svg>$/, skyMarkup(own === 'snap') + (Life.bday(p, Date.now()) ? confetti() : '') + '</svg>');
+  return Sprites.scene(roomFor(p), p.trip && !show ? '' : tint(Sprites.inner(l.sp, mood, l.k, p.wear, l.form), p, () => Sprites.inner(l.sp, mood, l.k, {}, l.form)), b).replace(/<\/svg>$/, skyMarkup(own === 'snap') + (Life.bday(p, Date.now()) ? confetti() : '') + '</svg>');
 };
 const confetti = () => ['#ff6fa5,6,3', '#ffe14d,14,9', '#6fbf6a,22,4', '#4a9bd9,31,8', '#a77be0,40,3', '#ff9a4d,9,15', '#ffe14d,36,14', '#ff6fa5,26,12'].map(c => { const [f, x, y] = c.split(','); return `<rect x="${x}" y="${y}" width="2" height="1" fill="${f}"/>`; }).join('');
 // Little marks that show a pet's growth form around it.
