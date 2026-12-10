@@ -5,7 +5,7 @@ const FX = { star: ['star', 'up', [18, 34, 50, 66, 82]], love: ['heart', 'up', [
 const TFX = { dance: 'play', jump: 'play', flip: 'play', sing: 'play', spin: 'play', zoom: 'play', kiss: 'love', wiggle: 'play' };
 const fxHtml = () => { const f = FX[fxK === 'play' ? 'star' : fxK]; return (f ? `<div class="fxl ${f[1]}">${f[2].map((x, i) => `<i style="--x:${x}%;--d:${(i * .13).toFixed(2)}s">${ic(f[0])}</i>`).join('')}</div>` : '') + cfxHtml(); };
 // Tap the pet: a species noise, a hop, and one small surprise on the 20th tap of the day.
-const BOOP = { Dogs: ['Woof!', 'Boof!', 'Wags happily'], Cats: ['Mrrp!', 'Purrrr...', 'Blinks slowly'], Birds: ['Tweet!', 'Chirp chirp!', 'Fluffs up'] };
+const BOOP = { Dogs: ['Woof!', 'Boof!', 'Wags happily'], Cats: ['Mrrp!', 'Purrrr...', 'Blinks slowly'], Birds: ['Tweet!', 'Chirp chirp!', 'Fluffs up'], Cows: ['Moo!', 'Mooooo...', 'Swishes tail'] };
 function boop() {
   if (!st || !st.hatchedAt || st.trip || st.asleep || tab !== 'pet') return;
   const day = Pet.dayKey(Date.now()), g = Object.entries(Sprites.groups()).find(([, ids]) => ids.indexOf(LEGACY[st.species] || st.species) >= 0), set = BOOP[g ? g[0] : 'Dogs'];
@@ -33,10 +33,10 @@ function art(k, line) {
   for (let y = -1; y <= H; y++) for (let x = -1; x <= W; x++) { const c = at(x, y); if (c) add(c, x + 1, y + 1); else if (line !== 0 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => at(x + a, y + b))) add(line || INK, x + 1, y + 1); }
   return artCache[ck] = `<svg viewBox="0 0 ${W + 2} ${H + 2}" shape-rendering="crispEdges" aria-hidden="true">${Object.keys(by).map(c => `<path fill="${c}" d="${by[c].map(r => `M${r[0]} ${r[1]}h${r[2]}v1h-${r[2]}z`).join('')}"/>`).join('')}</svg>`;
 }
-const FOODS = { Dogs: ['bone', 'sausage', 'biscuit'], Cats: ['fish', 'milk', 'treat'], Birds: ['seed', 'berry', 'cracker'] }, TOYS = { Dogs: 'ball', Cats: 'yarn', Birds: 'bell' };
-const PLAYMSG = { Dogs: ' chases the ball', Cats: ' pounces on the yarn', Birds: ' flutters round the bell' }, PLAYPOSE = { Dogs: 'zoom', Cats: 'jump', Birds: 'hop' };
+const FOODS = { Dogs: ['bone', 'sausage', 'biscuit'], Cats: ['fish', 'milk', 'treat'], Birds: ['seed', 'berry', 'cracker'], Cows: ['berry', 'biscuit', 'seed'] }, TOYS = { Dogs: 'ball', Cats: 'yarn', Birds: 'bell', Cows: 'bell' };
+const PLAYMSG = { Dogs: ' chases the ball', Cats: ' pounces on the yarn', Birds: ' flutters round the bell', Cows: ' rings the cowbell' }, PLAYPOSE = { Dogs: 'zoom', Cats: 'jump', Birds: 'hop', Cows: 'jump' };
 let kindCache = null;
-const kindOf = sp => { if (!kindCache) kindCache = Sprites.groups(); const id = LEGACY[sp] || sp; return ['Dogs', 'Cats', 'Birds'].find(g => kindCache[g].indexOf(id) >= 0) || 'Dogs'; };
+const kindOf = sp => { if (!kindCache) kindCache = Sprites.groups(); const id = LEGACY[sp] || sp; return ['Dogs', 'Cats', 'Birds', 'Cows'].find(g => kindCache[g].indexOf(id) >= 0) || 'Dogs'; };
 const favIdx = p => [...(p.name + p.species)].reduce((a, c) => a + c.charCodeAt(0), 0) % 3;
 let cfx = null, popped = {}, barUp = null, combo = { day: '', t: 0, done: {} };
 const SUDX = [34, 46, 58, 40, 52, 64, 30, 62], SUDY = [48, 42, 48, 58, 56, 58, 66, 66];

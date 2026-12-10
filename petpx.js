@@ -60,7 +60,43 @@
     { id: 'golden', name: 'Golden retriever', group: 'Dogs', pal: catPal({ k: '#6b4410', y: '#e9b45a', Y: '#fbd78e', g: '#e9b45a', G: '#fff0cf', h: '#c98a2e', n: '#3a2428', t: '#ff8fa6', o: '#fff0cf' }), baby: DOG_FLOP_BABY, adult: DOG_FLOP_ADULT },
     { id: 'dalmatian', name: 'Dalmatian', group: 'Dogs', pal: catPal({ k: '#4a4f5c', y: '#fafafa', Y: '#ffffff', g: '#fafafa', G: '#ffffff', h: '#25252d', n: '#25252d', t: '#ff8fa6', o: '#ffffff' }), baby: patch(DOG_FLOP_BABY, spots.filter(x => x[0] < 17)), adult: patch(DOG_FLOP_ADULT, spots) }
   ];
+  // ---- Sausage dog, samoyed, poodle, green cheeked conure, black chicken, fried chicken bird and cow.
+  const SAM_HEAD = ["..kk........",".kyyk.......",".kyppk......",".kyppykkkkkk",".kyyyyyyyyyy","kyyyyyyyyyyy","kyyyyyyyyyyy","kyyyyyyyyyyy","kyyyyyWeyyyy","kyyyyyeeyyyy","kyppyyyyGGnn",".kyyyyyGGkGG",".kyyyyyyGktt"];
+  const SAM_B = ["kyGyyyyyGGGG",".kyyyyyGGGGG","kyyyyyGGGGGG",".kyyyyyyGGGG","..kkyyyyyyyy","....kkkkkkkk",".....ooo...."];
+  const SAM_A = ["kyGyyyyyGGGG","kGyyyyyGGGGG",".kyyyyGGGGGG","kyyyyyGGGGGG",".kyyyyGGGGGG","kyyyyyyGGGGG",".kyyyyyyyyyy","..kkyykkkkkk","...kooo.kooo"];
+  const POO_HEAD = ["........kkkk", "......kkyYyy", ".....kyYyyYy", ".....kyyyyyy", "......kkkkkk", "...kkkkyyyyy", "..khYhkyyyyy", ".khhhhkyWeyy", "khYhhhkyeeyy", "khhhhYkyyGnn", "khhYhhkyyGGG", ".khhhk.kyGtt", "..kkk..kkGGG"];
+  const POO_B = [".....kkyyyyy", "....kyyyyYYy", "....kyyyYYYY", ".....kyyyYYy", "......kkkkkk", ".....kyyyk..", "......kkk..."];
+  const POO_A = [".....kkyyyyy", "....kyYyyYYy", "...kyyyyYYYY", "....kyyyyYYy", ".....kyyyyyy", "......kyk.kk", "......kyk...", "....kkyyyk..", "....kkkkkk.."];
+  const SAUS_HEAD = ["............",".......kkkkk",".....kkyyyyy","..kkkkyyYYyy",".khhhkyyyyyy",".khhhhyyyyyy",".khhhhWeyyyy",".khhhheeyyyy",".khhhhyyyGGG",".khhhhyyGGnn",".khhhkyyGGGt"];
+  const SAUS_B = SAUS_HEAD.map(r => r + [...r].reverse().join('') + '....').concat(["..khhk.kkyyGGyykk...........", "...kk..kyyyGGyyyykkkkkkkkk..", ".......kyyyGGGGyyyyyyyyyyyk.", ".......kyyyyyyyyyyyyyyyyyyk.", "........kookkook.....kookok."]);
+  const SAUS_A = SAUS_HEAD.map(r => r + [...r].reverse().join('') + '....').concat(["..khhk.kkyyGGyykk...........", "..khhk.kyyyGGyyyk.........k.", "...kk.kyyyGGGGyyykkkkkkkkkyk", "......kyyyGGGGyyyyyyyyyyyyyk", "......kyyyyGGyyyyyyyyyyyyyyk", "......kyyyyyyyyyyyyyyyyyyyk.", "......koook.koook...koookook"]);
+  const HEN_TOP = ["..........kk",".........kcc","......kkkccc",".....kyyyycc","....kyYYyyyy","...kyYyyyyyy","...kyyyyyyyy","...kyyWeyyyy","...kyyeeyybb","...kyyyyyccb","...kyyyyyccy"];
+  const HEN_B = ["..kgGGgggggg",".khhhgggGGGG",".khhhhggGGGG","..kkhhggGGGG","....kkkkkkkk","......ooo..."];
+  const HEN_A = ["..kgGGgggccg",".kggGGggggGG","kghhgggGGGGG","khhhhggGGGGG","khhhhhgGGGGG",".kkhhhggGGGG","...kkgggGGGG",".....kkkkkkk","......o.....",".....ooo...."];
+  const FRY_TOP = ["........k.kk",".......kYkyy",".....kkyyyyy","....kYyYyyyy","...kyyyhyyYy","..kYyyyyyyyy","..kyhyyyyyhy",".kYyyyWeyyyy",".kyyyyeeyybb","kYyhppyyyybb","kyyyyyyyhyyy",".kyYyyyyyyYy"];
+  const FRY_B = ["kYyyhyGGGGGG",".khhyyGGhGGG","..kyyYyyhyyy","...kkykkykkk",".....kwk....","....kk.kk..."];
+  const FRY_A = ["kYyyhyGGGGGG","kyhhyyGGhGGG",".khhyhGGGGhG","kYyyyyGhGGGG",".kyhyyyGGGhG","..kyyYyyhyyy","...kkykkykkk",".....kwk....","....kwwwk...","....kk.kk..."];
+  const COW_TOP = ["..k.........",".kck........",".kcck..kkkkk","..kcckkyyyyy","kkkkcyyyyyyy","khppkhhhyyyy","khhpkhhhhyyy",".kkkkhhhhyyy","....khWeyyyy","....kheeyyyy","....kyyppppp","...kyypppppp","...kyyppnnpp","...kyyyppppp","....kkyyyyyy"];
+  const COW_B = ["...kyyyyyGGG","..khhyyyyGGG","..khhyyyyyyy","...kyyyyyppp","....kkkkkkkk","....ooo....."];
+  const COW_A = ["...kyyyyyGGG","..khhyyyyGGG",".khhhhyyyGGG",".khhhyyyyGGG",".kyhhyyyyyyy","..kyyyyyyppp","..kyyykkkkpp","..kyyyk..kkk","..kooook...."];
+  // Green cheeked conure: the budgie shape with a dark cap, white eye ring, green cheek and scalloped chest.
+  const gcc = rows => rows.map((r, i) => { r = r.replace(/s/g, 'y').replace(/v/g, 'y');
+    if (i >= 9 && i <= 12) r = r.replace(/y/g, 'v');
+    r = r.replace(/[yv](We|we|ee)[yv]/, 'l$1l');
+    return i >= 13 && i <= 18 && i % 2 ? r.replace(/G/g, (c, x) => x % 2 ? 'G' : 'g') : r; });
+  const bird = (id, name, pal, baby, adult) => ({ id, name, pal: P(pal), baby, adult });
+  birds.push(
+    bird('gcconure', 'Green cheeked conure', { k: '#24301f', y: '#5d4c4a', Y: '#7d6a66', v: '#7ccf4a', l: '#fdf8ec', g: '#9a9a62', G: '#d8cca6', h: '#46a845', q: '#3d6fc4', b: '#3a3640', o: '#8a8590', c: '#a83a3a' }, gcc(BUDGIE_BABY), gcc(BUDGIE_ADULT)),
+    bird('blackchicken', 'Black chicken', { e: '#ffd23f', k: '#0d0d14', y: '#34343f', Y: '#565668', g: '#34343f', G: '#45455a', h: '#252530', c: '#e8473f', b: '#ffb02e', o: '#ffb02e' }, HEN_TOP.concat(HEN_B), HEN_TOP.concat(HEN_A)),
+    bird('friedchicken', 'Fried chicken bird', { k: '#6b3510', y: '#e39a34', Y: '#ffd77a', g: '#e39a34', G: '#f2b950', h: '#b86a1c', b: '#e8473f', w: '#fff6e0' }, FRY_TOP.concat(FRY_B), FRY_TOP.concat(FRY_A))
+  );
   birds.forEach(b => b.group = 'Birds');
+  pets.push(
+    { id: 'sausage', name: 'Sausage dog', group: 'Dogs', pal: catPal({ k: '#3a1f10', y: '#a85a28', Y: '#cf7f42', g: '#a85a28', G: '#e8b478', h: '#6e3416', n: '#25181a', o: '#e8b478' }), baby: SAUS_B, adult: SAUS_A },
+    { id: 'samoyed', name: 'Samoyed', group: 'Dogs', pal: catPal({ k: '#7f8aa6', y: '#f4f1ea', Y: '#ffffff', g: '#ffffff', G: '#ffffff', n: '#25252d', t: '#ff8fa6', o: '#e4e0d6', p: '#ffb9c8' }), baby: SAM_HEAD.concat(SAM_B), adult: SAM_HEAD.concat(SAM_A) },
+    { id: 'poodle', name: 'Poodle', group: 'Dogs', pal: catPal({ k: '#8a4a2e', y: '#f0b583', Y: '#ffd9b3', g: '#f0b583', G: '#ffe3c8', h: '#d98f5c', n: '#3a2428', o: '#ffd9b3' }), baby: POO_HEAD.concat(POO_B), adult: POO_HEAD.concat(POO_A) },
+    { id: 'cow', name: 'Cow', group: 'Cows', pal: catPal({ k: '#3a3540', y: '#fbf8f2', Y: '#ffffff', g: '#fbf8f2', G: '#ffffff', h: '#34303c', c: '#e8c88a', p: '#ffadc0', n: '#a8506a', o: '#6b5a4a' }), baby: COW_TOP.concat(COW_B), adult: COW_TOP.concat(COW_A) }
+  );
   birds.push(...pets);
   birds.forEach(b => { ['baby', 'adult'].forEach(f => { if (b[f].length && b[f][0].length === 12) b[f] = half(b[f]); }); });
   const api = { birds, noS };

@@ -1,5 +1,6 @@
 // Patch notes. Add a new entry at the TOP for every update (bump v by 1): players see it once as "What's new", and can reopen it from Play > Help.
 const CHANGES = [
+  { v: 12, d: '10 Dec', items: ['New pets: sausage dog, samoyed, poodle, green cheeked conure, black chicken, fried chicken bird and a cow.'] },
   { v: 11, d: '10 Dec', items: ['About 2,500 things for your pet to say, and it tries not to repeat itself.'] },
   { v: 10, d: '10 Dec', items: ['Your pet has lots more to say, about what you just did, the time of day, the season, what they are wearing, where they are and how you are feeling.'] },
   { v: 9, d: '10 Dec', items: ['Your pet now saves online about every 15 seconds, and again when you close the app.', 'No name yet? There is now a box for it on Home. You can change it later in Play > Settings.'] },

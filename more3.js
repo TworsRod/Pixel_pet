@@ -407,3 +407,53 @@ more(SAY.grown, `{n} has opinions about interior design now
 {n} is a grown-up with a baby's love of treats
 {n} has been your pet for a good while and recommends it
 {n} gives their seal of approval to today`);
+SAY.Cows = L(`{n} said moo, with feeling
+{n} is chewing very slowly and thinking
+{n} swished their tail
+{n} is admiring a particularly good patch of grass
+{n} wiggled one ear, then the other
+{n} is practising a very low moo
+{n} flicked away an imaginary fly
+{n} is gazing into the middle distance, wisely
+{n} would like a scratch between the horns
+{n} is wondering if the rug is grass
+{n} fluttered their long eyelashes
+{n} is humming in moo
+{n} has settled down like a small hill
+{n} is thinking about meadows
+{n} gave you a big, damp-nosed look
+{n} is counting their own spots
+{n} found a new spot and is thrilled
+{n} is rehearsing for a milk advert
+{n} sneezed, and it was enormous
+{n} is chewing the same thought twice
+{n} clip-clopped across the room
+{n} is trying to jump over the moon, in theory
+{n} is not convinced about that nursery rhyme
+{n} is standing in a very meaningful way
+{n} nudged the screen with a pink nose
+{n} says moo-rning, whatever the hour
+{n} is dreaming of buttercups
+{n} is as calm as a pond
+{n} wants to wear a bell and be heard
+{n} did a tiny gallop
+{n} is licking their own nose, easily
+{n} is watching the clouds go by
+{n} thinks you smell of nice things
+{n} mooed at the lamp, no reply
+{n} is lying down, so it might rain
+{n} is very gentle for their size
+{n} is balancing on four feet, expertly
+{n} has a daisy stuck to one ear
+{n} is blinking at you fondly
+{n} is feeling udderly content
+{n} is making a face only a friend would love
+{n} tried to sit like a dog
+{n} is quietly being enormous
+{n} has opinions about hay
+{n} says moo means many things
+{n} is looking for a gate to lean on
+{n} would like to be called the good cow
+{n} is breathing warm, grassy breaths
+{n} is mooving at their own pace
+{n} thinks today tastes of clover`);

@@ -238,5 +238,6 @@ function petSays(now) {
   // Birds have feet and feathers, so the shared lines are reworded for them.
   let said = last.line;
   if (g && g[0] === 'Birds') said = said.replace(/fur or feathers/g, 'feathers').replace(/\bpaws\b/g, 'feet').replace(/\bpaw\b/g, 'foot').replace(/\bfur\b/g, 'feathers');
+  if (g && g[0] === 'Cows') said = said.replace(/\bpaws\b/g, 'hooves').replace(/\bpaw\b/g, 'hoof').replace(/\bfur\b/g, 'hide');
   return said.replace(/\{n\}/g, () => st.name).replace(/\{f\}/g, () => fp ? fp.name : '');
 }
