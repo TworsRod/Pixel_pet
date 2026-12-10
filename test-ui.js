@@ -51,6 +51,10 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   }
   await set(); assert.ok(!(await p.$('[data-a="adopt"]')), 'three is the most'); assert.strictEqual(await p.evaluate(() => st.others.length), 2);
   await p.click('[data-petsw="0"]'); await p.waitForTimeout(200); assert.deepStrictEqual(await p.evaluate(() => [st.name, st.coins, pub().others, JSON.parse(progJson()).others.length]), [old, 200, undefined, 2], 'switch back, coins shared, extra pets backed up');
+  await set(); const two = await p.evaluate(() => [st.name, st.coins, st.others[0].name, st.others[1].name]);
+  await p.click('[data-a="rel"]'); await p.click('[data-a="relno"]'); assert.strictEqual(await p.evaluate(() => st.others.length), 2, 'Keep leaves the pet');
+  await p.click('[data-a="rel"]'); await p.click('[data-a="relyes"]'); await p.waitForTimeout(200);
+  assert.deepStrictEqual(await p.evaluate(() => [st.name, st.coins, st.others.map(o => o.name), JSON.parse(progJson()).others.length]), [two[0], two[1], [two[3]], 1], 'only that pet goes, coins stay');
   await p.evaluate(v => { st = JSON.parse(v); save(); draw(); }, keep); await p.click('[data-tab="pet"]');
   // Settings has a Vibration switch; going offline shows a strip and coming back removes it
   await p.click('[data-tab="play"]'); await p.click('[data-seg="p:set"]'); assert.ok(await p.$('[data-pref="buzz"]'), 'vibration switch'); await p.click('[data-tab="pet"]');
