@@ -19,13 +19,13 @@ const eventRow = () => {
 // Sticker book: every collectible and milestone, no timers.
 const IMG = (svg) => `<svg class="stk" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">${svg}</svg>`;
 const stickers = () => {
-  const lv = Pet.LVL(st.xp), has = id => (st.micro || []).indexOf(id) >= 0, cards = st.cards || [], w = st.wear || {};
+  const lv = Pet.LVL(st.xp), has = id => (st.micro || []).indexOf(id) >= 0, cards = st.cards || [];
   const o = Micro.ids.map(id => [Micro.name(id), IMG(Micro.svg(id, 0, 0, 1)), has(id)]);
   Micro.visitors.forEach(id => o.push([Micro.vname(id), IMG(Micro.svg(id, 0, 0, 1)), (st.album || []).indexOf(id) >= 0]));
   [['Garden trip', 'flower', 'garden'], ['Beach trip', 'shell', 'beach'], ['Forest trip', 'tree', 'forest']].forEach(([n, i, id]) => o.push([n, ic(i), cards.some(c => c.id === id)]));
   [['3-day streak', 3], ['Week streak', 7], ['Month streak', 30]].forEach(([n, d]) => o.push([n, ic('star'), (st.best || 0) >= d]));
   [['Level 5', 5], ['Level 10', 10], ['Level 25', 25]].forEach(([n, l]) => o.push([n, ic('heart'), lv >= l]));
-  o.push(['Fully dressed', ic('hat'), ['hat', 'neck', 'face', 'back'].every(k => w[k])], ['Event finished', ic('home'), !!(st.ev && st.ev.done)], ['Journal keeper', ic('home'), (st.journal || []).length >= 20]);
+  o.push(['Fully dressed', ic('hat'), allPets().some(p => ['hat', 'neck', 'face', 'back'].every(k => (p.wear || {})[k]))], ['Event finished', ic('home'), !!(st.ev && st.ev.done)], ['Journal keeper', ic('home'), (st.journal || []).length >= 20]);
   return o;
 };
 const stickerBox = () => { const l = stickers(), n = l.filter(x => x[2]).length; return `<h2 class="grp">Sticker book · ${n} of ${l.length}</h2><div class="stks">${l.map(([nm, svg, on]) => `<div class="sk${on ? ' on' : ''}" title="${esc(nm)}">${svg}<span>${esc(nm)}</span></div>`).join('')}</div>`; };
@@ -37,7 +37,7 @@ const moodBox = () => `<h2 class="grp">Your last two weeks</h2><div class="mstri
 const shareCanvas = (c, name) => c.toBlob(b => { const f = new File([b], name, { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).catch(() => {}); else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); } });
 // Year in review: days together, level, streak, collection and the most common mood.
 function yearCard() {
-  const c = document.createElement('canvas'); c.width = 800; c.height = 520; const x = c.getContext('2d'), lv = Pet.LVL(st.xp), sk = stickers(), days = Math.max(1, Math.floor((Date.now() - (st.hatchedAt || st.createdAt || Date.now())) / 864e5));
+  const c = document.createElement('canvas'); c.width = 800; c.height = 520; const x = c.getContext('2d'), lv = Pet.LVL(st.xp), sk = stickers(), days = Math.max(1, Math.floor((Date.now() - (isFinite(firstHatch()) ? firstHatch() : st.createdAt || Date.now())) / 864e5));
   const cnt = {}; Object.keys(st.moods || {}).forEach(k => { const m = st.moods[k]; cnt[m] = (cnt[m] || 0) + 1; }); const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
   x.fillStyle = '#35466b'; x.fillRect(0, 0, 800, 520); x.fillStyle = '#f0b02e'; x.fillRect(0, 0, 800, 12);
   x.fillStyle = '#f7efd6'; x.font = '400 56px JerseyHead, monospace'; x.fillText(st.name + '\'s year', 48, 90);

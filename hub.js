@@ -1,4 +1,4 @@
-// Stage 7: private notes between friends, friends' daily mood, and up to three pets (Settings > Adopt another pet, paid in coins).
+// Stage 7: private notes between friends, friends' daily mood, and up to three pets (Home > All pets; extra slots are paid in coins).
 // Pets: the active pet's own fields live on st; the other pets' own fields sit in st.others. Coins, items, room, garden, level (xp) and everything else are shared.
 const NMOOD = { great: 'feeling great', good: 'feeling good', okay: 'feeling okay', low: 'having a low day', rough: 'having a rough day' };
 const todayMoodPub = () => { const d = Pet.dayKey(Date.now()), m = (st.moods || {})[d]; return m ? d + ':' + m : ''; };
@@ -29,6 +29,7 @@ let rs = 0, rsAt = 0; // reset steps: 0 none, 1 warned, 2 name typed check, 3 fi
 const SLOTCOST = [600, 1200]; // coins for the 2nd and 3rd pet; three is the most
 let adopting = false, petsOpen = false, letGo = 0; // createdAt of the pet waiting for the release confirm
 const slotCost = () => SLOTCOST[(st.others || []).length];
+const petKey = p => +(p.createdAt || p.hatchedAt);
 const petBusy = () => !!(st.trip || (st.focus && st.focus.end > Date.now()));
 // The current pet moves to the shelf and a new egg takes its place. Coins are only taken here, so cancelling is free.
 function petAdopt(species, color, name) {
@@ -44,11 +45,11 @@ function petSwitch(i) {
 }
 const RSWAIT = 5000;
 const petCard = (p, i) => { // i is the place in st.others, or -1 for the pet you are with
-  const here = i < 0, days = Math.floor((Date.now() - p.hatchedAt) / 864e5), going = !here && p.createdAt === letGo;
+  const here = i < 0, days = Math.floor((Date.now() - p.hatchedAt) / 864e5), going = !here && petKey(p) === letGo;
   return `<div class="panel pcard"><div class="who"><div class="mini">${miniPet(p)}</div><span><b>${esc(p.name)}</b><small>${nm(p.species)} · ${Pet.stage(p, Date.now())} · ${days} day${days === 1 ? '' : 's'} old${p.asleep ? ' · asleep' : ''}</small></span></div>${bars(p)}`
     + (here ? '<p class="say">You are with this pet.</p>'
       : going ? `<p class="say">Release ${esc(p.name)}? Their outfit and tricks go for good. Your other pets and coins stay, and adopting again costs coins.</p><div class="chips"><button class="chip" data-a="relno">Keep ${esc(p.name)}</button><button class="chip" data-a="relyes">Yes, release ${esc(p.name)}</button></div>`
-        : `<div class="chips"><button class="chip" data-petsw="${i}"${petBusy() ? ' disabled' : ''}>Switch to ${esc(p.name)}</button><button class="chip" data-a="rel" data-pet="${+p.createdAt}">Release</button></div>`) + '</div>'; };
+        : `<div class="chips"><button class="chip" data-petsw="${i}"${petBusy() ? ' disabled' : ''}>Switch to ${esc(p.name)}</button><button class="chip" data-a="rel" data-pet="${petKey(p)}">Release</button></div>`) + '</div>'; };
 const petsView = () => {
   const cost = slotCost(), short = cost - (st.coins || 0), busy = petBusy();
   return `<div class="backrow"><button class="chip" data-a="petsback">&lt; Back</button><span>${(st.others || []).length + 1} of 3 pet slots</span></div><h1>Your pets</h1>${msg ? `<p class="say bub" aria-live="polite">${msg}</p>` : ''}`
@@ -56,7 +57,7 @@ const petsView = () => {
     + (cost ? `<p class="say">Adopt another pet for ${cost} coins. You have ${st.coins || 0}. Pets share your coins, things, room and level; only the pet you are with gets hungry.</p><button class="big" data-a="adopt"${short > 0 || busy ? ' disabled' : ''}>${short > 0 ? 'Need ' + short + ' more coins' : busy ? 'Finish the outing or focus time first' : 'Adopt for ' + cost + ' coins'}</button>` : '<p class="say">All three pet slots are full.</p>');
 };
 const petsBox = () => {
-  const busyNow = st.trip || (st.focus && st.focus.end > Date.now()), n = esc(st.name);
+  const n = esc(st.name);
   const lost = `<p class="say" style="text-align:left">This erases ${n}${(st.others || []).length ? ', your other pets' : ''}, your level (${Pet.LVL(st.xp)}), ${st.coins || 0} coins, everything you own, your room, garden and badges, from this phone. It cannot be undone.${Net.enabled() ? ' Download a backup file first (Friends tab, Backup) if you might want it back.' : ''}</p>`;
   const cancel = '<button class="chip" data-a="rscancel">Keep my pet</button>';
   let h = `<h2 class="grp">Your pets · ${(st.others || []).length + 1} of 3</h2><div class="chips"><button class="chip" data-a="pets">See your pets</button></div><h2 class="grp">Start again</h2>`;
@@ -95,7 +96,7 @@ function hubClick(d) {
   if (d.a === 'adopt') { if (slotCost() && (st.coins || 0) >= slotCost() && !petBusy()) { adopting = true; draft = { species: 'corgi', color: COLORS[0] }; msg = ''; draw(); } return true; }
   if (d.a === 'adoptcancel') { adopting = false; draw(); return true; }
   if (d.a === 'rel' || d.a === 'relno') { letGo = d.a === 'rel' ? +d.pet : 0; draw(); return true; }
-  if (d.a === 'relyes') { const o = (st.others || []).find(x => x.createdAt === letGo); letGo = 0; if (o) { st.others = st.others.filter(x => x !== o); msg = 'Goodbye, ' + esc(o.name) + '.'; save(); queueSync(); } draw(); return true; }
+  if (d.a === 'relyes') { const o = (st.others || []).find(x => petKey(x) === letGo); letGo = 0; if (o) { st.others = st.others.filter(x => x !== o); msg = 'Goodbye, ' + esc(o.name) + '.'; save(); queueSync(); } draw(); return true; }
   if (d.petsw !== undefined) { letGo = 0; if (petSwitch(+d.petsw)) { msg = 'Hello again, ' + st.name + '!'; Sfx.play('ok'); save(); queueSync(); } else msg = 'Finish the outing or focus time first'; draw(); return true; }
   if (/^(rs1|rs2|rs3|rsgo|rscancel)$/.test(d.a)) { // reset steps, each only valid from the step before it
     if (d.a === 'rs1') rs = 1;

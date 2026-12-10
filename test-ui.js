@@ -73,6 +73,11 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   // An unhatched egg: friends still see the pet that was just shelved, listed once.
   const egg = await p.evaluate(() => { const was = st; st = Object.assign({}, st, { name: 'Egg', hatchedAt: 0, others: [{ species: 'cow', name: 'Old', hatchedAt: 1 }, { species: 'corgi', name: 'New', hatchedAt: 2 }] }); const o = pub(); st = was; return [o.name, o.species, o.hatchedAt, o.pals.map(x => x.name)]; });
   assert.deepStrictEqual(egg, ['New', 'corgi', 2, ['Old']], 'a waiting egg does not hide you from friends');
+  // A restore taken while an egg waited gives back the egg and one copy of each pet.
+  const back = await p.evaluate(() => { const was = st, egg = Pet.fresh('cow', COLORS[0], 'Egg', 500); st = Object.assign({}, st, egg, { others: [{ species: 'corgi', name: 'Old', createdAt: 100, hatchedAt: 100, wear: { hat: 'santa', neck: 'scarf', face: 'round', back: 'wings' } }] });
+    const j = { pet: JSON.parse(JSON.stringify(pub())), prog: progJson() }, days = firstHatch(), dressed = stickers().find(x => x[0] === 'Fully dressed')[2];
+    applyRestore(j); const out = [j.pet.name, st.name, st.hatchedAt, st.others.map(o => o.name), days, dressed]; st = was; return out; });
+  assert.deepStrictEqual(back, ['Old', 'Egg', 0, ['Old'], 100, true], 'egg restored once, stickers and days count every pet');
   await p.evaluate(v => { st = JSON.parse(v); save(); draw(); }, keep); await p.click('[data-tab="pet"]');
   // Settings has a Vibration switch; going offline shows a strip and coming back removes it
   await p.click('[data-tab="play"]'); await p.click('[data-seg="p:set"]'); assert.ok(await p.$('[data-pref="buzz"]'), 'vibration switch'); await p.click('[data-tab="pet"]');

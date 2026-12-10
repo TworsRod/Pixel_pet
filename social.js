@@ -84,7 +84,7 @@ const boardView = () => {
 const BK = ['coins', 'owned', 'streak', 'quests', 'micro', 'games', 'box', 'xp', 'tickets', 'pity', 'journal', 'visitDay', 'cards', 'monthly', 'album', 'ev', 'best', 'seeds', 'pantry', 'garden', 'recipes', 'museum', 'trick', 'prac', 'freeTrick', 'visAt', 'login', 'hi', 'story', 'stories', 'letters', 'letterWeek', 'qaPaid', 'bday', 'rooms', 'place', 'esc', 'storyAt', 'advDay', 'fday', 'forest', 'blank', 'others'];
 const pickBK = o => Object.fromEntries(BK.filter(k => o && Object.prototype.hasOwnProperty.call(o, k)).map(k => [k, o[k]]));
 let lastProg = '', lastProgAt = 0;
-const progJson = () => JSON.stringify(Object.fromEntries(BK.filter(k => st[k] !== undefined).map(k => [k, st[k]])));
+const progJson = () => JSON.stringify(Object.assign(Object.fromEntries(BK.filter(k => st[k] !== undefined).map(k => [k, st[k]])), st.hatchedAt ? {} : { egg: petSnap(st) })); // friends are sent another pet while an egg waits, so the egg travels here
 // Called when the page is hidden or closed: save locally, then send one quiet copy of the pet and progress.
 function flushNow() { if (!st) return; save(); if (Net.joined() && Net.canFlush()) { const pj = progJson(); Net.flush(pub(), pj !== lastProg ? pj : undefined); lastProg = pj; lastProgAt = Date.now(); } }
 const typing = () => { const a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'SELECT'); };

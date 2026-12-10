@@ -82,8 +82,6 @@ button{font:inherit;color:inherit;cursor:pointer;border-radius:0}
 .fr .mini{margin:0;aspect-ratio:48/44;overflow:hidden}.fr b{font-size:22px;display:block}.fr small{display:block;color:var(--soft);font-size:16px;line-height:1.25}
 .fr .dot{display:inline-block;width:10px;height:10px;margin-right:6px;background:var(--green);box-shadow:0 0 0 2px var(--ink)}.fr .dot.sad{background:var(--red)}.fr .dot.sleep{background:var(--violet)}
 .fr:active{transform:translateY(3px)}.flist{display:grid;gap:14px;margin:0 3px}
-.alert{background:#fff2b8}
-.vbar{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;margin:0 3px 10px;font-size:17px}.vbar b{font-size:24px}
 .backrow{display:flex;justify-content:space-between;align-items:center;margin:0 3px 6px}.backrow .chip{min-height:40px}
 .map{display:block;width:calc(100% - 6px);margin:6px 3px 14px;height:auto;image-rendering:pixelated}.map text{font:400 8px JerseyHead,monospace;fill:#231d33}.map .hs{cursor:pointer}
 /* plots, stickers, journal */
@@ -109,7 +107,7 @@ button{font:inherit;color:inherit;cursor:pointer;border-radius:0}
 html.big body{zoom:1.15}
 button:focus-visible,input:focus-visible,select:focus-visible,[role=button]:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
 .calm *,.calm *::before,.calm *::after{animation:none!important;transition:none!important}
-@media(prefers-reduced-motion:no-preference){.pet.happy .eyes,.pet.sad .eyes,.mini .eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}.pet.happy svg,.pet.sad svg{animation:bob 1.2s steps(2) infinite}@keyframes bob{50%{transform:translateY(-4%)}}.wob{animation:wob .4s steps(4)}@keyframes wob{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}.pet.happy .pb,.pet.sad .pb{animation:bob2 1.2s steps(2) infinite}@keyframes bob2{50%{transform:translateY(-.8px)}}.lcd.room .pet.happy svg,.lcd.room .pet.sad svg{animation:none}.trk.low i{animation:lowb 1.4s steps(2) infinite}@keyframes lowb{50%{opacity:.55}}}
+@media(prefers-reduced-motion:no-preference){.pet.happy .eyes,.pet.sad .eyes,.mini .eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}.pet.happy svg,.pet.sad svg{animation:bob 1.2s steps(2) infinite}@keyframes bob{50%{transform:translateY(-4%)}}.pet.happy .pb,.pet.sad .pb{animation:bob2 1.2s steps(2) infinite}@keyframes bob2{50%{transform:translateY(-.8px)}}.lcd.room .pet.happy svg,.lcd.room .pet.sad svg{animation:none}.trk.low i{animation:lowb 1.4s steps(2) infinite}@keyframes lowb{50%{opacity:.55}}}
 .fl{animation:fall 6s linear infinite}@keyframes fall{from{transform:translateY(-2px)}to{transform:translateY(46px)}}.calm .fl{display:none}@media(prefers-reduced-motion:reduce){.fl{display:none}}
 .lcd.room.edit{touch-action:none;cursor:grab}
 @media(prefers-reduced-motion:no-preference){html:not(.calm) .pet.t-spin .pb{transform-box:fill-box;transform-origin:center;animation:tspin .9s steps(6) 1}html:not(.calm) .pet.t-wave .pb,html:not(.calm) .pet.t-sing .pb{animation:twave .35s steps(2) 4}html:not(.calm) .pet.t-roll .pb{transform-box:fill-box;transform-origin:center;animation:troll 1.2s steps(8) 1}html:not(.calm) .pet.t-bow .pb{transform-box:fill-box;transform-origin:50% 100%;animation:tbow 1s steps(4) 1}

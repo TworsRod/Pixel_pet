@@ -34,7 +34,11 @@ function view0() {
   ${todayFold()}${bdayBox()}${letterBox()}${a2hsBox() || bkBox()}
   <button class="link" data-snap="1">Save a photo of the room</button>`;
 }
-const applyRestore = j => { if (!j.pet) throw new Error('No pet saved under that code'); st = Object.assign({}, clean(j.pet), { hardcore: !!j.pet.hardcore, tricks: (Array.isArray(j.pet.tricks) ? j.pet.tricks : []).filter(t => Life.TRICKS[t]) }, pickBK((() => { try { return JSON.parse(j.prog); } catch (e) { return {}; } })())); net = ''; migrate(); save(); tab = 'pet'; msg = j.prog ? 'Welcome back! Your coins, items and journal are restored.' : 'Welcome back! (No progress backup found, only the pet.)'; draw(); sync(); };
+const applyRestore = j => { if (!j.pet) throw new Error('No pet saved under that code'); let prog = {}; try { prog = JSON.parse(j.prog) || {}; } catch (e) {}
+  st = Object.assign({}, clean(j.pet), { hardcore: !!j.pet.hardcore, tricks: (Array.isArray(j.pet.tricks) ? j.pet.tricks : []).filter(t => Life.TRICKS[t]) }, pickBK(prog)); delete st.pals;
+  if ((st.others || []).some(o => o.createdAt === st.createdAt)) { // saved while an egg waited
+    if (prog.egg) { PETF.forEach(k => delete st[k]); Object.assign(st, prog.egg); } else st.others = st.others.filter(o => o.createdAt !== st.createdAt); }
+  net = ''; migrate(); save(); tab = 'pet'; msg = j.prog ? 'Welcome back! Your coins, items and journal are restored.' : 'Welcome back! (No progress backup found, only the pet.)'; draw(); sync(); };
 let lastHtml = '', upd = false;
 // A new service worker took over: offer a refresh instead of asking friends to hard-refresh.
 try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { upd = true; draw(true); }); } catch (e) {}
