@@ -42,7 +42,7 @@ const mapView = () => {
 
 // Swaps: offer one of your spare items for something a friend is using. They accept or ignore; nothing is lost either way.
 const roomKeys = ['wall', 'floor', 'deco', 'rug', 'left', 'right'];
-const inUse = () => { const u = {}, rs = [st.room || {}].concat(Object.values(st.rooms || {})); Object.keys(st.wear || {}).forEach(k => { u['wear.' + k + '.' + st.wear[k]] = 1; }); rs.forEach(r => { roomKeys.forEach(k => { if (r[k]) u['room.' + k + '.' + r[k]] = 1; }); (r.pcs || []).forEach(p => { u['room.left.' + p.id] = 1; u['room.right.' + p.id] = 1; }); }); return u; };
+const inUse = () => { const u = {}, rs = [st.room || {}].concat(Object.values(st.rooms || {})); [st].concat(st.others || []).forEach(p => Object.keys(p.wear || {}).forEach(k => { u['wear.' + k + '.' + p.wear[k]] = 1; })); rs.forEach(r => { roomKeys.forEach(k => { if (r[k]) u['room.' + k + '.' + r[k]] = 1; }); (r.pcs || []).forEach(p => { u['room.left.' + p.id] = 1; u['room.right.' + p.id] = 1; }); }); return u; };
 const validKey = key => { const [g, k, id] = String(key).split('.'); return ((g === 'wear' && Sprites.ITEMS[k] && Sprites.ITEMS[k][id]) || (g === 'room' && Sprites.RK[k] && Sprites.RK[k][id])) && priceOf(g, k, id) > 0; };
 const spare = () => { const u = inUse(); return (st.owned || []).filter(k => validKey(k) && !u[k]); };
 const wanted = f => { const o = [], add = key => { if (validKey(key) && !(st.owned || []).includes(key) && o.indexOf(key) < 0) o.push(key); }, r = f.pet.room || {};

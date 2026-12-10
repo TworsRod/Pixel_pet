@@ -69,6 +69,7 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
     const f = id => ({ id, nick: id, pet: { owner: 'Sam', name: id } }); friends = [f('Bo'), f('Cy')]; const label = who(friends[0]); [st, friends] = was; save(); draw();
     return { n, all: all.length, label, egg: bkOk({ species: 'cow', name: 'Egg', hatchedAt: 0, others: [{}] }) }; });
   assert.deepStrictEqual([fixed.n, fixed.label, fixed.egg], [fixed.all, 'Sam (Bo)', true], 'all tricks restored, same-named owners differ, egg backup loads');
+  assert.deepStrictEqual(await p.evaluate(() => { const was = st; st = { owned: ['wear.hat.santa', 'wear.hat.wizard'], wear: {}, room: {}, others: [{ wear: { hat: 'santa' } }] }; const free = spare(); st = was; return free; }), ['wear.hat.wizard'], 'a hat another pet wears cannot be swapped away');
   await p.evaluate(v => { st = JSON.parse(v); save(); draw(); }, keep); await p.click('[data-tab="pet"]');
   // Settings has a Vibration switch; going offline shows a strip and coming back removes it
   await p.click('[data-tab="play"]'); await p.click('[data-seg="p:set"]'); assert.ok(await p.$('[data-pref="buzz"]'), 'vibration switch'); await p.click('[data-tab="pet"]');
