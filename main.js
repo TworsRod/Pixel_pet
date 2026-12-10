@@ -6,6 +6,7 @@ function view() { if (st && st.hatchedAt) { if (st.focus && focusOpen && st.focu
 function view0() {
   if (!st) return `<h1>Pick your pet</h1>${Object.entries(Sprites.groups()).map(([g, ids]) => `<h2 class="grp">${g}</h2><div class="pick">${ids.map(k => `<button class="sp${draft.species === k ? ' sel' : ''}" data-sp="${k}" aria-label="${Sprites.name(k)}"><div class="mini">${sprite(k, '', 'happy')}</div>${Sprites.name(k)}</button>`).join('')}</div>`).join('')}
   <label class="nm">Name <input id="nm" maxlength="12" value="${esc(draft.name || '')}" placeholder="Mochi" autocomplete="off"></label>
+  <label class="nm">Your name <input id="ow" maxlength="12" value="${esc(draft.owner || '')}" placeholder="So friends know it is you" autocomplete="off"></label>
   <button class="big" data-a="start">Get my egg</button>${Net.enabled() && Net.open() ? `<h2 class="grp">Already have a pet?</h2><button class="big small" data-a="gsign">Sign in with email</button>` : ''}${Net.enabled() ? `<h2 class="grp">Restore</h2><p class="say">Already have a pet? Paste your recovery code (Friends tab, Backup).</p><label class="nm">Recovery code<input id="rc" autocomplete="off" autocapitalize="off"></label><button class="link" data-a="recover">Restore my pet</button><p class="say">${esc(net)}</p>` : ''}`;
   const now = Date.now();
   if (!st.hatchedAt) return hatching ? hatchView() : eggView();
@@ -69,11 +70,11 @@ function draw(idle) {
   if (kick) { kick = 0; const r = $.querySelector('.lcd.room'); if (r && r.getAnimations) r.getAnimations({ subtree: true }).forEach(x => { x.cancel(); x.play(); }); }
   if (showT) { const t = showT; setTimeout(() => { if (showT === t) showT = ''; }, 1500); }
 }
-$.addEventListener('change', e => { const g = e.target.dataset && e.target.dataset.gen; if (!g) return; const v = e.target.value;
+$.addEventListener('change', e => { if (e.target.id === 'own') { st.owner = e.target.value.trim().slice(0, 12); save(); queueSync(); return; } const g = e.target.dataset && e.target.dataset.gen; if (!g) return; const v = e.target.value;
   if (g === 'dye') st.dye = v === 'd0' ? '' : v; else if (g === 'fin') st.finish = v === 'f0' ? '' : cleanFin(v); else if (g === 'mark') st.mark = v === 'm0' ? '' : cleanMk(v); else { const o = Object.assign({}, getRoom()); if (/^[a-z]0$/.test(v)) delete o[g]; else o[g] = v; setRoom(o); }
   save(); queueSync(); draw(); });
 $.addEventListener('click', e => { if (e.target.closest && e.target.closest('.lcd.room .pet')) boop(); });
-$.addEventListener('input', e => { if (e.target.id === 'nm') draft.name = e.target.value; });
+$.addEventListener('input', e => { if (e.target.id === 'nm') draft.name = e.target.value; if (e.target.id === 'ow') draft.owner = e.target.value; });
 $.addEventListener('click', e => {
   perfTap(performance.now());
   const b = e.target.closest('[data-a],[data-sp],[data-col],[data-tab],[data-visit],[data-set],[data-keep],[data-adv],[data-buddy],[data-focus],[data-hit],[data-hc],[data-pref],[data-note],[data-amb],[data-g],[data-ct],[data-mc],[data-deal],[data-login],[data-mood],[data-snap],[data-roll],[data-giftitem],[data-notesend],[data-seg],[data-seed],[data-plot],[data-ing],[data-story],[data-choose],[data-free],[data-prac],[data-show],[data-watch],[data-qa],[data-ndel],[data-petsw],[data-place],[data-pc],[data-acc],[data-dec],[data-tour],[data-news]'); if (!b) return;
@@ -128,7 +129,7 @@ $.addEventListener('click', e => {
   if (d.deal) { const [g, k, id] = d.deal.split('.'); if (deals().indexOf(d.deal) < 0 || isOwned(g, k, id)) { draw(); return; } const r = Pet.buy(st, d.deal, dealPrice(d.deal)); st = r.s; msg = r.ok ? 'Bought the ' + optName(g, k, id).toLowerCase() + ' at 30% off. Wear it from the lists below.' : r.msg; Sfx.play(r.ok ? 'buy' : 'err'); if (r.ok) { jot('Got a ' + optName(g, k, id).toLowerCase() + ' from the daily deals'); save(); } draw(); return; }
   if (d.sp) { draft.species = d.sp; draft.name = (document.getElementById('nm') || {}).value; draw(); return; }
   if (d.col) { draft.color = d.col; draft.name = (document.getElementById('nm') || {}).value; draw(); return; }
-  if (d.a === 'start') { st = Pet.fresh(draft.species, draft.color, (document.getElementById('nm').value.trim() || 'Mochi').slice(0, 12), Date.now()); st.blank = 1; st.room = { deco: 'none', rug: 'none', left: 'none', right: 'none' }; migrate(); }
+  if (d.a === 'start') { st = Pet.fresh(draft.species, draft.color, (document.getElementById('nm').value.trim() || 'Mochi').slice(0, 12), Date.now()); st.owner = (document.getElementById('ow').value || '').trim().slice(0, 12); st.blank = 1; st.room = { deco: 'none', rug: 'none', left: 'none', right: 'none' }; migrate(); }
   else if (d.a === 'tap') { eggTap(); return; }
   else { const r = Pet.act(st, d.a, Date.now()); st = r.s; msg = r.msg; Sfx.play(r.ok ? 'ok' : 'err'); if (r.ok) { const e = Pet.earn(st, d.a, Date.now()); st = e.s; msg += ' +' + e.gain + ' coins'; msg += careReact(d.a); } }
   confirmReset = false; kick = 1; draw(); if (st) later(() => { save(); queueSync(); });

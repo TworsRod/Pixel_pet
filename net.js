@@ -22,7 +22,7 @@
     enabled: () => !!window.PET_API, joined: () => !!c, id: () => c && c.id,
     async join(code, nick) { const j = await call({ action: 'join', code, nick }); c = { id: j.id, key: j.key }; try { localStorage.setItem(K, JSON.stringify(c)); localStorage.setItem('pixelpet.group', String(code).trim().toUpperCase()); } catch (e) {} },
     group: () => { try { return localStorage.getItem('pixelpet.group') || ''; } catch (e) { return ''; } },
-    sync: async (pet, prog) => { const t0 = Clock.raw(); const j = await call({ action: 'sync', id: c.id, key: c.key, pet, prog, tz: new Date().getTimezoneOffset(), nick: pet && pet.name, follow: lsj('pixelpet.follow', []), hide: lsj('pixelpet.hide', false) }); Clock.check(j.now, t0); if (j.v) { ver = j.v; try { localStorage.setItem('pixelpet.ver', ver); } catch (e) {} } return j; },
+    sync: async (pet, prog) => { const t0 = Clock.raw(); const j = await call({ action: 'sync', id: c.id, key: c.key, pet, prog, tz: new Date().getTimezoneOffset(), nick: pet && pet.name, owner: pet && pet.owner, follow: lsj('pixelpet.follow', []), hide: lsj('pixelpet.hide', false) }); Clock.check(j.now, t0); if (j.v) { ver = j.v; try { localStorage.setItem('pixelpet.ver', ver); } catch (e) {} } return j; },
     // Last-gasp save when the app is closed or hidden. Only used once the script says it understands "quiet" (v2), so older scripts never lose gifts.
     canFlush: () => !!c && ver >= 2,
     flush(pet, prog) { try { fetch(window.PET_API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'sync', id: c.id, key: c.key, pet, prog, tz: new Date().getTimezoneOffset(), quiet: true }), keepalive: true }).catch(() => {}); } catch (e) {} },

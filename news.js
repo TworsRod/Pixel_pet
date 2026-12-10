@@ -1,5 +1,6 @@
 // Patch notes. Add a new entry at the TOP for every update (bump v by 1): players see it once as "What's new", and can reopen it from Play > Help.
 const CHANGES = [
+  { v: 6, d: '10 Dec', items: ['You can now add your own name next to your pet (when you pick a pet, or later in Play > Settings). Friends see it on your page and in their list.'] },
   { v: 5, d: '9 Dec', items: ['Coming back after a while now tells you what is waiting: ripe plants, a letter, swap offers.', 'If your pet is only saved on this phone, Home now suggests keeping a backup file (once every two weeks, tap Not now to hide it).', 'Clearer messages when the internet or the game server is having trouble.'] },
   { v: 4, d: '9 Dec', items: ['Safer saves: the game keeps a spare copy of your pet on your phone and uses it if the main save ever gets damaged.', 'Fixed a rare "undefined\'s egg" screen after a broken save.', 'Quicker opening: fewer files are re-downloaded each time, and the lettering loads before the first screen so text no longer jumps.'] },
   { v: 3, d: '9 Dec', items: ['A new look for the text: pixel lettering that matches the art, with the chunky pixel font on headings and buttons.'] },

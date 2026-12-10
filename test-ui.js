@@ -12,7 +12,7 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   assert.ok(!(await p.$('.tour')), 'no notes after skipping the tour'); assert.strictEqual(await p.$$eval('.qs i', e => e.map(x => x.textContent).join('')), 'FPW', 'care boxes labelled');
   await p.evaluate(() => { prefs.newsV = 0; draw(); }); assert.ok((await p.textContent('.tour')).includes("What's new"), 'notes show when unseen'); await p.click('[data-news="close"]'); assert.ok(!(await p.$('.tour')), 'notes close');
   await p.evaluate(() => { location.reload(); }); await p.waitForTimeout(500); assert.ok(!(await p.$('.tour')), 'notes stay closed after reload');
-  await p.click('[data-tab="play"]'); await p.click('[data-seg="p:set"]'); await p.click('[data-news="open"]'); assert.ok((await p.textContent('.tour')).includes('8 Dec'), 'reopen shows older notes'); await p.click('[data-news="close"]');
+  await p.click('[data-tab="play"]'); await p.click('[data-seg="p:set"]'); await p.click('[data-news="open"]'); assert.ok((await p.textContent('.tour')).includes('9 Dec'), 'reopen shows older notes'); await p.click('[data-news="close"]');
   if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/news.png' });
   for (const t of ['pet', 'garden', 'play', 'wardrobe', 'friends']) { await p.click(`[data-tab="${t}"]`); await p.waitForTimeout(150); assert.ok((await p.textContent('#app')).length > 50, t); }
   await p.click('[data-tab="garden"]'); await p.click('[data-seg="x:gar"]'); await p.click('[data-seed="daisy"]'); await p.click('[data-plot="0"]'); assert.ok(await p.$('.gp:not(.ripe):not(.lock) small'), 'planted'); await p.click('[data-ing="daisy"]').catch(() => {});
