@@ -18,10 +18,10 @@ function friendView(f) {
   const { s, m, room } = pose(f.pet), b = Life.bday(f.pet, Date.now()), tricks = f.pet.tricks || [], hug = needsHug(f);
   return `<div class="backrow"><button class="chip" data-a="back">&lt; Friends</button><span>Lv ${f.pet.lv} · seen ${ago(f.pet.t)}</span></div>
   <div class="top"><h1>${esc(who(f))}</h1><span>with ${esc(f.pet.name)} the ${nm(s.species).toLowerCase()}</span></div>
-  <div class="lcd room"><div class="pet ${m}${showT ? ' t-' + showT : ''}">${room}</div></div>
+  ${win('visit.room', `<div class="lcd room"><div class="pet ${m}${showT ? ' t-' + showT : ''}">${room}</div></div>`, true)}
   <p class="say bub" aria-live="polite">${msg || esc(Pet.status(s))}</p>${moodOf(f.pet) ? `<p class="say">${moodDot(f.pet)} ${esc(who(f))} is ${NMOOD[moodOf(f.pet)]} today.</p>` : ''}
   ${(f.pet.pals || []).length ? `<h2 class="grp">Their other pets</h2><div class="pals">${f.pet.pals.map(p => `<div>${miniPet(p)}<small>${esc(p.name)}</small></div>`).join('')}</div>` : ''}
-  <div class="bars">${bars(s)}</div>
+  ${win('needs.dat', `<div class="bars">${bars(s)}</div>`)}
   <div class="btns"><button data-a="hug"${hug ? ' class="ask"' : ''}>${ic('heart')}<span>Hug</span></button><button data-a="wave">${ic('flower')}<span>Wave</span></button><button data-a="snack">${ic('feed')}<span>Snack</span></button><button data-a="cheer">${ic('star')}<span>Cheer</span></button></div>
   ${hug ? `<p class="say">${esc(who(f))}'s pet could use a hug.</p>` : ''}
   ${Net.open() ? `<div class="chips" style="margin-top:10px"><button class="chip" data-a="blk">Block ${esc(who(f))}</button><button class="chip" data-a="rpt">Report</button></div>` : ''}

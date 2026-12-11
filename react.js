@@ -114,9 +114,9 @@ const ARW = ['...#...', '..###..', '.#####.', '#######', '..###..', '..###..', '
 const arrow = d => { const g = ARW.map(r => [...r]), rot = { U: 0, R: 1, D: 2, L: 3 }[d]; let m = g; for (let k = 0; k < rot; k++) m = m[0].map((_, x) => m.map(r => r[x]).reverse()); return `<svg class="aw" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-label="${{ U: 'up', D: 'down', L: 'left', R: 'right' }[d]}">${m.map((r, y) => r.map((c, x) => c === '#' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : '').join('')).join('')}</svg>`; };
 function trainView() {
   const T = train, L = Life.SEQ[T.id], sg = Pet.stage(st, Date.now()), got = (st.trick || {})[T.id] || 0;
-  if (T.done) return `<h1>${Life.TRICKS[T.id]}</h1><div class="lcd room"><div class="pet happy t-${T.id}">${roomView(st, 'happy', sg, true)}${fxHtml()}</div></div><p class="say bub">${esc(T.msg)}</p><button class="big" data-a="trainquit">Done</button>`;
+  if (T.done) return `<h1>${Life.TRICKS[T.id]}</h1>${win('trick.exe', `<div class="lcd room"><div class="pet happy t-${T.id}">${roomView(st, 'happy', sg, true)}${fxHtml()}</div></div>`, true)}<p class="say bub">${esc(T.msg)}</p><button class="big" data-a="trainquit">Done</button>`;
   return `<h1>${Life.TRICKS[T.id]}</h1><p class="say bub" aria-live="polite">Swipe the arrows in order. A wrong swipe starts over. Lesson ${got + 1} of ${Life.NEED}.</p>
-  <div class="lcd room"><div class="pet happy${T.hop ? ' t-hop' : ''}">${roomView(st, 'happy', sg, true)}</div></div>
+  ${win('trick.exe', `<div class="lcd room"><div class="pet happy${T.hop ? ' t-hop' : ''}">${roomView(st, 'happy', sg, true)}</div></div>`, true)}
   <div class="seq${T.bad ? ' bad' : ''}">${[...L].map((d, i) => `<span class="${i < T.i ? 'ok' : i === T.i ? 'now' : ''}">${arrow(d)}</span>`).join('')}</div>
   <div class="pad" id="pad" role="application" aria-label="Swipe pad">Swipe here</div>
   <div class="dpad">${['L', 'U', 'D', 'R'].map(d => `<button class="chip" data-a="sw" data-d="${d}" aria-label="${{ U: 'Up', D: 'Down', L: 'Left', R: 'Right' }[d]}">${arrow(d)}</button>`).join('')}</div>

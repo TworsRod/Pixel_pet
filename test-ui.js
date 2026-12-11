@@ -9,6 +9,10 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   await p.goto('http://localhost:8131/'); await p.evaluate(v => { localStorage.setItem('pixelpet.v1', v); localStorage.setItem('pixelpet.net', '{"id":"me","key":"k"}'); }, JSON.stringify(pet)); await p.reload(); await p.waitForTimeout(1200);
   assert.ok(await p.$('.tour'), 'tour shows first time'); await p.click('[data-tour="next"]'); await p.click('[data-tour="back"]'); await p.click('[data-tour="skip"]'); await p.waitForTimeout(150); assert.ok(!(await p.$('.tour')), 'tour closes');
   // patch notes: shown once when there is a newer version, closable, reopenable from Play > Help; hud boxes are labelled
+  // The look: panels sit in windows, the pixel fonts load, and Calm mode stops the window pop-in.
+  assert.deepStrictEqual(await p.evaluate(async () => { await document.fonts.ready; const anim = () => getComputedStyle(document.querySelector('.win')).animationName, on = anim(); document.documentElement.classList.add('calm'); const off = anim(); document.documentElement.classList.remove('calm');
+    await Promise.all(['8px PressStart', '16px VT323', '700 16px Nunito'].map(f => document.fonts.load(f)));
+    return [document.querySelectorAll('.win').length >= 3, on, off, [...document.fonts].filter(f => /PressStart|VT323|Nunito/.test(f.family) && f.status === 'loaded').length]; }), [true, 'spawn', 'none', 3], 'windows, fonts and calm mode');
   assert.ok(!(await p.$('.tour')), 'no notes after skipping the tour'); assert.strictEqual(await p.$$eval('.qs i', e => e.map(x => x.textContent).join('')), 'FPW', 'care boxes labelled');
   await p.evaluate(() => { prefs.newsV = 0; draw(); }); assert.ok((await p.textContent('.tour')).includes("What's new"), 'notes show when unseen'); await p.click('[data-news="close"]'); assert.ok(!(await p.$('.tour')), 'notes close');
   await p.evaluate(() => { location.reload(); }); await p.waitForTimeout(500); assert.ok(!(await p.$('.tour')), 'notes stay closed after reload');

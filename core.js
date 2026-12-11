@@ -31,6 +31,7 @@ const cleanFin = f => /^f[1-6]$/.test(f || '') ? f : '';
 const filt = (d, f) => [Sprites.cleanDye(d) ? `hue-rotate(${(d.slice(1) * 37) % 360}deg)` : '', cleanFin(f) ? FINCSS[+f.slice(1)] : ''].filter(Boolean).join(' ');
 const tint = (markup, p, body) => (markup += body ? markOver(p, body) : '', filt(p.dye, p.finish)) ? `<g style="filter:${filt(p.dye, p.finish)}">${markup}</g>` : markup;
 // A pet that is out on a trip is left out of the room (friends' rooms look empty); `show` keeps it in, for our own Wardrobe and room photo.
+const win = (title, html, room) => `<section class="win${room ? ' room' : ''}"><div class="bar" aria-hidden="true"><span>${title}</span><i></i></div>${html}</section>`;
 const roomView = (p, mood, stage, own, show) => {
   const l = look(p, stage), me = own === true || own === 'snap', b = (Micro.has(p.buddy) ? `<g class="mb">${Micro.svg(p.buddy, 36, 34, 1)}</g>` : '') + (me ? visitMarkup() + wildMarkup() : '') + formMarkup(l.fm);
   return Sprites.scene(roomFor(p), p.trip && !show ? '' : tint(Sprites.inner(l.sp, mood, l.k, p.wear, l.form), p, () => Sprites.inner(l.sp, mood, l.k, {}, l.form)), b).replace(/<\/svg>$/, skyMarkup(own === 'snap') + (Life.bday(p, Date.now()) ? confetti() : '') + '</svg>');

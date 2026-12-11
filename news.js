@@ -1,5 +1,6 @@
 // Patch notes. Add a new entry at the TOP for every update (bump v by 1): players see it once as "What's new", and can reopen it from Play > Help.
 const CHANGES = [
+  { v: 21, d: '11 Dec', items: ['New look: little desktop windows, new pixel fonts, grid paper and a few sparkles.'] },
   { v: 20, d: '10 Dec', items: ['Fixed: restoring while a new egg waits no longer copies your pet or loses the egg.', 'Fixed: the dressed-up sticker and days together count all your pets.'] },
   { v: 19, d: '10 Dec', items: ['New Your pets screen: a card for each pet, with switch, release and adopt (All pets on Home).', 'Fixed: friends no longer lose sight of you while a new egg is waiting.'] },
   { v: 18, d: '10 Dec', items: ['Fixed: items worn by any of your pets can no longer be swapped away.'] },
