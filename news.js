@@ -1,5 +1,9 @@
 // Patch notes. Add a new entry at the TOP for every update (bump v by 1): players see it once as "What's new", and can reopen it from Play > Help.
 const CHANGES = [
+  { v: 25, d: '11 Dec', items: ['Fixed: stretched-looking text. Headings and buttons use a narrower pixel font and the speech bubbles use the normal round font again.'] },
+  { v: 24, d: '11 Dec', items: ['New: Cancel outing, under the outing window on Home, calls your pet back early (no coins or finds, and the trip is not used up).', 'Fixed: your pet can no longer go to sleep while it is out on an outing.'] },
+  { v: 23, d: '11 Dec', items: ['The name box on Home and in Settings now says what it is for when it is empty.'] },
+  { v: 22, d: '11 Dec', items: ['Fixed: the scenery on a trip no longer jumps back and forth.', 'Fixed: your pet in the Garden now turns round at the end instead of walking backwards.'] },
   { v: 21, d: '11 Dec', items: ['New look: little desktop windows, new pixel fonts, grid paper and a few sparkles.'] },
   { v: 20, d: '10 Dec', items: ['Fixed: restoring while a new egg waits no longer copies your pet or loses the egg.', 'Fixed: the dressed-up sticker and days together count all your pets.'] },
   { v: 19, d: '10 Dec', items: ['New Your pets screen: a card for each pet, with switch, release and adopt (All pets on Home).', 'Fixed: friends no longer lose sight of you while a new egg is waiting.'] },

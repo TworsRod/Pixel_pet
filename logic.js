@@ -18,7 +18,7 @@
   // Why a care action is refused right now ('' = fine). Each button only works when it actually helps, so it can't be mashed for coins:
   // feed/play/wash need the stat below 90, sleep needs energy below 80 and lasts until energy is back to 90 (it auto-wakes at 100).
   const why = (s, a) => a === 'feed' ? (s.hunger >= 90 ? 'Not hungry yet' : '') : a === 'play' ? (s.energy < 20 ? 'Too tired to play' : s.fun >= 90 ? 'Already had loads of fun, try later' : '')
-    : a === 'wash' ? (s.clean >= 90 ? 'Already squeaky clean' : '') : a === 'sleep' ? (s.asleep ? (s.energy < 90 ? 'Still sleepy, let them rest a bit more' : '') : s.energy >= 80 ? 'Not sleepy yet' : '') : '';
+    : a === 'wash' ? (s.clean >= 90 ? 'Already squeaky clean' : '') : a === 'sleep' ? (s.trip ? 'Out on an outing, back soon' : s.asleep ? (s.energy < 90 ? 'Still sleepy, let them rest a bit more' : '') : s.energy >= 80 ? 'Not sleepy yet' : '') : '';
   function act1(s0, a, now) {
     const s = decay(s0, now), clamp = v => lim(v, s.hardcore);
     if (s.asleep && a !== 'sleep') return { s, msg: 'Shh, sleeping' };
@@ -98,6 +98,8 @@
     const d = dayKey(now), ad = Object.assign({ day: d }, s.advDay && s.advDay.day === d ? s.advDay : {}); ad[id] = (ad[id] || 0) + 1;
     return { s: Object.assign({}, s, { advDay: ad, trip: { id, end: now + ADV[id].mins * 60000 } }), ok: true, msg: s.name + ' set off to the ' + ADV[id].name.toLowerCase() };
   }
+  // Calling the pet home early: no coins or finds, and the day's trip is not used up.
+  function cancel(s) { if (!s.trip) return s; const n = Object.assign({}, s), id = s.trip.id; delete n.trip; if (s.advDay && s.advDay[id] > 0) n.advDay = Object.assign({}, s.advDay, { [id]: s.advDay[id] - 1 }); return n; }
   // rnd is a 0..1 function so tests can fix the dice.
   function collect(s, now, micro, rnd) {
     if (!s.trip || s.trip.end > now) return { s, ok: false, msg: '' };
@@ -210,6 +212,6 @@
   const NEED = { hunger: 'is hungry', fun: 'is bored', energy: 'is sleepy', clean: 'is a bit grubby' };
   const status = s => { if (s.asleep) return s.name + ' is asleep'; const k = Object.keys(NEED).reduce((a, b) => s[a] <= s[b] ? a : b); return s[k] < 40 ? s.name + ' ' + NEED[k] : s.name + ' ' + { greedy: 'is dreaming about snacks', sleepy: 'is yawning happily', playful: 'wants to play', shy: 'is peeking out from behind the plant' }[quirkOf(s)]; };
 
-  const api = { tripsLeft, why, PER, title, LVL, TIER, TIERLV, ROLL, roll, MOODS, openBox, LOGIN, loginState, claimLogin, checkin, visitor, note, FOCUS, FRATE, FCAP, focusStart, focusDone, gameDone, grantCoins, monthly, monthKey, askHug, QUIRKS, quirkOf, FORMS, form, EVGOAL, EVENTS, eventNow, claimEvent, wild, CARDS, ADV, go, collect, earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
+  const api = { tripsLeft, why, PER, title, LVL, TIER, TIERLV, ROLL, roll, MOODS, openBox, LOGIN, loginState, claimLogin, checkin, visitor, note, FOCUS, FRATE, FCAP, focusStart, focusDone, gameDone, grantCoins, monthly, monthKey, askHug, QUIRKS, quirkOf, FORMS, form, EVGOAL, EVENTS, eventNow, claimEvent, wild, CARDS, ADV, go, cancel, collect, earn, buy, QUESTS, dayKey, gift, decay, act, stage, mood, status, fresh };
   if (typeof module !== 'undefined') module.exports = api; else root.Pet = api;
 })(this);

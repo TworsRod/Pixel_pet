@@ -23,9 +23,9 @@ function sceneSvg(k, layer) { const S = SCENE[k]; return `<svg viewBox="0 0 96 3
 const walkPet = () => { const l = look(st, Pet.stage(st, Date.now())); return Sprites.render(l.sp, 'happy', 1, st.wear, l.form); };
 function tripLeft() { const left = Math.max(0, Math.ceil((st.trip.end - Date.now()) / 60000)); return { left, txt: 'Back in ' + (left >= 60 ? Math.floor(left / 60) + ' h ' + (left % 60) + ' min' : left + ' min'), pc: Math.max(0, Math.min(100, Math.round(100 - left / Pet.ADV[st.trip.id].mins * 100))) }; }
 function tripScene() {
-  const k = st.trip.id, a = Pet.ADV[k], T = tripLeft(), ph = d => `animation-delay:-${((Date.now() / 1000) % d).toFixed(2)}s`, night = k === 'camp';
+  const k = st.trip.id, a = Pet.ADV[k], T = tripLeft(), night = k === 'camp';
   return `<div class="lcd scene sc-${k}"><div class="sky" style="background:linear-gradient(#0000,#0000),repeating-linear-gradient(${SCENE[k].sky[0]} 0 14%,${SCENE[k].sky[1]} 14% 28%)">${night ? `<svg viewBox="0 0 48 30" preserveAspectRatio="none" shape-rendering="crispEdges">${STARS.map(([x, y]) => R(x, y, 1, 1, '#fff')).join('')}${R(38, 4, 4, 4, '#fff2b8')}${R(39, 3, 2, 1, '#fff2b8')}</svg>` : `<i class="cld"></i><i class="cld c2"></i>`}</div>
-  <div class="lay far" style="${ph(36)}">${sceneSvg(k, 'far')}</div><div class="lay near" style="${ph(12)}">${sceneSvg(k, 'near')}</div>
+  <div class="lay far">${sceneSvg(k, 'far')}</div><div class="lay near">${sceneSvg(k, 'near')}</div>
   <div class="walker" style="filter:${filt(st.dye, st.finish) || 'none'}">${walkPet()}</div>
   <div class="tag"><b>${esc(st.name)} is at the ${a.name.toLowerCase()}</b><span id="tt">${T.txt}</span></div><div class="tbar"><i id="tp" style="width:${T.pc}%"></i></div></div>`;
 }
