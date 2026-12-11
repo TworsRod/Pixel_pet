@@ -27,6 +27,7 @@ The Street shows the 60 most recently active players plus anyone you follow; the
 
 ## What's new
 
+- **Name box hint (no script change).** The empty name box shows "Your name" as a hint. Patch note v23, cache v71. **What you do:** nothing.
 - **Trip scenery fix (no script change).** The moving background on a trip no longer jumps back and forth, and the pet in the Garden turns round instead of walking backwards. Patch note v22, cache v70. **What you do:** nothing.
 - **New look (Y2K).** Windows with title bars, hard shadows, grid background, Press Start 2P, Nunito and VT323 fonts (in `fonts/`, SIL Open Font Licence). No new script change. Patch note v21, cache v69.
 

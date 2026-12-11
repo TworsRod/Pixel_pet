@@ -1,5 +1,6 @@
 // Patch notes. Add a new entry at the TOP for every update (bump v by 1): players see it once as "What's new", and can reopen it from Play > Help.
 const CHANGES = [
+  { v: 23, d: '11 Dec', items: ['The name box on Home and in Settings now says what it is for when it is empty.'] },
   { v: 22, d: '11 Dec', items: ['Fixed: the scenery on a trip no longer jumps back and forth.', 'Fixed: your pet in the Garden now turns round at the end instead of walking backwards.'] },
   { v: 21, d: '11 Dec', items: ['New look: little desktop windows, new pixel fonts, grid paper and a few sparkles.'] },
   { v: 20, d: '10 Dec', items: ['Fixed: restoring while a new egg waits no longer copies your pet or loses the egg.', 'Fixed: the dressed-up sticker and days together count all your pets.'] },
