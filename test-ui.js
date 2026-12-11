@@ -159,6 +159,8 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
   assert.ok(await p.evaluate(() => { const had = prefs.big; prefs.big = true; applyPrefs(); const c = getComputedStyle(document.documentElement), ok = c.boxShadow === 'none' && c.marginTop === '0px'; prefs.big = had; applyPrefs(); return ok; }), 'Bigger text does not style the page as a button');
   // small phones and long names: no tab may scroll sideways
   await p.setViewportSize({ width: 320, height: 700 }); await p.reload(); await p.waitForTimeout(900);
-  for (const t of ['pet', 'garden', 'play', 'wardrobe', 'friends']) { await p.evaluate(v => { tab = v; st.name = 'Wwwwwwwwwwww'; draw(); }, t); await p.waitForTimeout(300); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll at 320: ' + t); }
+  for (const t of ['pet', 'garden', 'play', 'wardrobe', 'friends']) { await p.evaluate(v => { tab = v; st.name = friends[0].nick = friends[0].pet.name = 'Wwwwwwwwwwww'; draw(); }, t); await p.waitForTimeout(300); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll at 320: ' + t); }
+  assert.ok(await p.$$eval('.map text', e => e.every(x => x.textContent.length <= 9)), 'map names are shortened to fit between houses');
+  await p.click('[data-seg="f:board"]'); await p.waitForTimeout(300); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll at 320: leaderboard');
   console.log('ui ok'); await b.close(); srv.kill();
 })().catch(e => { console.error(e); process.exit(1); });
