@@ -47,7 +47,7 @@ console.log('wardrobe ok');
   let s = A.fresh('corgi', '#8a63e8', 'T', n); s.hatchedAt = n;
   const r = A.go(s, 'garden', n); if (!r.ok || A.go(r.s, 'beach', n).ok) throw new Error('go');
   if (A.collect(r.s, n + 60000, M.ids, () => 0).ok) throw new Error('early');
-  { const x = A.cancel(r.s); if (x.trip || A.act(r.s, 'sleep', n).s.asleep || !A.act(r.s, 'sleep', n).msg || A.tripsLeft(x, 'garden', n) !== A.tripsLeft(s, 'garden', n) || !A.go(x, 'garden', n).ok) throw new Error('cancel / no sleep on a trip'); }
+  { const x = A.cancel(r.s); if (x.trip || A.act(r.s, 'sleep', n).s.asleep || A.act(r.s, 'feed', n).s.hunger > r.s.hunger ||  !A.act(r.s, 'sleep', n).msg || A.tripsLeft(x, 'garden', n) !== A.tripsLeft(s, 'garden', n) || !A.go(x, 'garden', n).ok) throw new Error('cancel / no sleep on a trip'); }
   const c = A.collect(r.s, n + 16 * 60000, M.ids, () => 0); if (!c.ok || c.s.trip || c.found !== M.ids[0] || c.gain !== 2 || c.s.micro.length !== 1) throw new Error('collect');
   console.log('adventures ok');
 }

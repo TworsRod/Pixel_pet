@@ -42,6 +42,7 @@ function arcStart(kind) {
   arcStop(); game = { kind, cv: true, score: 0, bubbles: [], items: [], pt: [], fl: [], t: 0, spawn: 0, combo: 0, lastPop: -9, shake: 0, lives: 3, px: AW / 2, tx: AW / 2, hit: 0, slow: 0, rg: [], dur: kind === 'pop' ? 20 : 30 };
   if (kind === 'catch') loadPet(); if (kind === 'fish') fishInit(game);
   draw(); // arcMount runs from draw
+  const gc = document.getElementById('gc'); if (gc) gc.scrollIntoView({ block: 'center' }); // keep the whole game clear of the tab bar
 }
 function arcMount() {
   const cv = document.getElementById('gc'); if (!cv || !game || !game.cv) return; const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; const G = game;

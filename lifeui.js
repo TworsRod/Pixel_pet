@@ -61,7 +61,7 @@ function lifeClick(d) {
   if (d.seed) { selSeed = selSeed === d.seed ? '' : d.seed; draw(); return true; }
   if (d.plot !== undefined) {
     const i = +d.plot, p = (st.garden || [])[i], now = Date.now();
-    if (p) { const r = Life.harvest(st, i, now, Math.random); if (r.ok) { st = r.s; msg = 'Harvested ' + r.n + ' ' + Life.ING[r.seed].toLowerCase() + '!'; jot('Harvested ' + Life.ING[r.seed].toLowerCase()); Sfx.play('ok'); save(); } else msg = 'Not ready yet, ' + left(p.t + Life.SEEDS[p.seed] * 36e5 - now) + ' to go'; }
+    if (p) { const r = Life.harvest(st, i, now, Math.random); if (r.ok) { st = r.s; msg = 'Harvested ' + Life.ING[r.seed].toLowerCase() + ' ×' + r.n + '!'; jot('Harvested ' + Life.ING[r.seed].toLowerCase()); Sfx.play('ok'); save(); } else msg = 'Not ready yet, ' + left(p.t + Life.SEEDS[p.seed] * 36e5 - now) + ' to go'; }
     else if (selSeed) { const r = Life.plant(st, i, selSeed, now, Pet.LVL(st.xp)); if (r.ok) { st = r.s; msg = 'Planted ' + Life.ING[selSeed].toLowerCase() + '. See you in ' + Life.SEEDS[selSeed] + ' hours.'; if (!(st.seeds[selSeed] > 0)) selSeed = ''; Sfx.play('ok'); save(); } }
     else msg = 'Pick a seed first'; draw(); return true;
   }

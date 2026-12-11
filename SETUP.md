@@ -27,6 +27,7 @@ The Street shows the 60 most recently active players plus anyone you follow; the
 
 ## What's new
 
+- **Walkthrough fixes (no script change).** No care actions while out on an outing; games scroll into view; Memory match has a Stop button; backup file buttons show before joining a group; How to play text corrected (Garden is under Explore, tricks are in Play). Patch note v26, cache v74. **What you do:** nothing.
 - **Text no longer stretched (no script change).** Headings and buttons use Pixelify Sans instead of the very wide Press Start 2P; speech bubbles use Nunito instead of the tall VT323 (both old font files removed). Patch note v25, cache v73. **What you do:** nothing.
 - **Cancel outing, and no sleeping on a trip (no script change).** A Cancel outing button sits under the outing window on Home. Patch note v24, cache v72. **What you do:** nothing.
 - **Name box hint (no script change).** The empty name box shows "Your name" as a hint. Patch note v23, cache v71. **What you do:** nothing.
