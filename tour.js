@@ -6,7 +6,7 @@ const TOUR = [
   ['sprout', 'Garden and cooking', 'Adventures bring home seeds and ingredients. Plant seeds in Explore > Garden, harvest later, then mix two ingredients into a dish your pet loves.'],
   ['star', 'Games, fishing and tricks', 'The Play tab has mini-games and fishing for the museum shelf. Teach tricks in the Play tab and your pet can show them off to friends.'],
   ['heart', 'Friends', 'Friends play together in one shared group. Type the group code you were given and you will see each other. Then you can visit rooms, send hugs and postcards, swap spare items and answer the question of the day together.'],
-  ['flower', 'Little extras', 'Open the daily gift box, check in with your mood, and read the weekly letter from your pet. Seasonal events and birthdays pop up on their own.'],
+  ['flower', 'Little extras', 'Keep your login streak going, check in with your mood, and read the weekly letter from your pet. Seasonal events and birthdays pop up on their own.'],
   ['shell', 'Your data', 'Everything is saved on your phone. In the Friends tab you will find a backup file to download, and once you join a group, a recovery code. Keep one somewhere safe in case you switch phones.']
 ];
 const tour = (() => {

@@ -104,7 +104,7 @@ button{font:inherit;color:inherit;cursor:pointer;border-radius:0}
 .tcard{padding:20px 18px;max-width:380px;width:100%;text-align:center}.tcard h1{margin:10px 0 6px}.tcard p{margin:0 0 14px}
 .tdots{display:flex;gap:8px;justify-content:center;margin-bottom:14px}.tdots i{width:10px;height:10px;background:var(--panel2);box-shadow:0 0 0 2px var(--ink)}.tdots i.on{background:var(--gold)}
 .trow{display:flex;gap:12px;justify-content:space-between;align-items:center}.trow .big{width:auto;flex:1;margin:0}.trow .chip{min-width:84px}
-html.big body{zoom:1.15}
+html.bigtext body{zoom:1.15}
 button:focus-visible,input:focus-visible,select:focus-visible,[role=button]:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
 .calm *,.calm *::before,.calm *::after{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:no-preference){.pet.happy .eyes,.pet.sad .eyes,.mini .eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}.pet.happy svg,.pet.sad svg{animation:bob 1.2s steps(2) infinite}@keyframes bob{50%{transform:translateY(-4%)}}.pet.happy .pb,.pet.sad .pb{animation:bob2 1.2s steps(2) infinite}@keyframes bob2{50%{transform:translateY(-.8px)}}.lcd.room .pet.happy svg,.lcd.room .pet.sad svg{animation:none}.trk.low i{animation:lowb 1.4s steps(2) infinite}@keyframes lowb{50%{opacity:.55}}}
@@ -295,3 +295,18 @@ html:not(.calm) h1::after,html:not(.calm) .win.room::after{animation:twinkle 3s 
 .win .scene{margin:0;box-shadow:none}
 .tcard h1,.panel h1{text-shadow:none}
 @media(max-width:340px){.tabs{padding-left:2px;padding-right:2px}.tabs button{font-size:12px}.cal{gap:4px}.lc,.lc small{font-size:11px}.lc b{font-size:13px}}
+
+/* long names and 320px phones: wrap instead of clipping */
+.hud .lv small{white-space:normal}
+.chips.pl{flex-wrap:wrap;overflow:visible}
+.flist,.rows{grid-template-columns:minmax(0,1fr)}
+.fr{grid-template-columns:76px minmax(0,1fr) auto}.rw{grid-template-columns:40px minmax(0,1fr) auto}.lbr{grid-template-columns:34px 52px minmax(0,1fr)}
+.fr,.rw,.lbr,.fs{overflow-wrap:anywhere}
+.scene .tag{flex-wrap:wrap}.scene .tag span{white-space:nowrap}.scene .tag b{min-width:0;overflow-wrap:anywhere}
+.pcard .who>*{min-width:0;overflow-wrap:anywhere}
+@media(max-width:340px){.seg button{font-size:13px;padding:0 2px}.seg button+button{margin-left:8px}.stks{gap:8px}.sk{font-size:12px;padding:8px 2px}.chip.it{font-size:15px}.gp small{font-size:13px}}
+/* Bigger text zooms 1.15, so let every grid column shrink */
+.pick{grid-template-columns:repeat(3,minmax(0,1fr))}.stks{grid-template-columns:repeat(4,minmax(0,1fr))}.btns{grid-template-columns:repeat(4,minmax(0,1fr))}.btns.two{grid-template-columns:repeat(2,minmax(0,1fr))}.btns.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+h1,.top,.sp,.sk,.hud .lv,.chip.it{overflow-wrap:anywhere}
+.tcard h1::after{display:none}
+@media(max-width:340px){html.bigtext .seg button{font-size:11px;padding:0}html.bigtext .seg button+button{margin-left:6px}html.bigtext .hud{gap:6px;padding:8px}html.bigtext .hud .lv{font-size:14px}html.bigtext .sp{font-size:14px}html.bigtext .sk{font-size:11px}}

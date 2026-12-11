@@ -155,5 +155,10 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
     const states = [{}, { asleep: true }, { hunger: 5 }, { fun: 5 }, { energy: 5 }, { clean: 5 }, { focus: { end: T + 9e9 } }, ...Object.keys(Pet.ADV).map(t => ({ trip: { id: t } }))];
     for (const x of states) { st = Object.assign({}, keep, { species: id, asleep: false, trip: null, focus: null, hunger: 80, fun: 80, energy: 80, clean: 80 }, x); for (let i = 0; i < 400; i++) { const l = petSays(T + i * 3e4); if (/\b(paws?|fur)\b|feathers or feathers/.test(l)) bad.push(l); } }
     st = keep; return bad.slice(0, 5); });
-  assert.deepStrictEqual(bird, [], 'birds are never given paws or fur'); console.log('ui ok'); await b.close(); srv.kill();
+  assert.deepStrictEqual(bird, [], 'birds are never given paws or fur');
+  assert.ok(await p.evaluate(() => { const had = prefs.big; prefs.big = true; applyPrefs(); const c = getComputedStyle(document.documentElement), ok = c.boxShadow === 'none' && c.marginTop === '0px'; prefs.big = had; applyPrefs(); return ok; }), 'Bigger text does not style the page as a button');
+  // small phones and long names: no tab may scroll sideways
+  await p.setViewportSize({ width: 320, height: 700 }); await p.reload(); await p.waitForTimeout(900);
+  for (const t of ['pet', 'garden', 'play', 'wardrobe', 'friends']) { await p.evaluate(v => { tab = v; st.name = 'Wwwwwwwwwwww'; draw(); }, t); await p.waitForTimeout(300); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll at 320: ' + t); }
+  console.log('ui ok'); await b.close(); srv.kill();
 })().catch(e => { console.error(e); process.exit(1); });
