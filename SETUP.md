@@ -27,10 +27,11 @@ The Street shows the 60 most recently active players plus anyone you follow; the
 
 ## What's new
 
+- **Text no longer stretched (no script change).** Headings and buttons use Pixelify Sans instead of the very wide Press Start 2P; speech bubbles use Nunito instead of the tall VT323 (both old font files removed). Patch note v25, cache v73. **What you do:** nothing.
 - **Cancel outing, and no sleeping on a trip (no script change).** A Cancel outing button sits under the outing window on Home. Patch note v24, cache v72. **What you do:** nothing.
 - **Name box hint (no script change).** The empty name box shows "Your name" as a hint. Patch note v23, cache v71. **What you do:** nothing.
 - **Trip scenery fix (no script change).** The moving background on a trip no longer jumps back and forth, and the pet in the Garden turns round instead of walking backwards. Patch note v22, cache v70. **What you do:** nothing.
-- **New look (Y2K).** Windows with title bars, hard shadows, grid background, Press Start 2P, Nunito and VT323 fonts (in `fonts/`, SIL Open Font Licence). No new script change. Patch note v21, cache v69.
+- **New look (Y2K).** Windows with title bars, hard shadows, grid background, Pixelify Sans and Nunito fonts (in `fonts/`, SIL Open Font Licence). No new script change. Patch note v21, cache v69.
 
 - **Bug sweep.** Restore during an unhatched egg, sticker and day counts across pets, release, unused code removed. No new script change. Patch note v20, cache v68.
 
