@@ -3,11 +3,11 @@ const TOUR = [
   ['home', 'Meet your pet', 'Feed, play, wash and let it sleep from the Home tab. The four bars slowly drop, but nothing ever dies or gets sick. Come back whenever you like.'],
   ['star', 'Coins and levels', 'Caring for your pet, quests, games and focus time earn coins. Coins also fill your level bar. Levels never run out and unlock new colours, rooms and plots.'],
   ['hat', 'Wardrobe and rooms', 'Spend coins on hats, furniture and wallpaper. Drag free decor around the room in the Wardrobe tab. From level 5 you unlock a yard, then a bedroom and a rooftop.'],
-  ['sprout', 'Garden and cooking', 'Adventures bring home seeds and ingredients. Plant seeds in the Garden tab, harvest later, then mix two ingredients into a dish your pet loves.'],
-  ['star', 'Games, fishing and tricks', 'The Play tab has mini-games and fishing for the museum shelf. Practise tricks on the Home tab and your pet can show them off to friends.'],
+  ['sprout', 'Garden and cooking', 'Adventures bring home seeds and ingredients. Plant seeds in Explore > Garden, harvest later, then mix two ingredients into a dish your pet loves.'],
+  ['star', 'Games, fishing and tricks', 'The Play tab has mini-games and fishing for the museum shelf. Teach tricks in the Play tab and your pet can show them off to friends.'],
   ['heart', 'Friends', 'Friends play together in one shared group. Type the group code you were given and you will see each other. Then you can visit rooms, send hugs and postcards, swap spare items and answer the question of the day together.'],
   ['flower', 'Little extras', 'Open the daily gift box, check in with your mood, and read the weekly letter from your pet. Seasonal events and birthdays pop up on their own.'],
-  ['shell', 'Your data', 'Everything is saved on your phone. In Friends > Backup you will find a recovery code and a backup file, so keep one somewhere safe in case you switch phones.']
+  ['shell', 'Your data', 'Everything is saved on your phone. In the Friends tab you will find a backup file to download, and once you join a group, a recovery code. Keep one somewhere safe in case you switch phones.']
 ];
 const tour = (() => {
   let i = 0, open = false;

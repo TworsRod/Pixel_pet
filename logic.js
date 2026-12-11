@@ -17,8 +17,8 @@
 
   // Why a care action is refused right now ('' = fine). Each button only works when it actually helps, so it can't be mashed for coins:
   // feed/play/wash need the stat below 90, sleep needs energy below 80 and lasts until energy is back to 90 (it auto-wakes at 100).
-  const why = (s, a) => a === 'feed' ? (s.hunger >= 90 ? 'Not hungry yet' : '') : a === 'play' ? (s.energy < 20 ? 'Too tired to play' : s.fun >= 90 ? 'Already had loads of fun, try later' : '')
-    : a === 'wash' ? (s.clean >= 90 ? 'Already squeaky clean' : '') : a === 'sleep' ? (s.trip ? 'Out on an outing, back soon' : s.asleep ? (s.energy < 90 ? 'Still sleepy, let them rest a bit more' : '') : s.energy >= 80 ? 'Not sleepy yet' : '') : '';
+  const why = (s, a) => s.trip ? 'Out on an outing, back soon' : a === 'feed' ? (s.hunger >= 90 ? 'Not hungry yet' : '') : a === 'play' ? (s.energy < 20 ? 'Too tired to play' : s.fun >= 90 ? 'Already had loads of fun, try later' : '')
+    : a === 'wash' ? (s.clean >= 90 ? 'Already squeaky clean' : '') : a === 'sleep' ? (s.asleep ? (s.energy < 90 ? 'Still sleepy, let them rest a bit more' : '') : s.energy >= 80 ? 'Not sleepy yet' : '') : '';
   function act1(s0, a, now) {
     const s = decay(s0, now), clamp = v => lim(v, s.hardcore);
     if (s.asleep && a !== 'sleep') return { s, msg: 'Shh, sleeping' };
