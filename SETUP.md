@@ -27,6 +27,7 @@ The Street shows the 60 most recently active players plus anyone you follow; the
 
 ## What's new
 
+- **Trip scenery fix (no script change).** The moving background on a trip no longer jumps back and forth. Patch note v22, cache v70. **What you do:** nothing.
 - **New look (Y2K).** Windows with title bars, hard shadows, grid background, Press Start 2P, Nunito and VT323 fonts (in `fonts/`, SIL Open Font Licence). No new script change. Patch note v21, cache v69.
 
 - **Bug sweep.** Restore during an unhatched egg, sticker and day counts across pets, release, unused code removed. No new script change. Patch note v20, cache v68.
