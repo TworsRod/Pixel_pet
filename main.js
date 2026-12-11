@@ -27,7 +27,7 @@ function view0() {
   if (tab === 'wardrobe') return wardrobeView();
   const m = Pet.mood(st), sg = Pet.stage(st, now);
   return `<div class="top"><h1>${esc(st.name)}</h1><span>${nm(st.species)} · ${sg}${look(st, sg).fm ? ' · ' + Pet.FORMS[look(st, sg).fm].toLowerCase() : ''} · ${Pet.quirkOf(st)}</span></div>${petChips()}${questBar()}${Net.joined() && !st.owner ? `<label class="nm">Your name, so friends know it is you<input id="own" placeholder="Your name" maxlength="12" autocomplete="off"></label>` : ''}
-  ${st.trip ? win('outing.exe', tripScene(), true) : win(esc(st.name.toLowerCase()) + '.room', `<div class="lcd room"><div class="pet ${m}${showT ? ' t-' + showT : ''}${popIn ? ' pop-in' : ''}">${roomView(st, m, sg, true)}</div>${m === 'sleep' ? sleepFx() : ''}${fxHtml()}</div>`, true) + placeBox()}
+  ${st.trip ? win('outing.exe', tripScene(), true) + '<div class="chips"><button class="chip" data-a="tripx">Cancel outing</button></div>' : win(esc(st.name.toLowerCase()) + '.room', `<div class="lcd room"><div class="pet ${m}${showT ? ' t-' + showT : ''}${popIn ? ' pop-in' : ''}">${roomView(st, m, sg, true)}</div>${m === 'sleep' ? sleepFx() : ''}${fxHtml()}</div>`, true) + placeBox()}
   <p class="say bub" aria-live="polite">${msg || esc((todayMood() ? '' : moodLine()) || petSays(now))}</p>
   <div class="btns">${[['feed', 'Feed'], ['play', 'Play'], ['wash', 'Wash'], ['sleep', st.asleep ? 'Wake' : 'Sleep']].map(([a, l]) => `<button data-a="${a}"${Pet.why(st, a) || st.asleep && a !== 'sleep' ? ' class="off"' : ''}>${ic(a)}<span>${l}</span></button>`).join('')}</div>
   ${win('needs.dat', `<div class="bars">${bars(st)}</div>`)}${friendStrip()}
@@ -115,6 +115,7 @@ $.addEventListener('click', e => {
   if (d.mc !== undefined) { const i = +d.mc; if (!game || !game.cards || game.lock || game.open.indexOf(i) >= 0 || game.done.indexOf(i) >= 0) return; game.open.push(i); Sfx.play('pop');
     if (game.open.length === 2) { game.score++; const [x, y] = game.open; if (game.cards[x] === game.cards[y]) { game.done.push(x, y); game.open = []; if (game.done.length === 12) { endGame(); return; } } else { game.lock = 1; setTimeout(() => { if (game) { game.open = []; game.lock = 0; memPaint() || draw(); } }, 700); } }
     memPaint() || draw(); return; }
+  if (d.a === 'tripx') { if (st.trip && confirm('Call ' + st.name + ' back now? No coins or finds from this trip, and it does not use up today\'s trips.')) { st = Pet.cancel(st); msg = st.name + ' came home early'; save(); queueSync(); } draw(); return; }
   if (d.adv) { const r = Pet.go(Pet.decay(st, Date.now()), d.adv, Date.now()); st = r.s; msg = r.msg; save(); queueSync(); draw(); return; }
   if (d.buddy !== undefined) { st.buddy = d.buddy; save(); queueSync(); draw(); return; }
   if (d.keep !== undefined) { st.keepBaby = d.keep === '1'; save(); queueSync(); draw(); return; }
