@@ -4,6 +4,7 @@ function bars(s) {
 }
 function view() { if (st && st.hatchedAt) { if (st.focus && focusOpen && st.focus.end > Date.now()) return focusView(); if (breathing) return breatheView(); if (train) return trainView(); } const v = view0(); return st && st.hatchedAt && !adopting ? (navigator.onLine === false ? '<p class="say off">Offline. Everything is saved on this phone and will sync later.</p>' : '') + (upd ? '<p class="say off">A new version is ready. <button class="link" data-a="reload">Refresh now</button></p>' : '') + v + tabs() : v; }
 function view0() {
+  if (!st && tab === 'friends' && Net.open()) return `<h1>Sign in</h1>${signForm()}<p class="say">${net}</p><button class="link" data-tab="pet">Back</button>`;
   if (!st || adopting) return `<h1>${adopting ? 'Adopt another pet' : 'Pick your pet'}</h1>${Object.entries(Sprites.groups()).map(([g, ids]) => `<h2 class="grp">${g}</h2><div class="pick">${ids.map(k => `<button class="sp${draft.species === k ? ' sel' : ''}" data-sp="${k}" aria-label="${Sprites.name(k)}"><div class="mini">${sprite(k, '', 'happy')}</div>${Sprites.name(k)}</button>`).join('')}</div>`).join('')}
   <label class="nm">Name <input id="nm" maxlength="12" value="${esc(draft.name || '')}" placeholder="Mochi" autocomplete="off"></label>
   ${adopting ? `<button class="big" data-a="start">Pay ${slotCost()} coins for this egg</button><button class="link" data-a="adoptcancel">Cancel</button>` : `<label class="nm">Your name <input id="ow" maxlength="12" value="${esc(draft.owner || '')}" placeholder="So friends know it is you" autocomplete="off"></label>
@@ -17,7 +18,6 @@ function view0() {
   { const f = Pet.focusDone(st, now); if (f.ok) { st = f.s; focusOpen = false; msg = 'Focus done! A tree joined your focus forest.' + (f.gain ? ' +' + f.gain + ' coins' : ' No coins left for today, but the tree counts.'); jot('Finished ' + f.mins + ' minutes of focus time' + (f.what ? ': ' + f.what : '')); Sfx.play('fanfare'); save(); queueSync(); } }
   { const r = Pet.collect(st, now, Micro.ids, Math.random); if (r.ok) { st = r.s; petDid('home_again'); Sfx.play('fanfare'); msg = r.msg + (r.found ? ' and found a ' + Micro.name(r.found) + '!' : ''); if (r.found && !st.buddy) st.buddy = r.found; { const l = Life.loot(st, r.place, Math.random); st = l.s; msg += ' Brought back ' + l.n + ' ' + Life.ING[l.seed].toLowerCase() + ' seed' + (l.n > 1 ? 's' : '') + ' and some ' + Life.ING[l.ing].toLowerCase() + '.'; } jot('Back from an adventure' + (r.found ? ' with a ' + Micro.name(r.found).toLowerCase() : '')); save(); queueSync(); } }
   if (Life.letterDue(st, now)) { st = Life.letter(st, now).s; st.unread = 1; save(); }
-  escBack();
   if (tour.on(st)) return tour.view();
   if (news.on(st)) return news.view();
   if (petsOpen) return petsView();
@@ -151,12 +151,13 @@ function welcome() { try { const t = +localStorage.getItem(SEEN) || 0, g = Date.
   if (ready) news.push(ready + (ready > 1 ? ' plants are' : ' plant is') + ' ready in the garden'); if (st.unread) news.push('a letter is waiting'); if (swaps) news.push(swaps + ' swap offer' + (swaps > 1 ? 's' : ''));
   msg = (g > 2 * 864e5 ? esc(st.name) + ' missed you. Welcome back!' : esc(st.name) + ' is happy to see you again.') + (news.length ? ' While you were away: ' + news.join(', ') + '.' : ''); } catch (e) {} }
 const seenNow = () => { try { localStorage.setItem(SEEN, Date.now()); } catch (e) {} };
-document.addEventListener('visibilitychange', () => { document.documentElement.classList.toggle('hid', document.hidden); if (document.hidden) { seenNow(); flushNow(); setBadge(); } else { try { navigator.clearAppBadge && navigator.clearAppBadge(); } catch (e) {} msg = ''; // Back from sign-in: link this phone to the account, then load the saved pet if it is a different one.
+// Back from sign-in: link this phone to the account, then load the saved pet if it is a different one.
 function signedIn(j) {
   const other = j.existing && !j.same, keep = other && st && st.hatchedAt && !confirm('Use the pet already saved on this email (' + j.nick + ')? Cancel keeps the pet on this phone and replaces the saved one.');
   if (other && !keep) return Net.restoreMine().then(applyRestore).catch(x => { net = esc(x.message); draw(); });
   net = ''; tab = 'friends'; draw(); sync();
 }
+document.addEventListener('visibilitychange', () => { document.documentElement.classList.toggle('hid', document.hidden); if (document.hidden) { seenNow(); flushNow(); setBadge(); } else { try { navigator.clearAppBadge && navigator.clearAppBadge(); } catch (e) {} msg = '';
 welcome(); seenNow(); draw(); sync();
 } });
 addEventListener('pagehide', flushNow);

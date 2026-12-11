@@ -72,7 +72,7 @@ function lifeClick(d) {
   if (d.free) { const r = Life.freeTrick(st, d.free); if (r.ok) { st = r.s; msg = r.msg; Sfx.play('fanfare'); jot('Learned ' + Life.TRICKS[d.free].toLowerCase()); save(); queueSync(); } draw(); return true; }
   if (d.prac) { const r = Life.practice(st, d.prac, Date.now()); msg = r.msg; if (r.ok) { st = r.s; Sfx.play(r.learned ? 'fanfare' : 'ok'); if (r.learned) jot('Learned ' + Life.TRICKS[d.prac].toLowerCase()); save(); queueSync(); } else Sfx.play('err'); draw(); return true; }
   if (d.show) { showT = d.show; msg = st.name + TMSG[d.show]; Sfx.play('ok'); draw(); return true; }
-  if (d.watch) { const f = friends.find(x => x.id === visit); if (f) { showT = d.watch; msg = f.pet.name + TMSG[d.watch]; draw(); } return true; }
+  if (d.watch) { const f = friends.find(x => x.id === visit); if (f) { showT = d.watch; msg = esc(f.pet.name) + TMSG[d.watch]; draw(); } return true; }
   if (d.a === 'lkeep') { delete st.unread; save(); draw(); return true; }
   if (d.a === 'bday') { const r = Life.claimBday(st, Date.now()); if (r.ok) { st = r.s; msg = 'Happy birthday, ' + st.name + '! +30 coins and a free lucky roll'; jot('Had a ' + r.b.label + ' birthday party'); Sfx.play('fanfare'); save(); } draw(); return true; }
   if (d.qa !== undefined) { const r = Life.answer(st, +d.qa, Date.now()); if (r.ok) { st = r.s; if (r.first) msg = '+3 coins'; save(); queueSync(); } draw(); return true; }

@@ -86,7 +86,7 @@ const pickBK = o => Object.fromEntries(BK.filter(k => o && Object.prototype.hasO
 let lastProg = '', lastProgAt = 0;
 const progJson = () => JSON.stringify(Object.assign(Object.fromEntries(BK.filter(k => st[k] !== undefined).map(k => [k, st[k]])), st.hatchedAt ? {} : { egg: petSnap(st) })); // friends are sent another pet while an egg waits, so the egg travels here
 // Called when the page is hidden or closed: save locally, then send one quiet copy of the pet and progress.
-function flushNow() { if (!st) return; save(); if (Net.joined() && Net.canFlush()) { const pj = progJson(); Net.flush(pub(), pj !== lastProg ? pj : undefined); lastProg = pj; lastProgAt = Date.now(); } }
+function flushNow() { if (!st) return; save(); if (Net.joined() && Net.canFlush()) { const pj = progJson(); Net.flush(pub(), pj !== lastProg ? pj : undefined); } }
 const typing = () => { const a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'SELECT'); };
 // Open mode: your account, find players by name, who you blocked, and the privacy switches.
 const lsj = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, lss = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -106,8 +106,8 @@ async function sync() {
     const pj = progJson(), sendP = pj !== lastProg && Date.now() - lastProgAt > 14e3, j = await Net.sync(pub(), sendP ? pj : undefined); if (sendP) { lastProg = pj; lastProgAt = Date.now(); }
     friends = j.friends.map(f => ({ id: String(f.id), nick: String(f.nick), pet: clean(f.pet) })).filter(f => f.pet.hatchedAt); notesIn(j.notes);
     feedScan();
-    j.gifts.forEach(g => { if (/^item:/.test(g.kind)) { msg = receiveItem(g.from, g.kind) || msg; return; } if (/^swap(ok)?:/.test(g.kind)) { msg = receiveSwap(g.from, g.kind) || msg; return; } if (/^note:[0-5]$/.test(g.kind)) { const t = NOTES[+g.kind.slice(5)]; jot(whoFrom(g.from) + ' sent a postcard: ' + t); msg = esc(whoFrom(g.from)) + ' sent you a postcard: ' + esc(t); return; } st = Pet.gift(st, g.kind, Date.now()); msg = esc(whoFrom(g.from)) + ({ wave: ' waved at you', snack: ' left you a snack', coins: ' sent you 10 coins', cheer: ' cheered your pet on', hug: ' sent you a hug', play: '\'s pet came over to play', cake: ' sent you a slice of birthday cake' }[g.kind] || ' said hi'); });
-    net = ''; save(); Push.resume(Net.id());
+    j.gifts.forEach(g => { if (/^item:/.test(g.kind)) { msg = receiveItem(g.from, g.kind) || msg; return; } if (/^swap(ok)?:/.test(g.kind)) { msg = receiveSwap(g.from, g.kind, g.t) || msg; return; } if (/^note:[0-5]$/.test(g.kind)) { const t = NOTES[+g.kind.slice(5)]; jot(whoFrom(g.from) + ' sent a postcard: ' + t); msg = esc(whoFrom(g.from)) + ' sent you a postcard: ' + esc(t); return; } st = Pet.gift(st, g.kind, Date.now()); msg = esc(whoFrom(g.from)) + ({ wave: ' waved at you', snack: ' left you a snack', coins: ' sent you 10 coins', cheer: ' cheered your pet on', hug: ' sent you a hug', play: '\'s pet came over to play', cake: ' sent you a slice of birthday cake' }[g.kind] || ' said hi'); });
+    escBack(); net = ''; save(); Push.resume(Net.id());
   } catch (e) { net = 'Offline for now, will retry'; }
   busy = false; if (!typing()) draw(true);
 }

@@ -45,7 +45,7 @@ function arcStart(kind) {
   const gc = document.getElementById('gc'); if (gc) gc.scrollIntoView({ block: 'center' }); // keep the whole game clear of the tab bar
 }
 function arcMount() {
-  const cv = document.getElementById('gc'); if (!cv || !game || !game.cv) return; const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; const G = game;
+  const cv = document.getElementById('gc'); if (!cv || !game || !game.cv) return; arcStop(); const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; const G = game;
   const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * AW, (e.clientY - r.top) / r.height * AH]; };
   cv.style.touchAction = 'none';
   cv.addEventListener('pointerdown', e => { const [x, y] = pos(e); if (G.kind === 'pop') popTap(G, x, y); else if (G.kind === 'fish') fishTap(G); else G.tx = x; });

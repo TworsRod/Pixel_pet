@@ -9,6 +9,8 @@ const SWAP_RE = /^swap(ok)?:(wear|room)\.[a-z]+\.[a-z0-9]+:(wear|room)\.[a-z]+\.
 const PLACES = { garden: 'garden', beach: 'beach', forest: 'forest' };
 const GIFT_TEXT = { play: ' came over to play', hug: ' sent you a hug', wave: ' waved at you', snack: ' left you a snack', coins: ' sent you 10 coins', cheer: ' cheered your pet on', cake: ' sent you a slice of birthday cake' };
 const TABS = { Players: ['id', 'nick', 'key_hash', 'joined_at', 'pet_json', 'updated_at', 'last_push', 'tz', 'trip_pushed', 'gsub', 'hidden', 'recovery', 'owner'], Blocks: ['id', 'blocked'], Reports: ['time', 'from_id', 'target_id'], Progress: ['id', 'updated_at', 'data_json'], Gifts: ['time', 'from_id', 'to_id', 'kind', 'seen'], Config: ['key', 'value'], Notes: ['id', 'time', 'from_id', 'to_id', 'text'] };
+// Anything a player typed goes through this before it reaches the Sheet, so it is stored as plain text.
+const cell = s => /^[=+\-@']/.test(s) ? "'" + s : s;
 const NOTE_DAYS = 14; // private notes vanish after this many days
 const noteSheet = ss => { let n = ss.getSheetByName('Notes'); if (!n) { n = ss.insertSheet('Notes'); n.appendRow(TABS.Notes); } return n; };
 // Open mode (everyone who signs in with an emailed code can see each other) switches on when the Script property OPEN is set to 1.
@@ -155,11 +157,12 @@ function handle(r) {
   const rows = P.getDataRange().getValues(); // row 0 is the header
   if (r.action === 'join') {
     if (String(r.code).trim().toUpperCase() !== String(ss.getSheetByName('Config').getRange('B2').getValue())) throw new Error('Wrong group code');
-    const nick = String(r.nick || '').trim().slice(0, 12); if (!nick) throw new Error('Pick a name first');
+    let nick = String(r.nick || '').trim().slice(0, 12); if (!nick) throw new Error('Pick a name first');
     if (rows.length > 20) throw new Error('The group is full');
-    if (rows.slice(1).some(x => String(x[1]).toLowerCase() === nick.toLowerCase())) throw new Error('Someone already has that name');
+    const taken = n => rows.slice(1).some(x => String(x[1]).toLowerCase() === n.toLowerCase());
+    for (let n = 2, base = nick.slice(0, 9); taken(nick); n++) nick = base + ' ' + n;
     const id = rand(10), key = rand(24);
-    P.appendRow([id, nick, hash(key), new Date(), '', '', '', '', '']);
+    P.appendRow([id, cell(nick), hash(key), new Date(), '', '', '', '', '']);
     return { id, key };
   }
   if (r.action === 'sendcode') { if (!isOpen()) throw new Error('Email sign-in is not switched on'); sendCode(r.email); return { ok: true }; }
@@ -201,7 +204,7 @@ function handle(r) {
     const friends = street(ss, rows, r).map(x => ({ id: x[0], nick: x[1], pet: JSON.parse(x[4]) }));
     const notes = noteSheet(ss).getDataRange().getValues().filter((x, n) => n > 0 && x[3] === r.id && new Date(x[1]).getTime() > Date.now() - NOTE_DAYS * 864e5).slice(-30).map(x => ({ id: x[0], fid: x[2], from: nick(x[2]), t: new Date(x[1]).getTime(), text: String(x[4]) }));
     const gifts = [], gv = G.getDataRange().getValues();
-    gv.forEach((g, n) => { if (n > 0 && g[2] === r.id && g[4] !== true && gifts.length < 10) { gifts.push({ from: nick(g[1]), kind: g[3] }); G.getRange(n + 1, 5).setValue(true); } });
+    gv.forEach((g, n) => { if (n > 0 && g[2] === r.id && g[4] !== true && gifts.length < 10) { gifts.push({ from: nick(g[1]), kind: g[3], t: new Date(g[0]).getTime() }); G.getRange(n + 1, 5).setValue(true); } });
     return { friends, gifts: gifts.slice(0, 10), notes, now: Date.now(), v: 2 };
   }
   if (r.action === 'restore') {
@@ -218,13 +221,13 @@ function handle(r) {
   if (r.action === 'block' || r.action === 'unblock') {
     const B = ss.getSheetByName('Blocks') || ss.insertSheet('Blocks'), bv = B.getDataRange().getValues(); if (!bv.length) B.appendRow(TABS.Blocks);
     const at = bv.findIndex((x, n) => n > 0 && x[0] === r.id && x[1] === r.to);
-    if (r.action === 'block' && at < 1 && r.to !== r.id) B.appendRow([r.id, String(r.to).slice(0, 12)]); else if (r.action === 'unblock' && at > 0) B.deleteRow(at + 1);
+    if (r.action === 'block' && at < 1 && r.to !== r.id) B.appendRow([r.id, cell(String(r.to).slice(0, 12))]); else if (r.action === 'unblock' && at > 0) B.deleteRow(at + 1);
     return { ok: true };
   }
-  if (r.action === 'report') { const R = ss.getSheetByName('Reports') || ss.insertSheet('Reports'); if (!R.getLastRow()) R.appendRow(TABS.Reports); R.appendRow([new Date(), r.id, String(r.to).slice(0, 12)]); return { ok: true }; }
+  if (r.action === 'report') { const R = ss.getSheetByName('Reports') || ss.insertSheet('Reports'); if (!R.getLastRow()) R.appendRow(TABS.Reports); R.appendRow([new Date(), r.id, cell(String(r.to).slice(0, 12))]); return { ok: true }; }
   if (r.action === 'delacct') { // erase this player everywhere: pet, progress, gifts, notes, blocks
     const wipe = (name, cols) => { const sh = ss.getSheetByName(name); if (!sh) return; const v = sh.getDataRange().getValues(); for (let n = v.length - 1; n > 0; n--) if (cols.some(c => v[n][c] === r.id)) sh.deleteRow(n + 1); };
-    wipe('Progress', [0]); wipe('Gifts', [1, 2]); wipe('Notes', [2, 3]); wipe('Blocks', [0, 1]); P.deleteRow(i + 1);
+    wipe('Progress', [0]); wipe('Gifts', [1, 2]); wipe('Notes', [2, 3]); wipe('Blocks', [0, 1]); (ss.getSheets ? ss.getSheets() : []).forEach(s => { if (/^Backup /.test(s.getName())) wipe(s.getName(), [0]); }); P.deleteRow(i + 1);
     return { ok: true };
   }
   if (r.action === 'gift') {
@@ -250,7 +253,7 @@ function handle(r) {
     const recent = mine.filter(x => x[3] === r.to && new Date(x[1]).getTime() > Date.now() - 36e5);
     if (recent.length >= 5) throw new Error('Give them a moment to read those first');
     if (mine.filter(x => new Date(x[1]).getTime() > Date.now() - 864e5).length >= 30) throw new Error('That is plenty of notes for today');
-    N.appendRow([rand(8), new Date(), r.id, r.to, text]);
+    N.appendRow([rand(8), new Date(), r.id, r.to, cell(text)]);
     if (!recent.length && !quiet(ss.getSheetByName('Config'), to[7] === '' ? undefined : +to[7])) push([r.to], called(rows[i]) + ' left you a note');
     return { ok: true };
   }

@@ -157,6 +157,9 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
     st = keep; return bad.slice(0, 5); });
   assert.deepStrictEqual(bird, [], 'birds are never given paws or fur');
   assert.ok(await p.evaluate(() => { const had = prefs.big; prefs.big = true; applyPrefs(); const c = getComputedStyle(document.documentElement), ok = c.boxShadow === 'none' && c.marginTop === '0px'; prefs.big = had; applyPrefs(); return ok; }), 'Bigger text does not style the page as a button');
+  // hostile friend data, sign-in before there is a pet, and one game loop however often the page redraws
+  assert.ok(await p.evaluate(() => { const c = clean({ name: { toString: null }, species: 'constructor', wear: { hat: 'constructor' }, room: { wall: 'toString' }, buddy: '__proto__' }); return typeof c.name === 'string' && !c.wear.hat && c.species === 'corgi' && !!Sprites.render(c.species, 'happy', 'adult', c.color, c.wear); }), 'hostile pet data is dropped');
+  assert.ok(await p.evaluate(() => { const had = [st, tab, window.OPEN_STREET]; st = null; tab = 'friends'; window.OPEN_STREET = true; const ok = view().includes('id="em"') && typeof signedIn === 'function'; [st, tab, window.OPEN_STREET] = had; draw(); return ok; }), 'email sign-in reachable');
   // small phones and long names: no tab may scroll sideways
   await p.setViewportSize({ width: 320, height: 700 }); await p.reload(); await p.waitForTimeout(900);
   for (const t of ['pet', 'garden', 'play', 'wardrobe', 'friends']) { await p.evaluate(v => { tab = v; st.name = friends[0].nick = friends[0].pet.name = 'Wwwwwwwwwwww'; draw(); }, t); await p.waitForTimeout(300); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll at 320: ' + t); }

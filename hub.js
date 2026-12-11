@@ -9,10 +9,11 @@ const moodDot = p => { const m = moodOf(p); return m ? `<i class="dot" style="ba
 // ---- notes
 let notes = [];
 const NSEEN = 'pixelpet.notesSeen';
+const toldNotes = new Set();
 const seenNotes = () => { try { return JSON.parse(localStorage.getItem(NSEEN)) || []; } catch (e) { return []; } };
 function notesIn(list) {
   notes = (Array.isArray(list) ? list : []).filter(n => n && /^[a-z0-9]{4,12}$/i.test(n.id)).map(n => ({ id: n.id, fid: String(n.fid || ''), from: String(n.from || 'A friend').slice(0, 12), t: +n.t || 0, text: String(n.text || '').slice(0, 140) })).sort((a, b) => b.t - a.t);
-  const fresh = notes.filter(n => seenNotes().indexOf(n.id) < 0);
+  const fresh = notes.filter(n => seenNotes().indexOf(n.id) < 0 && !toldNotes.has(n.id)); fresh.forEach(n => toldNotes.add(n.id));
   if (fresh.length && ui.f !== 'notes') { Sfx.play('ping'); msg = esc(fresh[0].from) + ' left you a private note (Friends > Notes)'; }
 }
 const unreadNotes = () => ui.f === 'notes' ? 0 : notes.filter(n => seenNotes().indexOf(n.id) < 0).length;

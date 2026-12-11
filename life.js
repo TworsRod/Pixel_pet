@@ -39,6 +39,7 @@
   function cook(s, a, b, now) {
     const k = rkey(a, b), pan = s.pantry || {};
     if (!ING[a] || !ING[b] || (pan[a] || 0) < 1 || (pan[b] || 0) < (a === b ? 2 : 1)) return { s, ok: false, msg: 'You need both ingredients first' };
+    if (s.trip) return { s, ok: false, msg: s.name + ' is out. Cook when they are back.' };
     if (!R[k]) return { s, ok: false, msg: 'Hmm, that mix did not work. Nothing was used.' };
     const d0 = P.decay(s, now); if (!Object.keys(R[k][1]).some(x => d0[x] < 90)) return { s, ok: false, msg: s.name + ' is not hungry or bored enough for that right now. Nothing was used.' };
     let n = d0; n.pantry = add(add(pan, a, -1), b, -1); const clamp = v => Math.max(n.hardcore ? 0 : 10, Math.min(100, v));

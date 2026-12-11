@@ -55,10 +55,10 @@ const gainItem = key => { if ((st.owned || []).indexOf(key) < 0) st.owned = (st.
 const escBack = () => { const now = Date.now(), old = (st.esc || []).filter(x => now - x.t >= 4 * 864e5); if (old.length) { old.forEach(x => gainItem(x.give)); st.esc = st.esc.filter(x => now - x.t < 4 * 864e5); save(); } };
 const takeOut = key => { st.owned = (st.owned || []).filter(k => k !== key); const [g, k, id] = key.split('.'); if (g === 'wear' && (st.wear || {})[k] === id) { st.wear = Object.assign({}, st.wear); delete st.wear[k]; } };
 const inboxBox = () => { const now = Date.now(), l = (st.inbox || []).filter(x => now - x.t < 2592e5); return l.length ? `<h2 class="grp">Swap offers</h2>${l.map((o, i) => `<div class="offer"><span>${esc(whoFrom(o.from))} offers <b>${esc(itemName(o.give))}</b> for your <b>${esc(itemName(o.want))}</b></span><button class="chip" data-acc="${i}">Accept</button><button class="chip" data-dec="${i}">No thanks</button></div>`).join('')}` : ''; };
-function receiveSwap(from, kind) {
+function receiveSwap(from, kind, sent) {
   const [, a, b] = kind.split(':'); if (!validKey(a) || !validKey(b)) return '';
   if (/^swapok:/.test(kind)) { const f = friendByName(from), names = f ? [from, f.nick, ...(f.pet.pals || []).map(p => p.name)] : [from], e = (st.esc || []).findIndex(x => names.indexOf(x.to) >= 0 && x.give === a && x.want === b); if (e < 0) return ''; st.esc = st.esc.filter((_, i) => i !== e); gainItem(b); jot(whoFrom(from) + ' accepted the swap'); return esc(whoFrom(from)) + ' accepted your swap! You now have the ' + esc(itemName(b)).toLowerCase(); }
-  st.inbox = (st.inbox || []).filter(x => Date.now() - x.t < 2592e5).concat({ from, give: a, want: b, t: Date.now() }).slice(-5); return esc(whoFrom(from)) + ' offered you a swap (see the Friends tab)';
+  st.inbox = (st.inbox || []).filter(x => Date.now() - x.t < 2592e5).concat({ from, give: a, want: b, t: +sent || Date.now() }).slice(-5); return esc(whoFrom(from)) + ' offered you a swap (see the Friends tab)';
 }
 function worldClick(d) {
   if (d.place) { st.place = d.place; save(); draw(); return true; }

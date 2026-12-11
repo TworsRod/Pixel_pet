@@ -11,14 +11,15 @@ eval(fs.readFileSync(__dirname+'/Code.gs','utf8')+';global.doPost=doPost;global.
 const call=b=>JSON.parse(doPost({postData:{contents:JSON.stringify(b)}}).t);
 assert.ok(call({action:'join',code:'zzz',nick:'A'}).error);
 const a=call({action:'join',code:'abc234',nick:'Ann'}), b=call({action:'join',code:'ABC234',nick:'Bo'});
-assert.ok(a.id&&b.key); assert.ok(call({action:'join',code:'ABC234',nick:'ann'}).error,'dup nick');
+assert.ok(a.id&&b.key);
+{ const d = call({action:'join',code:'ABC234',nick:'ann'}); assert.ok(d.id && sheets.Players.d.some(r=>r[0]===d.id&&r[1]==='ann 2'),'dup nick gets a number'); sheets.Players.d.pop(); }
 assert.ok(call({action:'sync',id:a.id,key:'bad'}).error);
 call({action:'sync',id:b.id,key:b.key,pet:{name:'Bo'}});
 let s=call({action:'sync',id:a.id,key:a.key,pet:{name:'Ann'}}); assert.strictEqual(s.friends.length,1);
 assert.ok(call({action:'gift',id:a.id,key:a.key,to:b.id,kind:'wave'}).ok);
 assert.ok(call({action:'gift',id:a.id,key:a.key,to:b.id,kind:'wave'}).error,'rate limit');
 { const q = call({action:'sync',id:b.id,key:b.key,quiet:true,pet:{name:'Bo2'}}); assert.ok(q.ok && q.v === 2 && !q.gifts, 'quiet save returns early'); }
-s=call({action:'sync',id:b.id,key:b.key}); assert.deepStrictEqual(s.gifts,[{from:'Ann',kind:'wave'}]);
+s=call({action:'sync',id:b.id,key:b.key}); assert.ok(s.gifts[0].t > 0, 'gift carries its send time'); assert.deepStrictEqual(s.gifts.map(g => ({from:g.from,kind:g.kind})),[{from:'Ann',kind:'wave'}]);
 assert.strictEqual(s.v, 2);
 assert.strictEqual(call({action:'sync',id:b.id,key:b.key}).gifts.length,0,'gift delivered once');
 assert.strictEqual(sent.length,1,'gift pushes'); assert.deepStrictEqual(sent[0].include_aliases.external_id,[b.id]); assert.ok(sent[0].contents.en.startsWith('Ann waved'));
@@ -118,4 +119,11 @@ console.log('gift kinds ok');
   assert.ok(call({ action: 'report', id: g.id, key: g.key, to: mig.id }).ok && sheets.Reports.d.some(r => r[1] === g.id), 'report logged');
   assert.ok(call({ action: 'delacct', id: g.id, key: g.key }).ok && !sheets.Players.d.some(r => r[0] === g.id), 'account deleted');
   global.GCID = ''; console.log('open mode ok');
+}
+{ // typed text must never reach the Sheet as a formula
+  const evil = '=IMPORTDATA("x"&Players!L2)', n = call({ action: 'join', code: 'ABC234', nick: '=1+1' }), m = call({ action: 'join', code: 'ABC234', nick: 'Sink' });
+  assert.ok(call({ action: 'note', id: n.id, key: n.key, to: m.id, text: evil }).ok); call({ action: 'report', id: n.id, key: n.key, to: '=2+2' }); call({ action: 'block', id: n.id, key: n.key, to: '=3+3' });
+  const cells = [sheets.Players, sheets.Notes, sheets.Reports, sheets.Blocks].flatMap(s => s.d.slice(1).flat()).filter(v => typeof v === 'string');
+  assert.ok(cells.includes("'" + evil) && !cells.some(v => v.startsWith('=')), 'no formulas from players');
+  console.log('formula guard ok');
 }
