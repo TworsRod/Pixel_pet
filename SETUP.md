@@ -27,6 +27,7 @@ The Street shows the 60 most recently active players plus anyone you follow; the
 
 ## What's new
 
+- **Same-named pets (part of the same script redeploy).** Two pets with one name now stay apart in the Sheet.
 - **Bug and safety fixes (NEEDS A SCRIPT REDEPLOY).** Paste the new Code.gs and deploy a new version.
 - **Map names fixed (no script change).** Long names on the Friends map are shortened so they no longer overlap.
 - **Cut-off text fixed (no script change).** Long names, the room buttons, the Friends screens and Bigger text now wrap instead of running off the screen.

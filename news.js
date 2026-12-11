@@ -1,5 +1,6 @@
 // Patch notes. Add a new entry at the TOP for every update (bump v by 1): players see it once as "What's new", and can reopen it from Play > Help.
 const CHANGES = [
+  { v: 30, d: '11 Dec', items: ['Clearer wording about what friends can see of your mood.'] },
   { v: 29, d: '11 Dec', items: ['Fixed: private notes no longer ping over and over, mini games no longer speed up, and you cannot cook for a pet that is out.', 'Fixed: sign in with email now works, and swaps and friends are safer.'] },
   { v: 28, d: '11 Dec', items: ['Fixed: long names on the Friends map no longer run into each other.'] },
   { v: 27, d: '11 Dec', items: ['Fixed: text and buttons cut off on small phones and with Bigger text on, including long pet names, the room buttons and the Friends screens.', 'Fixed: Bigger text no longer puts a gold frame round the screen.', 'Fixed: How to play no longer mentions the old daily gift box.'] },

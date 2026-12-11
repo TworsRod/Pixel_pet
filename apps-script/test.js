@@ -127,3 +127,10 @@ console.log('gift kinds ok');
   assert.ok(cells.includes("'" + evil) && !cells.some(v => v.startsWith('=')), 'no formulas from players');
   console.log('formula guard ok');
 }
+{ // two pets with one name stay distinct after syncing, which rewrites column B from the pet name
+  const p = call({ action: 'join', code: 'ABC234', nick: 'Mo' }), q = call({ action: 'join', code: 'ABC234', nick: 'Mo' });
+  const col = id => sheets.Players.d.find(r => r[0] === id)[1];
+  for (const u of [p, q, q]) call({ action: 'sync', id: u.id, key: u.key, nick: 'Mo' });
+  assert.deepStrictEqual([col(p.id), col(q.id)], ['Mo', 'Mo 2'], 'sync keeps names distinct');
+  console.log('duplicate names ok');
+}

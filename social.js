@@ -86,7 +86,7 @@ const pickBK = o => Object.fromEntries(BK.filter(k => o && Object.prototype.hasO
 let lastProg = '', lastProgAt = 0;
 const progJson = () => JSON.stringify(Object.assign(Object.fromEntries(BK.filter(k => st[k] !== undefined).map(k => [k, st[k]])), st.hatchedAt ? {} : { egg: petSnap(st) })); // friends are sent another pet while an egg waits, so the egg travels here
 // Called when the page is hidden or closed: save locally, then send one quiet copy of the pet and progress.
-function flushNow() { if (!st) return; save(); if (Net.joined() && Net.canFlush()) { const pj = progJson(); Net.flush(pub(), pj !== lastProg ? pj : undefined); } }
+function flushNow() { if (!st) return; save(); if (Net.joined() && Net.canFlush()) { const pj = progJson(); Net.flush(pub(), pj !== lastProg ? pj : undefined); if (navigator.onLine !== false) { lastProg = pj; lastProgAt = Date.now(); } } }
 const typing = () => { const a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'SELECT'); };
 // Open mode: your account, find players by name, who you blocked, and the privacy switches.
 const lsj = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, lss = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -96,7 +96,7 @@ const accountBox = () => { const bl = lsj('pixelpet.blocked', {}), fl = lsj('pix
   return `<h2 class="grp">Find a player</h2><div class="giftrow"><input id="fq" maxlength="12" autocomplete="off" aria-label="Player name" placeholder="Name"><button class="chip" data-a="find">Search</button></div>` +
     (found ? (found.length ? `<div class="rows">${found.map(f => `<div class="rw"><span><b>${esc(who(f))}</b><small>${esc(f.pet.name || '')}</small></span>${fl.indexOf(f.id) >= 0 ? '<span></span>' : `<button class="chip" data-a="follow" data-to="${esc(f.id)}">Follow</button>`}</div>`).join('')}</div>` : '<p class="say">Nobody with that name.</p>') : '') +
     `<p class="say">The Street shows the 60 most recently active players, plus anyone you follow here.</p>` +
-    `<h2 class="grp">Your account</h2><p class="say">Signed in with Google. Other players see your pet and name, never your email.</p><div class="chips"><button class="chip${lsj('pixelpet.hide', false) ? ' sel' : ''}" data-a="hideme">${lsj('pixelpet.hide', false) ? 'Hidden from others (tap to show)' : 'Hide me from others'}</button><button class="chip" data-a="delacct">Delete my online account</button></div>` +
+    `<h2 class="grp">Your account</h2><p class="say">Signed in with your email. Other players see your pet and name, never your email.</p><div class="chips"><button class="chip${lsj('pixelpet.hide', false) ? ' sel' : ''}" data-a="hideme">${lsj('pixelpet.hide', false) ? 'Hidden from others (tap to show)' : 'Hide me from others'}</button><button class="chip" data-a="delacct">Delete my online account</button></div>` +
     (Object.keys(bl).length ? `<h2 class="grp">Blocked</h2><div class="chips">${Object.keys(bl).map(id => `<button class="chip" data-a="unblk" data-to="${esc(id)}">Unblock ${esc(bl[id])}</button>`).join('')}</div>` : ''); };
 async function sync() {
   if (!Net.joined() || !st || busy) return;
