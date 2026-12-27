@@ -11,7 +11,8 @@
   }
   // Ambience: rain, fireside crackle or night crickets, all synthesised from noise. Starts only after a tap (browsers insist) and follows the sound switch.
   let amb = null;
-  const noise = c => { const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const n = c.createBufferSource(); n.buffer = b; n.loop = true; return n; };
+  // Brown noise (deep and soft). Plain white noise is what sounded like static on phone speakers. 8s long so the loop point isn't noticeable.
+  const noise = c => { const b = c.createBuffer(1, c.sampleRate * 8, c.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = (l + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = l * 3.5; } const n = c.createBufferSource(); n.buffer = b; n.loop = true; return n; };
   function ambStop() { if (!amb) return; try { amb.stop.forEach(f => f()); amb.master.disconnect(); } catch (e) {} clearInterval(amb.iv); amb = null; }
   function ambient(kind) {
     ambStop(); if (!on || !kind) return;
@@ -19,9 +20,14 @@
       ctx = ctx || new (root.AudioContext || root.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume();
       const m = ctx.createGain(); m.gain.value = .5; m.connect(ctx.destination); amb = { master: m, stop: [], iv: 0 };
       const src = (type, f, q, g) => { const n = noise(ctx), fl = ctx.createBiquadFilter(), v = ctx.createGain(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; v.gain.value = g; n.connect(fl); fl.connect(v); v.connect(m); n.start(); amb.stop.push(() => n.stop()); return v; };
-      if (kind === 'rain') { src('bandpass', 3000, .4, .09); src('lowpass', 500, .7, .05); }
-      else if (kind === 'fire') { src('lowpass', 260, .7, .12); const cr = src('highpass', 2500, .7, 0); amb.iv = setInterval(() => { const t = ctx.currentTime; cr.gain.cancelScheduledValues(t); cr.gain.setValueAtTime(.1 + Math.random() * .12, t); cr.gain.exponentialRampToValueAtTime(.0005, t + .05 + Math.random() * .08); }, 160 + Math.random() * 300);
-      } else { const o = ctx.createOscillator(), v = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain(); o.frequency.value = 4300; l.type = 'square'; l.frequency.value = 5.5; lg.gain.value = .02; v.gain.value = .02; l.connect(lg); lg.connect(v.gain); o.connect(v); v.connect(m); o.start(); l.start(); amb.stop.push(() => o.stop(), () => l.stop()); src('lowpass', 700, .5, .012); }
+      const pulse = (g, peak, len) => { const t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(.0005, t + len); };
+      if (kind === 'rain') { src('bandpass', 1400, .5, .5); src('lowpass', 350, .7, .6); }
+      else if (kind === 'fire') { src('lowpass', 220, .7, 1); const cr = src('bandpass', 1800, 1, 0); amb.iv = setInterval(() => pulse(cr, .25 + Math.random() * .3, .03 + Math.random() * .05), 200 + Math.random() * 300);
+      } else if (kind === 'tune') { // soft music-box notes from a calm pentatonic scale
+        const sc = [392, 440, 523, 587, 659, 784]; let i = 2;
+        amb.iv = setInterval(() => { i = Math.max(0, Math.min(5, i + Math.floor(Math.random() * 3) - 1)); const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = sc[i]; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + .03); g.gain.exponentialRampToValueAtTime(.0005, t + 1.6); o.connect(g); g.connect(m); o.start(t); o.stop(t + 1.7); }, 900);
+      } else { const o = ctx.createOscillator(), v = ctx.createGain(); o.frequency.value = 3800; v.gain.value = 0; o.connect(v); v.connect(m); o.start(); amb.stop.push(() => o.stop()); src('lowpass', 500, .5, .3);
+        amb.iv = setInterval(() => { const t = ctx.currentTime; for (let k = 0; k < 3; k++) { v.gain.setValueAtTime(.03, t + k * .12); v.gain.linearRampToValueAtTime(0, t + k * .12 + .08); } }, 1300); }
     } catch (e) { amb = null; }
   }
   // Build the audio engine on the first touch so the first care tap doesn't stall while it starts up.

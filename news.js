@@ -1,5 +1,6 @@
 // Patch notes. Add a new entry at the TOP for every update (bump v by 1): players see it once as "What's new", and can reopen it from Play > Help.
 const CHANGES = [
+  { v: 31, d: '27 Dec', items: ['Fixed: background sound (rain, fireside, crickets) no longer sounds like static on phones. Added a soft Lullaby.'] },
   { v: 30, d: '11 Dec', items: ['Clearer wording about what friends can see of your mood.'] },
   { v: 29, d: '11 Dec', items: ['Fixed: private notes no longer ping over and over, mini games no longer speed up, and you cannot cook for a pet that is out.', 'Fixed: sign in with email now works, and swaps and friends are safer.'] },
   { v: 28, d: '11 Dec', items: ['Fixed: long names on the Friends map no longer run into each other.'] },
