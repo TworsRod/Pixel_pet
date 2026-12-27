@@ -21,7 +21,9 @@
       const m = ctx.createGain(); m.gain.value = .5; m.connect(ctx.destination); amb = { master: m, stop: [], iv: 0 };
       const src = (type, f, q, g) => { const n = noise(ctx), fl = ctx.createBiquadFilter(), v = ctx.createGain(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; v.gain.value = g; n.connect(fl); fl.connect(v); v.connect(m); n.start(); amb.stop.push(() => n.stop()); return v; };
       const pulse = (g, peak, len) => { const t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(.0005, t + len); };
-      if (kind === 'rain') { src('bandpass', 1400, .5, .5); src('lowpass', 350, .7, .6); }
+      if (kind === 'rain') { // faint soft bed plus little random drops, so it reads as rain and not as steady hiss
+        src('lowpass', 450, .5, .35);
+        amb.iv = setInterval(() => { if (Math.random() < .45) return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = 1200 + Math.random() * 2200; g.gain.setValueAtTime(.02 + Math.random() * .04, t); g.gain.exponentialRampToValueAtTime(.0005, t + .025 + Math.random() * .03); o.connect(g); g.connect(m); o.start(t); o.stop(t + .07); }, 55); }
       else if (kind === 'fire') { src('lowpass', 220, .7, 1); const cr = src('bandpass', 1800, 1, 0); amb.iv = setInterval(() => pulse(cr, .25 + Math.random() * .3, .03 + Math.random() * .05), 200 + Math.random() * 300);
       } else if (kind === 'tune') { // soft music-box notes from a calm pentatonic scale
         const sc = [392, 440, 523, 587, 659, 784]; let i = 2;

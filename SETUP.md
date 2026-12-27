@@ -27,7 +27,7 @@ The Street shows the 60 most recently active players plus anyone you follow; the
 
 ## What's new
 
-- **Background sound fixed (no script change).** Rain, Fireside and Crickets used harsh white noise that sounded like static on phone speakers; they now use soft deep noise. New Lullaby option (Play tab > Ambience, and on Outings). Patch note v31, cache v79. **What you do:** nothing.
+- **Background sound fixed (no script change).** Rain, Fireside and Crickets used harsh white noise that sounded like static on phone speakers; Rain is now soft random drops over a faint bed; Fireside and Crickets use soft deep noise. New Lullaby option (Play tab > Ambience, and on Outings). Patch note v31, cache v80. **What you do:** nothing.
 - **Same-named pets (part of the same script redeploy).** Two pets with one name now stay apart in the Sheet.
 - **Bug and safety fixes (NEEDS A SCRIPT REDEPLOY).** Paste the new Code.gs and deploy a new version.
 - **Map names fixed (no script change).** Long names on the Friends map are shortened so they no longer overlap.
